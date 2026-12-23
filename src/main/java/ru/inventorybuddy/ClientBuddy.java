@@ -2,6 +2,7 @@ package ru.inventorybuddy;
 
 import java.util.Random;
 import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -38,8 +39,8 @@ public class ClientBuddy {
  @SubscribeEvent public static void onOverlay(RenderGameOverlayEvent.Post event) {
   if (event.getType() != RenderGameOverlayEvent.ElementType.ALL || MC.player == null || MC.world == null) return;
   int x = event.getWindow().getScaledWidth() - 112;
-  MC.fontRenderer.drawStringWithShadow("● Buddy", x, 8, 0xFFFFFF);
-  MC.fontRenderer.drawStringWithShadow("Mode: " + MODES[mode], x, 19, 0xAAAAAA);
+  MC.fontRenderer.drawStringWithShadow(event.getMatrixStack(), "● Buddy", x, 8, 0xFFFFFF);
+  MC.fontRenderer.drawStringWithShadow(event.getMatrixStack(), "Mode: " + MODES[mode], x, 19, 0xAAAAAA);
  }
 
  @SubscribeEvent public static void onTick(TickEvent.ClientTickEvent event) {
