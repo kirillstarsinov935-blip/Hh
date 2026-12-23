@@ -60,5 +60,15 @@ public class ClientBuddy {
   if (mode != 0) for (net.minecraft.entity.player.PlayerEntity other : MC.world.getPlayers()) if (other != MC.player && MC.player.getDistance(other) < 8.0D) return "Рядом игрок! Будь осторожен.";
   return null;
  }
+ @SubscribeEvent public static void onPlayerHurt(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+  if (MC.player == null || event.getEntityLiving() != MC.player || event.getAmount() <= 0.0F) return;
+  long now = System.currentTimeMillis();
+  if (now - lastDamageNotice >= 2500L) {
+   say(TextFormatting.RED + "Получил урон! Проверь здоровье и ситуацию вокруг.");
+   lastDamageNotice = now;
+  }
+ }
+ private static long lastDamageNotice = 0L;
+
  private static void say(String message) { if (MC.player != null) MC.player.sendMessage(new StringTextComponent("§8[§fBuddy§8] §r" + message), MC.player.getUniqueID()); }
 }
