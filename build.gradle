@@ -1,0 +1,19 @@
+buildscript {
+    repositories { maven { url = 'https://maven.minecraftforge.net' }; mavenCentral() }
+    dependencies { classpath 'net.minecraftforge.gradle:ForgeGradle:4.1.+' }
+}
+apply plugin: 'net.minecraftforge.gradle'
+version = '1.0.0'
+group = 'ru.inventorybuddy'
+archivesBaseName = 'InventoryBuddy'
+sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
+minecraft {
+    mappings channel: 'snapshot', version: '20210309-1.16.5'
+    runs {
+        client { workingDirectory project.file('run'); property 'forge.logging.markers', 'REGISTRIES'; property 'forge.logging.console.level', 'debug'; mods { inventorybuddy { source sourceSets.main } } }
+        server { workingDirectory project.file('run'); property 'forge.logging.markers', 'REGISTRIES'; property 'forge.logging.console.level', 'debug'; mods { inventorybuddy { source sourceSets.main } } }
+    }
+}
+repositories { mavenCentral() }
+dependencies { minecraft 'net.minecraftforge:forge:1.16.5-36.2.42' }
+jar { manifest { attributes(['Specification-Title':'inventorybuddy','Specification-Vendor':'inventorybuddy','Specification-Version':'1','Implementation-Title':project.name,'Implementation-Version':project.jar.archiveVersion,'Implementation-Vendor':'inventorybuddy']) } }
