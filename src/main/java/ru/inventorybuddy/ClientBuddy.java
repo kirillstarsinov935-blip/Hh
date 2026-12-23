@@ -27,7 +27,6 @@ public class ClientBuddy {
  private static long nextIdle = 0L, lastWarning = 0L;
  private static KeyBinding modeKey, phraseKey;
 
- @net.minecraftforge.eventbus.api.SubscribeEvent
  public static void onClientSetup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
   event.enqueueWork(() -> {
    modeKey = new KeyBinding("key.inventorybuddy.mode", KeyConflictContext.IN_GAME, InputMappings.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.inventorybuddy");
