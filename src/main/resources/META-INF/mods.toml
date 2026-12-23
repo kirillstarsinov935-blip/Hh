@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[36,)"
+license="All Rights Reserved"
+[[mods]]
+modId="inventorybuddy"
+version="1.0.0"
+displayName="Inventory Buddy"
+description='''Small in-game companion with contextual hints and random phrases.'''
+[[dependencies.inventorybuddy]]
+modId="forge"
+mandatory=true
+versionRange="[36.2.42,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.inventorybuddy]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.16.5]"
+ordering="NONE"
+side="BOTH"
