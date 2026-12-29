@@ -177,7 +177,7 @@ public class NothingLeftEntity extends MobEntity {
 
     @Override
     public ActionResultType mobInteract(PlayerEntity player, Hand hand) {
-        if (!this.level.isClientSide) this.setFollowing(false);
+        // Bread keeps its item-request interaction; other right-clicks toggle shoulder riding.
         if (player.getItemInHand(hand).getItem() == Items.BREAD) {
             if (!this.level.isClientSide && player instanceof ServerPlayerEntity) {
                 if (!player.abilities.instabuild) player.getItemInHand(hand).shrink(1);
@@ -187,7 +187,19 @@ public class NothingLeftEntity extends MobEntity {
             }
             return ActionResultType.sidedSuccess(this.level.isClientSide);
         }
-        return super.mobInteract(player, hand);
+
+        if (!this.level.isClientSide) {
+            if (this.isPassenger() && this.getVehicle() == player) {
+                this.stopRiding();
+                this.setFollowing(true);
+                this.showSubtitle("Я слез!");
+            } else if (!this.isPassenger()) {
+                if (this.mountPlayer(player)) {
+                    this.showSubtitle("Залезаю на плечо!");
+                }
+            }
+        }
+        return ActionResultType.sidedSuccess(this.level.isClientSide);
     }
 
     @Override
