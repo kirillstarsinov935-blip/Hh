@@ -49,6 +49,12 @@ public final class NothingLeftCommand {
     private static int say(ServerPlayerEntity player, NothingLeftEntity entity, String line) {
         player.sendMessage(new StringTextComponent("Nothing_left: " + line), player.getUUID());
         entity.showSubtitle(line);
+        String moodLine = line.toLowerCase(Locale.ROOT);
+        if (moodLine.contains("спасибо") || moodLine.contains("ценю") || moodLine.contains("рад")
+                || moodLine.contains("люблю") || moodLine.contains("отличн") || moodLine.contains("здорово")
+                || moodLine.contains("удачи") || moodLine.contains("команда") || moodLine.contains("ура")) {
+            entity.playHappySound();
+        }
         return 1;
     }
 
