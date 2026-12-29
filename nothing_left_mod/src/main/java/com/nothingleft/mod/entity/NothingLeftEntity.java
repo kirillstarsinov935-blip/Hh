@@ -17,6 +17,9 @@ import net.minecraft.util.ActionResultType;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraftforge.common.world.ForgeChunkManager;
+import net.minecraft.world.server.ServerWorld;
 import net.minecraft.world.World;
 import net.minecraft.util.text.StringTextComponent;
 import java.util.Comparator;
@@ -28,6 +31,11 @@ public class NothingLeftEntity extends MobEntity {
     private int followUpdateTick;
     private int angerAttackCooldown;
     private UUID angryPlayer;
+    private UUID ownerPlayer;
+    private int protectionTicks;
+    private int protectionScanTick;
+    private int forcedChunkX = Integer.MIN_VALUE;
+    private int forcedChunkZ = Integer.MIN_VALUE;
     private boolean followEnabled = true;
     private boolean guardEnabled = false;
     private UUID itemRequestPlayer;
@@ -59,6 +67,43 @@ public class NothingLeftEntity extends MobEntity {
     }
 
     public String getSubtitleText() { return this.entityData.get(SUBTITLE); }
+
+    public void setOwner(PlayerEntity player) { this.ownerPlayer = player.getUUID(); }
+
+    public boolean isOwner(PlayerEntity player) {
+        return ownerPlayer != null && ownerPlayer.equals(player.getUUID());
+    }
+
+    public void startProtecting() {
+        this.protectionTicks = 200;
+        this.setGuardEnabled(true);
+    }
+
+    private void keepCurrentChunkLoaded() {
+        if (!(this.level instanceof ServerWorld)) return;
+        ServerWorld world = (ServerWorld) this.level;
+        int chunkX = this.blockPosition().getX() >> 4;
+        int chunkZ = this.blockPosition().getZ() >> 4;
+        if (chunkX == forcedChunkX && chunkZ == forcedChunkZ) return;
+        if (forcedChunkX != Integer.MIN_VALUE) {
+            ForgeChunkManager.forceChunk(world, NothingLeftMod.MODID, this.getUUID(), forcedChunkX, forcedChunkZ, false, true);
+        }
+        ForgeChunkManager.forceChunk(world, NothingLeftMod.MODID, this.getUUID(), chunkX, chunkZ, true, true);
+        forcedChunkX = chunkX;
+        forcedChunkZ = chunkZ;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundNBT tag) {
+        super.addAdditionalSaveData(tag);
+        if (ownerPlayer != null) tag.putUUID("OwnerPlayer", ownerPlayer);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundNBT tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.hasUUID("OwnerPlayer")) ownerPlayer = tag.getUUID("OwnerPlayer");
+    }
 
     public void setAngryAt(PlayerEntity player) {
         this.angryPlayer = player.getUUID();
@@ -131,6 +176,7 @@ public class NothingLeftEntity extends MobEntity {
     public void tick() {
         super.tick();
         if (this.level.isClientSide) return;
+        keepCurrentChunkLoaded();
         if (!subtitleText.isEmpty()) {
             subtitleTicks++;
             if (subtitleIndex < subtitleText.length() && subtitleTicks % 2 == 0) {
@@ -158,7 +204,7 @@ public class NothingLeftEntity extends MobEntity {
         }
         if (++followUpdateTick < 10) return;
         followUpdateTick = 0;
-        PlayerEntity owner = this.level.getNearestPlayer(this, 64.0D);
+        PlayerEntity owner = ownerPlayer == null ? this.level.getNearestPlayer(this, 4096.0D) : this.level.getPlayerByUUID(ownerPlayer);
         if (owner != null && owner.isAlive() && !owner.isSpectator()) {
             // Keep the entity's real yaw/head/body rotation aligned with the player.
             double dx = owner.getX() - this.getX();
@@ -173,7 +219,19 @@ public class NothingLeftEntity extends MobEntity {
             this.getNavigation().stop();
             return;
         }
-        if (guardEnabled) {
+        if (protectionTicks > 0) {
+            protectionTicks--;
+            if (++protectionScanTick >= 5) {
+                protectionScanTick = 0;
+                List<MobEntity> nearbyHostiles = this.level.getEntitiesOfClass(MobEntity.class,
+                    owner.getBoundingBox().inflate(100.0D), mob -> mob.isAlive() && mob instanceof IMob);
+                for (MobEntity hostile : nearbyHostiles) {
+                    hostile.setLastHurtByMob(this);
+                    hostile.setHealth(0.0F);
+                }
+            }
+        }
+        if (guardEnabled && protectionTicks <= 0) {
             List<MobEntity> threats = this.level.getEntitiesOfClass(MobEntity.class,
                 this.getBoundingBox().inflate(12.0D), mob -> mob.isAlive() && mob instanceof IMob);
             MobEntity threat = threats.stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
