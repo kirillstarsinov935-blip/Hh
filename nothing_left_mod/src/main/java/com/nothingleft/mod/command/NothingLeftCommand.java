@@ -137,6 +137,22 @@ public final class NothingLeftCommand {
         if (command.equals("я тебя ненавижу")) return say(player, entity, "Жаль это слышать. Но я всё равно не стану нападать на тебя.");
         if (command.equals("дай пять") || command.equals("пять")) return say(player, entity, "Дай пять! ✋");
         if (command.equals("молодец nothing_left") || command.equals("хорошая работа")) return say(player, entity, "Команда сработала отлично!");
+        if (command.equals("обними меня") || command.equals("обнимашки")) return say(player, entity, "Посылаю виртуальные обнимашки!");
+        if (command.equals("ты скучный")) return say(player, entity, "Ой! Сейчас придумаю что-нибудь интересное.");
+        if (command.equals("ты умный")) return say(player, entity, "Спасибо! Я постоянно учусь.");
+        if (command.equals("мне страшно")) return say(player, entity, "Я рядом. Давай держаться вместе.");
+        if (command.equals("пошли домой")) { entity.setFollowing(true); return say(player, entity, "Веди, я за тобой."); }
+        if (command.equals("жди меня")) { entity.setFollowing(false); return say(player, entity, "Хорошо, подожду здесь."); }
+        if (command.equals("повернись")) return say(player, entity, "Я уже смотрю в твою сторону.");
+        if (command.equals("ты живой")) return say(player, entity, "Вроде да. И довольно бодрый!");
+        if (command.equals("мне скучно")) return say(player, entity, "Тогда отправимся в приключение?");
+        if (command.equals("ты чего молчишь")) return say(player, entity, "Я просто ждал, когда ты заговоришь.");
+        if (command.equals("будь осторожен")) return say(player, entity, "Обязательно. И ты тоже!");
+        if (command.equals("удачи")) return say(player, entity, "Удачи! У нас всё получится.");
+        if (command.equals("мы победим")) return say(player, entity, "Конечно! Главное — работать вместе.");
+        if (command.equals("я вернулся")) return say(player, entity, "С возвращением! Я уже заждался.");
+        if (command.equals("ты можешь")) return say(player, entity, "Попробую сделать всё, что смогу.");
+        if (command.equals("вперед")) { entity.setFollowing(true); return say(player, entity, "Вперёд, к приключениям!"); }
         return say(player, entity, "Я услышал тебя. Расскажи ещё!");
     }
 
