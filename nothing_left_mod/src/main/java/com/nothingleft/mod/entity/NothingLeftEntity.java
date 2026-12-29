@@ -44,7 +44,7 @@ public class NothingLeftEntity extends MobEntity {
 
     public void setFollowing(boolean enabled) {
         this.followEnabled = enabled;
-        if (!enabled) this.getNavigation().stop();
+        if (!enabled) { this.getNavigation().stop(); this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D); }
     }
     public boolean isFollowing() { return followEnabled; }
     public void setGuardEnabled(boolean enabled) { this.guardEnabled = enabled; }
@@ -84,6 +84,7 @@ public class NothingLeftEntity extends MobEntity {
             MobEntity threat = threats.stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
             if (threat != null) {
                 this.getNavigation().stop();
+                this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
                 threat.setLastHurtByMob(this);
                 threat.setHealth(0.0F);
                 this.swing(Hand.MAIN_HAND);
@@ -92,6 +93,7 @@ public class NothingLeftEntity extends MobEntity {
         }
         if (!followEnabled) {
             this.getNavigation().stop();
+            this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
             return;
         }
         double distance = this.distanceToSqr(owner);
@@ -99,10 +101,14 @@ public class NothingLeftEntity extends MobEntity {
             Vector3d look = owner.getLookAngle();
             this.teleportTo(owner.getX() - look.x * 2.5D, owner.getY(), owner.getZ() - look.z * 2.5D);
             this.getNavigation().stop();
-        } else if (distance > 3.0D) {
-            this.getNavigation().moveTo(owner, 1.05D);
+            this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
+        } else if (distance > 2.25D) {
+            // Use the entity's MoveControl directly: navigation was not advancing
+            // reliably for this custom billboard mob.
+            this.getMoveControl().setWantedPosition(owner.getX(), owner.getY(), owner.getZ(), 1.0D);
         } else {
             this.getNavigation().stop();
+            this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
         }
     }
 
