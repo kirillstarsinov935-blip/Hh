@@ -39,7 +39,7 @@ public class NothingLeftMod {
 
     private static RegistryObject<SoundEvent> registerSound(String name) {
         ResourceLocation id = new ResourceLocation(MODID, name);
-        return SOUND_EVENTS.register(name, () -> new SoundEvent(id).setRegistryName(id));
+        return SOUND_EVENTS.register(name, () -> new SoundEvent(id));
     }
 
     public NothingLeftMod() {
