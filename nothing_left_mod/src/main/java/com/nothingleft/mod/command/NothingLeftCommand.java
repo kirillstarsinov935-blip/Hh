@@ -83,61 +83,61 @@ public final class NothingLeftCommand {
 
         if (entity.isWaitingForItem(player)) {
             Item item = findItem(command);
-            if (item == null) return say(player, "Я не нашёл такой предмет. Попробуй название по-русски или ID, например minecraft:diamond.");
+            if (item == null) return say(player, entity, "Я не нашёл такой предмет. Попробуй название по-русски или ID, например minecraft:diamond.");
             ItemStack stack = new ItemStack(item, 1);
             if (!player.addItem(stack)) player.drop(stack, false);
             entity.finishItemRequest();
-            return say(player, "Держи.");
+            return say(player, entity, "Держи.");
         }
 
         if (command.equals("иди за мной") || command.equals("следуй за мной") || command.equals("пойдем") || command.equals("пошли за мной")) {
-            entity.setFollowing(true); return say(player, "Иду за тобой.");
+            entity.setFollowing(true); return say(player, entity, "Иду за тобой.");
         }
         if (command.equals("остановись") || command.equals("стой") || command.equals("останься здесь") || command.equals("жди здесь")) {
-            entity.setFollowing(false); return say(player, "Остановился.");
+            entity.setFollowing(false); return say(player, entity, "Остановился.");
         }
         if (command.equals("помоги мне") || command.equals("защищай меня") || command.equals("защити меня") || command.equals("убей мобов")) {
-            entity.setGuardEnabled(true); return say(player, "Я защищу тебя.");
+            entity.setGuardEnabled(true); return say(player, entity, "Я защищу тебя.");
         }
         if (command.equals("хватит защищать") || command.equals("не нападай") || command.equals("выключи защиту")) {
-            entity.setGuardEnabled(false); return say(player, "Хорошо. Не буду нападать.");
+            entity.setGuardEnabled(false); return say(player, entity, "Хорошо. Не буду нападать.");
         }
-        if (command.equals("как дела") || command.equals("как ты") || command.equals("ты как")) return say(player, "Я в порядке. А ты как?");
-        if (command.equals("я люблю тебя") || command.equals("люблю тебя")) return say(player, "И я очень дорожу тобой. <3");
-        if (command.equals("я ненавижу тебя") || command.equals("я не навижу тебя") || command.equals("ненавижу тебя")) return say(player, "Понял... Надеюсь, я смогу исправиться.");
-        if (command.equals("ты милый") || command.equals("ты милый!") || command.equals("ты милая") || command.equals("ты такой милый")) return say(player, "Спасибо! Мне приятно это слышать.");
-        if (command.equals("ты красивый") || command.equals("ты красивый!") || command.equals("ты красив")) return say(player, "Правда? Я старался выглядеть достойно.");
-        if (command.equals("ты смешной") || command.equals("ты забавный")) return say(player, "Ха! Значит, моя работа — поднимать тебе настроение.");
-        if (command.equals("спасибо") || command.equals("спс") || command.equals("благодарю")) return say(player, "Всегда пожалуйста!");
-        if (command.equals("привет") || command.equals("здравствуй") || command.equals("хай")) return say(player, "Привет! Рад тебя видеть.");
-        if (command.equals("пока") || command.equals("до свидания") || command.equals("увидимся")) return say(player, "Пока! Береги себя.");
-        if (command.equals("молодец") || command.equals("ты молодец")) return say(player, "Спасибо! Я стараюсь.");
-        if (command.equals("ты лучший") || command.equals("ты самый лучший")) return say(player, "А ты отличный напарник!");
-        if (command.equals("мне грустно") || command.equals("я грущу")) return say(player, "Не падай духом. Я побуду рядом.");
-        if (command.equals("мне весело") || command.equals("я счастлив")) return say(player, "Здорово! Давай сохраним это настроение.");
-        if (command.equals("ты где") || command.equals("где ты")) return say(player, "Я здесь, рядом с тобой.");
-        if (command.equals("иди сюда") || command.equals("подойди")) { entity.setFollowing(true); return say(player, "Уже иду!"); }
-        if (command.equals("не уходи") || command.equals("останься со мной")) { entity.setFollowing(true); return say(player, "Я останусь рядом."); }
-        if (command.equals("прыгай") || command.equals("прыгни")) return say(player, "Прыгнуть? Ладно... мысленно уже прыгнул.");
-        if (command.equals("посмотри на меня") || command.equals("смотри на меня")) return say(player, "Я внимательно слушаю.");
-        if (command.equals("ты мой друг") || command.equals("мы друзья")) return say(player, "Конечно, мы отличная команда!");
-        if (command.equals("я скучал") || command.equals("я скучала") || command.equals("скучал по тебе")) return say(player, "Я тоже рад, что ты вернулся.");
-        if (command.equals("ты злишься") || command.equals("ты сердитый")) return say(player, "Нет, я не злюсь. Всё спокойно.");
-        if (command.equals("извини") || command.equals("прости")) return say(player, "Ничего страшного. Всё хорошо.");
-        if (command.equals("мир") || command.equals("давай мириться")) return say(player, "Мир! Не будем ссориться.");
-        if (command.equals("спокойной ночи")) return say(player, "Спокойной ночи! Хорошо отдохни.");
-        if (command.equals("доброе утро")) return say(player, "Доброе утро! Новый день — новые приключения.");
-        if (command.equals("добрый вечер")) return say(player, "Добрый вечер! Как прошёл день?");
-        if (command.equals("что делаешь") || command.equals("чем занят")) return say(player, "Слежу, чтобы с тобой ничего не случилось.");
-        if (command.equals("ты устал") || command.equals("устал?")) return say(player, "Немного, но я могу продолжать.");
-        if (command.equals("расскажи шутку") || command.equals("скажи шутку")) return say(player, "Почему крипер не любит вечеринки? Потому что он всё взрывает!");
-        if (command.equals("бойся") || command.equals("тебе страшно")) return say(player, "Я не боюсь, пока мы держимся вместе.");
-        if (command.equals("я горжусь тобой")) return say(player, "Это много для меня значит. Спасибо!");
-        if (command.equals("ты мне нравишься")) return say(player, "Спасибо! Мне нравится быть твоим напарником.");
-        if (command.equals("я тебя ненавижу")) return say(player, "Жаль это слышать. Но я всё равно не стану нападать на тебя.");
-        if (command.equals("дай пять") || command.equals("пять")) return say(player, "Дай пять! ✋");
-        if (command.equals("молодец nothing_left") || command.equals("хорошая работа")) return say(player, "Команда сработала отлично!");
-        return say(player, "Я услышал тебя. Расскажи ещё!");
+        if (command.equals("как дела") || command.equals("как ты") || command.equals("ты как")) return say(player, entity, "Я в порядке. А ты как?");
+        if (command.equals("я люблю тебя") || command.equals("люблю тебя")) return say(player, entity, "И я очень дорожу тобой. <3");
+        if (command.equals("я ненавижу тебя") || command.equals("я не навижу тебя") || command.equals("ненавижу тебя")) return say(player, entity, "Понял... Надеюсь, я смогу исправиться.");
+        if (command.equals("ты милый") || command.equals("ты милый!") || command.equals("ты милая") || command.equals("ты такой милый")) return say(player, entity, "Спасибо! Мне приятно это слышать.");
+        if (command.equals("ты красивый") || command.equals("ты красивый!") || command.equals("ты красив")) return say(player, entity, "Правда? Я старался выглядеть достойно.");
+        if (command.equals("ты смешной") || command.equals("ты забавный")) return say(player, entity, "Ха! Значит, моя работа — поднимать тебе настроение.");
+        if (command.equals("спасибо") || command.equals("спс") || command.equals("благодарю")) return say(player, entity, "Всегда пожалуйста!");
+        if (command.equals("привет") || command.equals("здравствуй") || command.equals("хай")) return say(player, entity, "Привет! Рад тебя видеть.");
+        if (command.equals("пока") || command.equals("до свидания") || command.equals("увидимся")) return say(player, entity, "Пока! Береги себя.");
+        if (command.equals("молодец") || command.equals("ты молодец")) return say(player, entity, "Спасибо! Я стараюсь.");
+        if (command.equals("ты лучший") || command.equals("ты самый лучший")) return say(player, entity, "А ты отличный напарник!");
+        if (command.equals("мне грустно") || command.equals("я грущу")) return say(player, entity, "Не падай духом. Я побуду рядом.");
+        if (command.equals("мне весело") || command.equals("я счастлив")) return say(player, entity, "Здорово! Давай сохраним это настроение.");
+        if (command.equals("ты где") || command.equals("где ты")) return say(player, entity, "Я здесь, рядом с тобой.");
+        if (command.equals("иди сюда") || command.equals("подойди")) { entity.setFollowing(true); return say(player, entity, "Уже иду!"); }
+        if (command.equals("не уходи") || command.equals("останься со мной")) { entity.setFollowing(true); return say(player, entity, "Я останусь рядом."); }
+        if (command.equals("прыгай") || command.equals("прыгни")) return say(player, entity, "Прыгнуть? Ладно... мысленно уже прыгнул.");
+        if (command.equals("посмотри на меня") || command.equals("смотри на меня")) return say(player, entity, "Я внимательно слушаю.");
+        if (command.equals("ты мой друг") || command.equals("мы друзья")) return say(player, entity, "Конечно, мы отличная команда!");
+        if (command.equals("я скучал") || command.equals("я скучала") || command.equals("скучал по тебе")) return say(player, entity, "Я тоже рад, что ты вернулся.");
+        if (command.equals("ты злишься") || command.equals("ты сердитый")) return say(player, entity, "Нет, я не злюсь. Всё спокойно.");
+        if (command.equals("извини") || command.equals("прости")) return say(player, entity, "Ничего страшного. Всё хорошо.");
+        if (command.equals("мир") || command.equals("давай мириться")) return say(player, entity, "Мир! Не будем ссориться.");
+        if (command.equals("спокойной ночи")) return say(player, entity, "Спокойной ночи! Хорошо отдохни.");
+        if (command.equals("доброе утро")) return say(player, entity, "Доброе утро! Новый день — новые приключения.");
+        if (command.equals("добрый вечер")) return say(player, entity, "Добрый вечер! Как прошёл день?");
+        if (command.equals("что делаешь") || command.equals("чем занят")) return say(player, entity, "Слежу, чтобы с тобой ничего не случилось.");
+        if (command.equals("ты устал") || command.equals("устал?")) return say(player, entity, "Немного, но я могу продолжать.");
+        if (command.equals("расскажи шутку") || command.equals("скажи шутку")) return say(player, entity, "Почему крипер не любит вечеринки? Потому что он всё взрывает!");
+        if (command.equals("бойся") || command.equals("тебе страшно")) return say(player, entity, "Я не боюсь, пока мы держимся вместе.");
+        if (command.equals("я горжусь тобой")) return say(player, entity, "Это много для меня значит. Спасибо!");
+        if (command.equals("ты мне нравишься")) return say(player, entity, "Спасибо! Мне нравится быть твоим напарником.");
+        if (command.equals("я тебя ненавижу")) return say(player, entity, "Жаль это слышать. Но я всё равно не стану нападать на тебя.");
+        if (command.equals("дай пять") || command.equals("пять")) return say(player, entity, "Дай пять! ✋");
+        if (command.equals("молодец nothing_left") || command.equals("хорошая работа")) return say(player, entity, "Команда сработала отлично!");
+        return say(player, entity, "Я услышал тебя. Расскажи ещё!");
     }
 
     private static Item findItem(String requested) {
