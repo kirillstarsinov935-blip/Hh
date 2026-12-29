@@ -375,14 +375,19 @@ public final class NothingLeftCommand {
                 return say(player, entity, "Ладно... Я прощаю тебя. Давай начнём сначала.");
             }
         }
-        if (command.contains("возьми меня на плечи") || command.contains("на плечи") || command.contains("покатай меня") || command.contains("посади меня на плечи")) {
-            boolean mounted = entity.mountPlayer(player);
-            return say(player, entity, mounted ? "Залезай! Покатаемся." : "Не получилось забраться. Попробуй ещё раз.");
+        if (command.contains("возьми меня на плечи") || command.contains("на плечи")
+                || command.contains("покатай меня") || command.contains("посади меня на плечи")) {
+            return say(player, entity, "Нажми назначенную клавишу посадки: я появлюсь у тебя на голове только на твоём экране.");
         }
         if (command.contains("слезай") || command.contains("спусти меня")) {
-            if (entity.isPassenger()) entity.stopRiding();
             entity.setFollowing(true);
-            return say(player, entity, "Хорошо, я снова пойду рядом.");
+            net.minecraft.util.math.vector.Vector3d look = player.getLookAngle();
+            double dropX = player.getX() + look.x * 1.6D;
+            double dropZ = player.getZ() + look.z * 1.6D;
+            entity.teleportTo(dropX, player.getY(), dropZ);
+            entity.setYRot(player.yRot);
+            entity.setYHeadRot(player.yRot);
+            return say(player, entity, "Спрыгнул перед тобой. Иду рядом.");
         }
         if (command.contains("иди за мной") || command.contains("следуй за мной") || command.contains("пойдем") || command.contains("пошли за мной")) {
             entity.setFollowing(true); return say(player, entity, "Иду за тобой.");
