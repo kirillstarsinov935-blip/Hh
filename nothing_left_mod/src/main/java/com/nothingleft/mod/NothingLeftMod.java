@@ -11,6 +11,10 @@ import net.minecraft.world.server.ServerWorld;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.util.text.StringTextComponent;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.util.SoundEvent;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -25,9 +29,21 @@ import net.minecraft.util.math.vector.Vector3d;
 public class NothingLeftMod {
     public static final String MODID = "nothingleft";
     public static EntityType<NothingLeftEntity> NOTHING_LEFT;
+    public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, MODID);
+    public static final RegistryObject<SoundEvent> SOUND_TELEPORT = registerSound("teleport");
+    public static final RegistryObject<SoundEvent> SOUND_TYPING = registerSound("typing");
+    public static final RegistryObject<SoundEvent> SOUND_ANGRY = registerSound("angry");
+    public static final RegistryObject<SoundEvent> SOUND_HAPPY = registerSound("happy");
+    public static final RegistryObject<SoundEvent> SOUND_RECONCILE = registerSound("reconcile");
+
+    private static RegistryObject<SoundEvent> registerSound(String name) {
+        ResourceLocation id = new ResourceLocation(MODID, name);
+        return SOUND_EVENTS.register(name, () -> new SoundEvent(id).setRegistryName(id));
+    }
 
     public NothingLeftMod() {
         FMLJavaModLoadingContext.get().getModEventBus().register(this);
+        SOUND_EVENTS.register(FMLJavaModLoadingContext.get().getModEventBus());
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerLogin);
         MinecraftForge.EVENT_BUS.addListener(this::onServerStopped);
