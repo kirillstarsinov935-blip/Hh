@@ -5,6 +5,7 @@ import net.minecraft.entity.MobEntity;
 import net.minecraft.entity.ai.attributes.AttributeModifierMap;
 import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.DamageSource;
 import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.world.World;
 
@@ -18,6 +19,7 @@ public class NothingLeftEntity extends MobEntity {
         super(type, world);
         this.setPersistenceRequired();
         this.setCanPickUpLoot(false);
+        this.setInvulnerable(true);
     }
 
     public static AttributeModifierMap.MutableAttribute createAttributes() {
@@ -29,6 +31,11 @@ public class NothingLeftEntity extends MobEntity {
 
     @Override
     protected void registerGoals() { }
+
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return true;
+    }
 
     @Override
     public void tick() {
