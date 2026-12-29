@@ -76,15 +76,18 @@ public class NothingLeftMod {
     private static boolean spawnedThisSession = false;
 
     private void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (!(event.getPlayer() instanceof ServerPlayerEntity) || spawnedThisSession) {
+        if (!(event.getPlayer() instanceof ServerPlayerEntity)) {
             return;
         }
 
         ServerPlayerEntity player = (ServerPlayerEntity) event.getPlayer();
+        if (player.getPersistentData().getBoolean("NothingLeft_Welcomed")) {
+            return;
+        }
         ServerWorld world = player.getLevel();
         if (!world.getEntitiesOfClass(NothingLeftEntity.class,
                 player.getBoundingBox().inflate(256.0D)).isEmpty()) {
-            spawnedThisSession = true;
+            player.getPersistentData().putBoolean("NothingLeft_Welcomed", true);
             return;
         }
 
@@ -100,9 +103,11 @@ public class NothingLeftMod {
         entity.moveTo(safePos.getX() + 0.5D, safePos.getY(), safePos.getZ() + 0.5D,
             player.yRot, 0.0F);
         entity.setOwner(player);
-        world.addFreshEntity(entity);
-        spawnedThisSession = true;
-        player.sendMessage(new StringTextComponent("Nothing_left появился в мире."), player.getUUID());
+        if (world.addFreshEntity(entity)) {
+            player.getPersistentData().putBoolean("NothingLeft_Welcomed", true);
+            entity.showSubtitle("Привет!");
+            player.sendMessage(new StringTextComponent("Nothing_left: Привет!"), player.getUUID());
+        }
     }
 
     private void onPlayerHurt(LivingHurtEvent event) {
