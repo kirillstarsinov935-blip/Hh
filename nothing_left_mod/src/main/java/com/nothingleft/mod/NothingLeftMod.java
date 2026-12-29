@@ -25,7 +25,7 @@ public class NothingLeftMod {
     @SubscribeEvent
     public void registerEntities(RegistryEvent.Register<EntityType<?>> event) {
         NOTHING_LEFT = EntityType.Builder.<NothingLeftEntity>of(NothingLeftEntity::new, EntityClassification.MISC)
-            .size(0.75F, 1.8F).trackingRange(64).updateInterval(2).setShouldReceiveVelocityUpdates(true)
+            .sized(0.75F, 1.8F).trackingRange(64).updateInterval(2).setShouldReceiveVelocityUpdates(true)
             .build(new ResourceLocation(MODID, "nothing_left").toString());
         NOTHING_LEFT.setRegistryName(new ResourceLocation(MODID, "nothing_left"));
         event.getRegistry().register(NOTHING_LEFT);
