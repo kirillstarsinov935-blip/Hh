@@ -17,6 +17,7 @@ import net.minecraft.util.ActionResultType;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraftforge.common.world.ForgeChunkManager;
 import net.minecraft.world.server.ServerWorld;
@@ -183,6 +184,7 @@ public class NothingLeftEntity extends MobEntity {
         super.tick();
         if (this.level.isClientSide) return;
         keepCurrentChunkLoaded();
+        tryJumpOverObstacle();
         if (!subtitleText.isEmpty()) {
             subtitleTicks++;
             if (subtitleIndex < subtitleText.length() && subtitleTicks % 2 == 0) {
@@ -313,6 +315,25 @@ public class NothingLeftEntity extends MobEntity {
         } else {
             this.getNavigation().stop();
             this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
+        }
+    }
+
+
+    private void tryJumpOverObstacle() {
+        if (!this.isOnGround() || this.isPassenger()) return;
+        Vector3d motion = this.getDeltaMovement();
+        double horizontalSpeed = motion.x * motion.x + motion.z * motion.z;
+        if (horizontalSpeed < 0.0025D) return;
+        double length = Math.sqrt(horizontalSpeed);
+        double dirX = motion.x / length;
+        double dirZ = motion.z / length;
+        BlockPos feetAhead = new BlockPos(this.getX() + dirX * 0.75D, this.getY() + 0.05D, this.getZ() + dirZ * 0.75D);
+        BlockPos headAhead = feetAhead.above();
+        boolean obstacle = !this.level.getBlockState(feetAhead).getCollisionShape(this.level, feetAhead).isEmpty();
+        boolean headClear = this.level.getBlockState(headAhead).getCollisionShape(this.level, headAhead).isEmpty();
+        if (obstacle && headClear) {
+            this.setDeltaMovement(motion.x, 0.42D, motion.z);
+            this.hasImpulse = true;
         }
     }
 
