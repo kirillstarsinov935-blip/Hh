@@ -13,11 +13,12 @@ import net.minecraft.util.text.StringTextComponent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.fml.RegistryObject;
 import net.minecraft.util.SoundEvent;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -47,6 +48,7 @@ public class NothingLeftMod {
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerLogin);
         MinecraftForge.EVENT_BUS.addListener(this::onServerStopped);
+        MinecraftForge.EVENT_BUS.addListener(this::onPlayerHurt);
     }
 
     @SubscribeEvent
@@ -97,9 +99,20 @@ public class NothingLeftMod {
         BlockPos safePos = new BlockPos(x, player.getY(), z);
         entity.moveTo(safePos.getX() + 0.5D, safePos.getY(), safePos.getZ() + 0.5D,
             player.yRot, 0.0F);
+        entity.setOwner(player);
         world.addFreshEntity(entity);
         spawnedThisSession = true;
         player.sendMessage(new StringTextComponent("Nothing_left появился в мире."), player.getUUID());
+    }
+
+    private void onPlayerHurt(LivingHurtEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayerEntity)) return;
+        ServerPlayerEntity player = (ServerPlayerEntity) event.getEntity();
+        ServerWorld world = player.getLevel();
+        for (NothingLeftEntity entity : world.getEntitiesOfClass(NothingLeftEntity.class,
+                player.getBoundingBox().inflate(4096.0D), candidate -> candidate.isOwner(player))) {
+            entity.startProtecting();
+        }
     }
 
     private void onServerStopped(FMLServerStoppedEvent event) {
