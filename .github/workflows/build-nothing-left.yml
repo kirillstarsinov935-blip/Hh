@@ -1,4 +1,4 @@
-name: Build Nothing_left Forge 1.16.5
+name: Build Nothing_left Forge 1.16.5 (36.2.34)
 on:
   push:
     branches: [ main ]
