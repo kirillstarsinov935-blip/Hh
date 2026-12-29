@@ -282,7 +282,11 @@ public final class NothingLeftCommand {
             NothingLeftEntity.class, player.getBoundingBox().inflate(64.0D));
         NothingLeftEntity entity = nearby.stream()
             .min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
-        if (entity == null) player.sendMessage(new StringTextComponent("Nothing_left не найден рядом."), player.getUUID());
+        if (entity == null) {
+            player.sendMessage(new StringTextComponent("Nothing_left не найден рядом."), player.getUUID());
+        } else {
+            entity.setOwner(player);
+        }
         return entity;
     }
 
@@ -386,11 +390,18 @@ public final class NothingLeftCommand {
         if (command.equals("остановись") || command.equals("стой") || command.equals("останься здесь") || command.equals("жди здесь")) {
             entity.setFollowing(false); return say(player, entity, "Остановился.");
         }
-        if (command.equals("помоги мне") || command.equals("защищай меня") || command.equals("защити меня") || command.equals("убей мобов")) {
-            entity.setGuardEnabled(true); return say(player, entity, "Я защищу тебя.");
+        if (command.equals("помоги мне") || command.equals("защищай меня")
+                || command.equals("защити меня") || command.equals("охраняй меня")
+                || command.equals("нападай на мобов") || command.equals("убей мобов")
+                || command.equals("убивай мобов") || command.equals("убей всех мобов")
+                || command.equals("защищай") || command.equals("охраняй")) {
+            entity.setGuardEnabled(true);
+            return say(player, entity, "Понял. Буду защищать тебя и убирать враждебных мобов в радиусе 100 блоков.");
         }
-        if (command.equals("хватит защищать") || command.equals("не нападай") || command.equals("выключи защиту")) {
-            entity.setGuardEnabled(false); return say(player, entity, "Хорошо. Не буду нападать.");
+        if (command.equals("хватит защищать") || command.equals("не нападай")
+                || command.equals("выключи защиту") || command.equals("останови защиту")) {
+            entity.setGuardEnabled(false);
+            return say(player, entity, "Хорошо. Защиту выключил.");
         }
         if (command.contains("люблю") && (command.contains("милый") || command.contains("красивый"))) return say(player, entity, "Ты сегодня особенно добрый. Я тоже тебя очень ценю!");
         if (command.contains("мне скучно") && (command.contains("пошли") || command.contains("давай"))) { entity.setFollowing(true); return say(player, entity, "Тогда вперёд! Давай найдём деревню, сокровища или новую пещеру."); }
