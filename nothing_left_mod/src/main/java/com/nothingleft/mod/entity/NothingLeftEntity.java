@@ -1,5 +1,7 @@
 package com.nothingleft.mod.entity;
 
+import com.nothingleft.mod.NothingLeftMod;
+
 import net.minecraft.entity.EntityType;
 import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
@@ -62,16 +64,22 @@ public class NothingLeftEntity extends MobEntity {
         this.angryPlayer = player.getUUID();
         this.setFollowing(false);
         this.setGuardEnabled(false);
+        this.playSound(NothingLeftMod.SOUND_ANGRY.get(), 0.65F, 0.92F);
     }
 
     public void forgivePlayer(PlayerEntity player) {
         if (angryPlayer != null && angryPlayer.equals(player.getUUID())) angryPlayer = null;
         this.setTarget(null);
         this.setFollowing(true);
+        this.playSound(NothingLeftMod.SOUND_RECONCILE.get(), 0.55F, 1.0F);
     }
 
     public boolean isAngryAt(PlayerEntity player) {
         return angryPlayer != null && angryPlayer.equals(player.getUUID());
+    }
+
+    public void playHappySound() {
+        if (!this.level.isClientSide) this.playSound(NothingLeftMod.SOUND_HAPPY.get(), 0.45F, 1.0F);
     }
 
     public boolean mountPlayer(PlayerEntity player) {
@@ -101,7 +109,7 @@ public class NothingLeftEntity extends MobEntity {
         this.subtitleIndex = 0;
         this.subtitleTicks = 0;
         this.subtitleHold = 0;
-
+        if (!this.level.isClientSide) this.playSound(NothingLeftMod.SOUND_TYPING.get(), 0.22F, 1.0F);
     }
 
     @Override
@@ -187,6 +195,7 @@ public class NothingLeftEntity extends MobEntity {
         if (distance > 400.0D) {
             Vector3d look = owner.getLookAngle();
             this.teleportTo(owner.getX() - look.x * 2.5D, owner.getY(), owner.getZ() - look.z * 2.5D);
+            this.playSound(NothingLeftMod.SOUND_TELEPORT.get(), 0.55F, 1.0F);
             this.getNavigation().stop();
             this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
         } else if (distance > 2.25D) {
