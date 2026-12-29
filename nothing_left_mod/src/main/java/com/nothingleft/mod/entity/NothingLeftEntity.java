@@ -128,7 +128,8 @@ public class NothingLeftEntity extends MobEntity {
         this.angryPlayer = player.getUUID();
         this.setFollowing(false);
         this.setGuardEnabled(false);
-        this.playSound(NothingLeftMod.SOUND_ANGRY.get(), 0.65F, 0.92F);
+        this.playSound(NothingLeftMod.SOUND_ANGRY.get(), 0.72F, 0.72F);
+        this.playSound(NothingLeftMod.SOUND_TALK.get(), 0.38F, 0.55F);
     }
 
     public void forgivePlayer(PlayerEntity player) {
@@ -173,7 +174,7 @@ public class NothingLeftEntity extends MobEntity {
         this.subtitleIndex = 0;
         this.subtitleTicks = 0;
         this.subtitleHold = 0;
-        if (!this.level.isClientSide) this.playSound(NothingLeftMod.SOUND_TYPING.get(), 0.22F, 1.0F);
+        if (!this.level.isClientSide) this.playSound(NothingLeftMod.SOUND_TALK.get(), 0.34F, 1.0F);
     }
 
     @Override
