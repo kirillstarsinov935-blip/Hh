@@ -12,7 +12,7 @@ description='''Adds Nothing_left as a summonable 2D billboard NPC.'''
 [[dependencies.nothingleft]]
 modId="forge"
 mandatory=true
-versionRange="[36.2.39,)"
+versionRange="[36.2.34,)"
 ordering="NONE"
 side="BOTH"
 
