@@ -9,7 +9,6 @@ import net.minecraft.command.CommandSource;
 import net.minecraft.command.Commands;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.Items;
-import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.text.StringTextComponent;
@@ -17,46 +16,14 @@ import net.minecraft.world.server.ServerWorld;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 public final class NothingLeftCommand {
     private NothingLeftCommand() { }
 
     public static void register(CommandDispatcher<CommandSource> dispatcher) {
         dispatcher.register(Commands.literal("nothing_left")
-            .then(Commands.literal("spawn").executes(ctx -> spawn(ctx.getSource())))
-            .then(Commands.literal("how_are_you").executes(ctx -> say(ctx.getSource(),
-                "Я в порядке. Я наблюдаю.")))
-            .then(Commands.literal("follow").executes(ctx -> {
-                NothingLeftEntity entity = find(ctx.getSource());
-                if (entity == null) return 0;
-                entity.setFollowing(true);
-                return say(ctx.getSource(), "Я следую за тобой.");
-            }))
-            .then(Commands.literal("stay").executes(ctx -> {
-                NothingLeftEntity entity = find(ctx.getSource());
-                if (entity == null) return 0;
-                entity.setFollowing(false);
-                return say(ctx.getSource(), "Я останусь здесь.");
-            }))
-            .then(Commands.literal("help").executes(ctx -> {
-                NothingLeftEntity entity = find(ctx.getSource());
-                if (entity == null) return 0;
-                entity.setGuardEnabled(true);
-                return say(ctx.getSource(), "Я защищу тебя от монстров.");
-            }))
-            .then(Commands.literal("guard_off").executes(ctx -> {
-                NothingLeftEntity entity = find(ctx.getSource());
-                if (entity == null) return 0;
-                entity.setGuardEnabled(false);
-                return say(ctx.getSource(), "Режим защиты выключен.");
-            }))
-            .then(Commands.literal("bread").executes(ctx -> feed(ctx.getSource())))
-            .then(Commands.literal("request")
-                .then(Commands.argument("item", StringArgumentType.greedyString())
-                    .executes(ctx -> say(ctx.getSource(), "Ты попросил у меня: "
-                        + StringArgumentType.getString(ctx, "item")
-                        + ". Пока я не умею создавать предметы."))))
-        );
+            .then(Commands.literal("spawn").executes(ctx -> spawn(ctx.getSource()))));
 
         dispatcher.register(Commands.literal("text")
             .then(Commands.argument("message", StringArgumentType.greedyString())
@@ -76,20 +43,7 @@ public final class NothingLeftCommand {
         return entity;
     }
 
-    private static int feed(CommandSource source) throws CommandSyntaxException {
-        ServerPlayerEntity player = source.getPlayerOrException();
-        NothingLeftEntity entity = find(source);
-        if (entity == null) return 0;
-        if (!player.getMainHandItem().is(Items.BREAD)) {
-            player.sendMessage(new StringTextComponent("Возьми хлеб в руку и повтори /nothing_left bread."), player.getUUID());
-            return 0;
-        }
-        entity.feedBread(player);
-        return say(source, "...");
-    }
-
-    private static int say(CommandSource source, String line) throws CommandSyntaxException {
-        ServerPlayerEntity player = source.getPlayerOrException();
+    private static int say(ServerPlayerEntity player, String line) {
         player.sendMessage(new StringTextComponent("Nothing_left: " + line), player.getUUID());
         return 1;
     }
@@ -116,7 +70,59 @@ public final class NothingLeftCommand {
 
     private static int sendText(CommandSource source, String message) throws CommandSyntaxException {
         ServerPlayerEntity player = source.getPlayerOrException();
+        NothingLeftEntity entity = find(source);
+        if (entity == null) return 0;
+
+        String command = message.trim().toLowerCase(Locale.ROOT)
+            .replace('ё', 'е').replaceAll("[!?.]+$", "").trim();
+
         player.sendMessage(new StringTextComponent("Вы → Nothing_left: " + message), player.getUUID());
-        return say(source, "Я услышал.");
+
+        if (command.equals("иди за мной") || command.equals("следуй за мной")
+                || command.equals("пойдем") || command.equals("пошли за мной")) {
+            entity.setFollowing(true);
+            return say(player, "Иду за тобой.");
+        }
+
+        if (command.equals("остановись") || command.equals("стой")
+                || command.equals("останься здесь") || command.equals("жди здесь")) {
+            entity.setFollowing(false);
+            return say(player, "Остановился.");
+        }
+
+        if (command.equals("помоги мне") || command.equals("защищай меня")
+                || command.equals("защити меня") || command.equals("убей мобов")) {
+            entity.setGuardEnabled(true);
+            return say(player, "Я защищу тебя.");
+        }
+
+        if (command.equals("хватит защищать") || command.equals("не нападай")
+                || command.equals("выключи защиту")) {
+            entity.setGuardEnabled(false);
+            return say(player, "Хорошо. Не буду нападать.");
+        }
+
+        if (command.equals("как дела") || command.equals("как ты")
+                || command.equals("ты как")) {
+            return say(player, "Я в порядке. Я наблюдаю за тобой.");
+        }
+
+        if (command.equals("дай хлеб") || command.equals("на, хлеб")
+                || command.equals("держи хлеб")) {
+            if (!player.getMainHandItem().is(Items.BREAD)) {
+                return say(player, "Покажи мне хлеб. Возьми его в руку.");
+            }
+            if (!player.getAbilities().instabuild) player.getMainHandItem().shrink(1);
+            return say(player, "...");
+        }
+
+        if (command.startsWith("дай ") || command.startsWith("принеси ")
+                || command.startsWith("попросить ")) {
+            String requested = message.trim().replaceFirst("(?i)^(дай|принеси|попросить)\\s+", "");
+            return say(player, "Ты просишь: " + requested
+                + ". Я пока не умею доставать предметы, но скоро научусь.");
+        }
+
+        return say(player, "Я услышал тебя.");
     }
 }
