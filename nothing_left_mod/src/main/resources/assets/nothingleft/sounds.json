@@ -3,8 +3,7 @@
     "sounds": [
       {
         "name": "nothingleft:teleport",
-        "stream": false,
-        "volume": 0.8,
+        "volume": 0.72,
         "pitch": 1
       }
     ]
@@ -12,39 +11,39 @@
   "typing": {
     "sounds": [
       {
-        "name": "nothingleft:typing",
-        "stream": false,
-        "volume": 0.55,
-        "pitch": 1
+        "name": "minecraft:block.note_block.hat",
+        "type": "event",
+        "volume": 0.28,
+        "pitch": 1.55
       }
     ]
   },
   "angry": {
     "sounds": [
       {
-        "name": "nothingleft:angry",
-        "stream": false,
-        "volume": 0.8,
-        "pitch": 1
+        "name": "minecraft:entity.vex.charge",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.8
       }
     ]
   },
   "happy": {
     "sounds": [
       {
-        "name": "nothingleft:happy",
-        "stream": false,
-        "volume": 0.8,
-        "pitch": 1
+        "name": "minecraft:entity.allay.ambient_with_item",
+        "type": "event",
+        "volume": 0.42,
+        "pitch": 1.15
       }
     ]
   },
   "reconcile": {
     "sounds": [
       {
-        "name": "nothingleft:reconcile",
-        "stream": false,
-        "volume": 0.8,
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.48,
         "pitch": 1
       }
     ]
