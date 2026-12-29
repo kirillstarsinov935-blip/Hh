@@ -386,8 +386,10 @@ public final class NothingLeftCommand {
             double dropX = player.getX() + look.x * 1.6D;
             double dropZ = player.getZ() + look.z * 1.6D;
             entity.teleportTo(dropX, player.getY(), dropZ);
-            entity.setYRot(player.yRot);
-            entity.setYHeadRot(player.yRot);
+            entity.yRot = player.yRot;
+            entity.yRotO = player.yRot;
+            entity.yBodyRot = player.yRot;
+            entity.yHeadRot = player.yRot;
             return say(player, entity, "Спрыгнул перед тобой. Иду рядом.");
         }
         if (command.contains("иди за мной") || command.contains("следуй за мной") || command.contains("пойдем") || command.contains("пошли за мной")) {
