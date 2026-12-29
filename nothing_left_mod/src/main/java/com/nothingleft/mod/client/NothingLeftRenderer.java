@@ -6,6 +6,7 @@ import com.nothingleft.mod.NothingLeftMod;
 import com.nothingleft.mod.entity.NothingLeftEntity;
 import net.minecraft.client.renderer.IRenderTypeBuffer;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererManager;
 import net.minecraft.util.ResourceLocation;
@@ -52,7 +53,9 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
         builder.vertex(matrix, x, y, z)
             .color(255, 255, 255, 255)
             .uv(u, v)
+            .overlayCoords(OverlayTexture.NO_OVERLAY)
             .uv2(light)
+            .normal(0.0F, 0.0F, 1.0F)
             .endVertex();
     }
 }
