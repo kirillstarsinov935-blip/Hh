@@ -98,6 +98,29 @@ public final class NothingLeftCommand {
 
         command = correctTypos(command);
 
+        if (command.contains("иди нахуй") || command.contains("пошел нахуй")
+                || command.contains("пошла нахуй") || command.contains("отвали нахуй")
+                || command.contains("ненавижу") || command.contains("ты тупой")
+                || command.contains("ты бесполезный") || command.contains("заткнись")) {
+            entity.changeMood(-18);
+            entity.setAngryAt(player);
+            return say(player, entity, "Мне неприятно это слышать. Я обиделся и пока не буду помогать.");
+        }
+        if (command.contains("прости") || command.contains("извини") || command.contains("давай мириться")) {
+            if (entity.isAngryAt(player)) {
+                entity.forgivePlayer(player);
+                entity.changeMood(20);
+                return say(player, entity, "Ладно... Я прощаю тебя. Давай начнём сначала.");
+            }
+            entity.changeMood(8);
+            return say(player, entity, "Всё нормально. Я не держу обиду.");
+        }
+        if (command.contains("спасибо") || command.contains("люблю") || command.contains("ты милый")
+                || command.contains("ты лучший") || command.contains("молодец") || command.contains("ценю")
+                || command.contains("хорошая работа")) {
+            entity.changeMood(3);
+        }
+
         if (command.contains("иди нахуй") || command.contains("пошел нахуй") || command.contains("пошла нахуй") || command.contains("отвали нахуй")) {
             entity.setAngryAt(player);
             return say(player, entity, "ЧТО?! Я больше не хочу тебе помогать!");
