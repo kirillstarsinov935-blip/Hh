@@ -29,6 +29,12 @@ import java.util.UUID;
 public class NothingLeftEntity extends MobEntity {
     private static final DataParameter<String> SUBTITLE = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.STRING);
     private int followUpdateTick;
+    private int idleActionCooldown;
+    private int wanderTicks;
+    private boolean wandering;
+    private double wanderX;
+    private double wanderY;
+    private double wanderZ;
     private int angerAttackCooldown;
     private UUID angryPlayer;
     private UUID ownerPlayer;
@@ -246,21 +252,64 @@ public class NothingLeftEntity extends MobEntity {
             }
         }
         if (!followEnabled) {
+            this.wandering = false;
             this.getNavigation().stop();
             this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
             return;
         }
         double distance = this.distanceToSqr(owner);
-        if (distance > 400.0D) {
-            Vector3d look = owner.getLookAngle();
-            this.teleportTo(owner.getX() - look.x * 2.5D, owner.getY(), owner.getZ() - look.z * 2.5D);
-            this.playSound(NothingLeftMod.SOUND_TELEPORT.get(), 0.55F, 1.0F);
-            this.getNavigation().stop();
-            this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
+        // If the player walks away, stop the idle routine and catch up.
+        if (distance > 36.0D) {
+            this.wandering = false;
+            if (distance > 400.0D) {
+                Vector3d look = owner.getLookAngle();
+                this.teleportTo(owner.getX() - look.x * 2.5D, owner.getY(), owner.getZ() - look.z * 2.5D);
+                this.playSound(NothingLeftMod.SOUND_TELEPORT.get(), 0.55F, 1.0F);
+                this.getNavigation().stop();
+                this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
+            } else {
+                this.getMoveControl().setWantedPosition(owner.getX(), owner.getY(), owner.getZ(), 1.0D);
+            }
+            return;
+        }
+
+        // When the owner is nearby and standing still, occasionally speak and wander a little.
+        if (idleActionCooldown > 0) idleActionCooldown -= 10;
+        if (!wandering && idleActionCooldown <= 0 && this.random.nextInt(35) == 0) {
+            idleActionCooldown = 200 + this.random.nextInt(300);
+            if (this.random.nextBoolean()) {
+                String[] remarks = new String[] {
+                    "Стой, подожди меня... Ой, я же уже рядом.",
+                    "Давай немного передохнём.",
+                    "Интересно, что там дальше?",
+                    "Я немного прогуляюсь поблизости.",
+                    "Смотри, какое тут место!",
+                    "Не торопись, я осмотрюсь."
+                };
+                String remark = remarks[this.random.nextInt(remarks.length)];
+                this.showSubtitle(remark);
+                owner.sendMessage(new StringTextComponent("Nothing_left: " + remark), owner.getUUID());
+            }
+            double angle = this.random.nextDouble() * Math.PI * 2.0D;
+            double radius = 2.0D + this.random.nextDouble() * 3.0D;
+            wanderX = owner.getX() + Math.cos(angle) * radius;
+            wanderY = owner.getY();
+            wanderZ = owner.getZ() + Math.sin(angle) * radius;
+            wandering = true;
+            wanderTicks = 0;
+        }
+
+        if (wandering) {
+            double wanderDistance = this.distanceToSqr(wanderX, wanderY, wanderZ);
+            if (wanderDistance < 1.0D || ++wanderTicks > 100) {
+                wandering = false;
+                this.getNavigation().stop();
+                this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
+            } else {
+                this.getMoveControl().setWantedPosition(wanderX, wanderY, wanderZ, 0.65D);
+            }
         } else if (distance > 2.25D) {
-            // Use the entity's MoveControl directly: navigation was not advancing
-            // reliably for this custom billboard mob.
-            this.getMoveControl().setWantedPosition(owner.getX(), owner.getY(), owner.getZ(), 1.0D);
+            this.getMoveControl().setWantedPosition(owner.getX(), owner.getY(), owner.getZ(), 0.85D);
         } else {
             this.getNavigation().stop();
             this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
