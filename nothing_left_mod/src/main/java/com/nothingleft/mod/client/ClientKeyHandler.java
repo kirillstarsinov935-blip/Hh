@@ -27,6 +27,10 @@ public final class ClientKeyHandler {
         return shoulderEntity;
     }
 
+    public static void clearShoulder() {
+        shoulderEntity = null;
+    }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !ClientSetup.MOUNT_KEY.consumeClick()) return;
