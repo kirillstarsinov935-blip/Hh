@@ -105,7 +105,7 @@ public final class NothingLeftCommand {
             return say(player, entity, mounted ? "Залезай! Покатаемся." : "Не получилось забраться. Попробуй ещё раз.");
         }
         if (command.contains("слезай") || command.contains("спусти меня")) {
-            if (player.isPassenger()) player.stopRiding();
+            if (entity.isPassenger()) entity.stopRiding();
             entity.setFollowing(true);
             return say(player, entity, "Хорошо, я снова пойду рядом.");
         }
