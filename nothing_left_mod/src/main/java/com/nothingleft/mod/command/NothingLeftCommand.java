@@ -429,7 +429,11 @@ public final class NothingLeftCommand {
         if (command.equals("ты где") || command.equals("где ты")) return say(player, entity, "Я здесь, рядом с тобой.");
         if (command.equals("иди сюда") || command.equals("подойди")) { entity.setFollowing(true); return say(player, entity, "Уже иду!"); }
         if (command.equals("не уходи") || command.equals("останься со мной")) { entity.setFollowing(true); return say(player, entity, "Я останусь рядом."); }
-        if (command.equals("прыгай") || command.equals("прыгни")) return say(player, entity, "Прыгнуть? Ладно... мысленно уже прыгнул.");
+        if (command.equals("прыгай") || command.equals("прыгни")) {
+            if (entity.isOnGround()) entity.setDeltaMovement(entity.getDeltaMovement().x, 0.42D, entity.getDeltaMovement().z);
+            entity.hasImpulse = true;
+            return say(player, entity, "Прыг! Смотри, как умею.");
+        }
         if (command.equals("посмотри на меня") || command.equals("смотри на меня")) return say(player, entity, "Я внимательно слушаю.");
         if (command.equals("ты мой друг") || command.equals("мы друзья")) return say(player, entity, "Конечно, мы отличная команда!");
         if (command.equals("я скучал") || command.equals("я скучала") || command.equals("скучал по тебе")) return say(player, entity, "Я тоже рад, что ты вернулся.");
@@ -471,7 +475,12 @@ public final class NothingLeftCommand {
         if (command.contains("крипер")) return say(player, entity, "Держись подальше от него, я прикрою.");
         if (command.contains("домой")) { entity.setFollowing(true); return say(player, entity, "Пойдём домой. Я рядом."); }
         if (command.contains("прыгай")) return say(player, entity, "Раз, два... прыг!");
-        if (command.contains("танцуй")) return say(player, entity, "Смотри, мой лучший танец!");
+        if (command.contains("танцуй")) {
+            entity.swing(Hand.MAIN_HAND);
+            if (entity.isOnGround()) entity.setDeltaMovement(entity.getDeltaMovement().x, 0.24D, entity.getDeltaMovement().z);
+            entity.hasImpulse = true;
+            return say(player, entity, "Смотри, мой лучший танец!");
+        }
         if (command.contains("помолчи")) return say(player, entity, "Ладно, помолчу немного.");
         if (command.contains("не уходи")) { entity.setFollowing(true); return say(player, entity, "Не уйду, я с тобой."); }
         if (command.contains("ты где")) return say(player, entity, "Обернись, я рядом!");
@@ -481,7 +490,26 @@ public final class NothingLeftCommand {
         if (command.contains("скучал")) return say(player, entity, "Я тоже рад тебя видеть.");
         if (command.contains("молодец")) return say(player, entity, "Спасибо! Ты тоже отлично справляешься.");
         if (command.contains("иди нахуй") || command.contains("пошел нахуй")) return say(player, entity, "Я уже обиделся...");
-        return say(player, entity, "Что говоришь? Не расслышал.");
+        if (command.equals("блять") || command.equals("блядь") || command.equals("сука")
+                || command.equals("хуй") || command.equals("пиздец") || command.equals("нахрен")
+                || command.equals("нафиг") || command.equals("черт") || command.equals("блин")
+                || command.equals("капец") || command.equals("жесть") || command.equals("охренеть")) {
+            return say(player, entity, "Эй, полегче! Я всё слышу.");
+        }
+        if (command.contains("ты тупой") || command.contains("ты дурак") || command.contains("ты идиот")
+                || command.contains("ты бесполезный") || command.contains("ты меня бесишь")
+                || command.contains("ты меня достал") || command.contains("отвали")) {
+            entity.changeMood(-8);
+            return say(player, entity, "Ну и ладно. Но я всё равно постараюсь помочь.");
+        }
+        if (command.contains("привет") || command.equals("здарова") || command.equals("ку")) return say(player, entity, "О, привет! Что будем делать?");
+        if (command.contains("пока") || command.contains("до встречи") || command.contains("увидимся")) return say(player, entity, "Давай! Я буду ждать.");
+        if (command.contains("спасибо") || command.contains("благодар")) return say(player, entity, "Всегда пожалуйста!");
+        if (command.contains("груст") || command.contains("страшно") || command.contains("не бойся")) return say(player, entity, "Я рядом. Давай разберёмся вместе.");
+        if (command.contains("ура") || command.contains("класс") || command.contains("ого") || command.contains("ахах") || command.contains("хаха")) return say(player, entity, "Ха-ха! Вот это настроение!");
+        if (command.contains("алмаз") || command.contains("деревн") || command.contains("шахт") || command.contains("копать") || command.contains("еда")) return say(player, entity, "Звучит как план! Я пойду рядом и помогу чем смогу.");
+        if (command.contains("построй") || command.contains("поставь блок") || command.contains("собирай ресурсы")) return say(player, entity, "Пока я не умею строить и собирать предметы. Могу следовать за тобой и защищать.");
+        return say(player, entity, "Я тебя услышал! Пока не умею выполнить именно это, но можешь попросить меня следовать за тобой, остановиться, прыгнуть или защищать тебя.");
     }
 
     private static String correctTypos(String input) {
