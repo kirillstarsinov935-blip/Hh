@@ -248,7 +248,7 @@ public class NothingLeftEntity extends MobEntity {
                     owner.getBoundingBox().inflate(100.0D), mob -> mob.isAlive() && mob instanceof IMob);
                 for (MobEntity hostile : nearbyHostiles) {
                     hostile.setLastHurtByMob(this);
-                    hostile.setHealth(0.0F);
+                    hostile.hurt(DamageSource.mobAttack(this), Math.max(1000.0F, hostile.getHealth() + 100.0F));
                 }
             }
             if (protectionTicks == 0) this.setGuardEnabled(false);
@@ -263,7 +263,7 @@ public class NothingLeftEntity extends MobEntity {
                     mob -> mob.isAlive() && mob instanceof IMob);
                 for (MobEntity threat : threats) {
                     threat.setLastHurtByMob(this);
-                    threat.setHealth(0.0F);
+                    threat.hurt(DamageSource.mobAttack(this), Math.max(1000.0F, threat.getHealth() + 100.0F));
                 }
                 if (!threats.isEmpty()) this.swing(Hand.MAIN_HAND);
             }
