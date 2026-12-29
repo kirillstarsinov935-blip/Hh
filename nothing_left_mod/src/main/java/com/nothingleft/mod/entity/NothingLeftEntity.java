@@ -29,6 +29,8 @@ import java.util.UUID;
 
 public class NothingLeftEntity extends MobEntity {
     private static final DataParameter<String> SUBTITLE = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.STRING);
+    private static final DataParameter<Integer> MOOD = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.INT);
+    private int mood = 50;
     private int followUpdateTick;
     private int idleActionCooldown;
     private int wanderTicks;
@@ -71,9 +73,15 @@ public class NothingLeftEntity extends MobEntity {
     @Override protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(SUBTITLE, "");
+        this.entityData.define(MOOD, 50);
     }
 
     public String getSubtitleText() { return this.entityData.get(SUBTITLE); }
+    public int getMood() { return this.entityData.get(MOOD); }
+    public void changeMood(int amount) {
+        this.mood = Math.max(0, Math.min(100, this.mood + amount));
+        this.entityData.set(MOOD, this.mood);
+    }
 
     public void setOwner(PlayerEntity player) { this.ownerPlayer = player.getUUID(); }
 
@@ -104,12 +112,15 @@ public class NothingLeftEntity extends MobEntity {
     public void addAdditionalSaveData(CompoundNBT tag) {
         super.addAdditionalSaveData(tag);
         if (ownerPlayer != null) tag.putUUID("OwnerPlayer", ownerPlayer);
+        tag.putInt("Mood", mood);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundNBT tag) {
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("OwnerPlayer")) ownerPlayer = tag.getUUID("OwnerPlayer");
+        mood = tag.contains("Mood") ? Math.max(0, Math.min(100, tag.getInt("Mood"))) : 50;
+        this.entityData.set(MOOD, mood);
     }
 
     public void setAngryAt(PlayerEntity player) {
