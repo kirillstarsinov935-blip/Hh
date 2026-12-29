@@ -7,6 +7,11 @@ import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.monster.IMob;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.ActionResultType;
+import net.minecraft.util.Hand;
+import net.minecraft.item.Items;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import java.util.UUID;
 import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.world.World;
 import net.minecraft.util.text.StringTextComponent;
@@ -18,6 +23,7 @@ public class NothingLeftEntity extends MobEntity {
     private int followUpdateTick;
     private boolean followEnabled = true;
     private boolean guardEnabled = false;
+    private UUID itemRequestPlayer;
 
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
