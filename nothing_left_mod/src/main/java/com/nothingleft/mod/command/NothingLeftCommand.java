@@ -200,7 +200,7 @@ public final class NothingLeftCommand {
         if (command.contains("скучал")) return say(player, entity, "Я тоже рад тебя видеть.");
         if (command.contains("молодец")) return say(player, entity, "Спасибо! Ты тоже отлично справляешься.");
         if (command.contains("иди нахуй") || command.contains("пошел нахуй")) return say(player, entity, "Я уже обиделся...");
-        return say(player, entity, "Я услышал тебя. Расскажи ещё!");
+        return say(player, entity, "Что говоришь? Не расслышал.");
     }
 
     private static Item findItem(String requested) {
