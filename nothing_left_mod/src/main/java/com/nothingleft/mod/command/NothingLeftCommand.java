@@ -46,8 +46,9 @@ public final class NothingLeftCommand {
         return entity;
     }
 
-    private static int say(ServerPlayerEntity player, String line) {
+    private static int say(ServerPlayerEntity player, NothingLeftEntity entity, String line) {
         player.sendMessage(new StringTextComponent("Nothing_left: " + line), player.getUUID());
+        entity.showSubtitle(line);
         return 1;
     }
 
