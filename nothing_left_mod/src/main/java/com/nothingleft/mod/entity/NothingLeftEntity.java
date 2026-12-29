@@ -23,6 +23,10 @@ public class NothingLeftEntity extends MobEntity {
     private boolean followEnabled = true;
     private boolean guardEnabled = false;
     private UUID itemRequestPlayer;
+    private String subtitleText = "";
+    private int subtitleIndex;
+    private int subtitleTicks;
+    private int subtitleHold;
 
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
@@ -55,6 +59,16 @@ public class NothingLeftEntity extends MobEntity {
     }
     public void finishItemRequest() { itemRequestPlayer = null; }
 
+    public void showSubtitle(String text) {
+        if (text == null || text.isEmpty()) return;
+        this.subtitleText = text;
+        this.subtitleIndex = 0;
+        this.subtitleTicks = 0;
+        this.subtitleHold = 0;
+        this.setCustomName(new StringTextComponent(""));
+        this.setCustomNameVisible(true);
+    }
+
     @Override
     public ActionResultType mobInteract(PlayerEntity player, Hand hand) {
         if (player.getItemInHand(hand).getItem() == Items.BREAD) {
@@ -62,6 +76,7 @@ public class NothingLeftEntity extends MobEntity {
                 if (!player.abilities.instabuild) player.getItemInHand(hand).shrink(1);
                 itemRequestPlayer = player.getUUID();
                 player.sendMessage(new StringTextComponent("Nothing_left: Выбери предмет. Напиши его название: /text алмаз"), player.getUUID());
+                showSubtitle("Выбери предмет!");
             }
             return ActionResultType.sidedSuccess(this.level.isClientSide);
         }
@@ -71,7 +86,18 @@ public class NothingLeftEntity extends MobEntity {
     @Override
     public void tick() {
         super.tick();
-        if (this.level.isClientSide || ++followUpdateTick < 10) return;
+        if (this.level.isClientSide) return;
+        if (!subtitleText.isEmpty()) {
+            subtitleTicks++;
+            if (subtitleIndex < subtitleText.length() && subtitleTicks % 2 == 0) {
+                subtitleIndex++;
+                this.setCustomName(new StringTextComponent(subtitleText.substring(0, subtitleIndex)));
+            } else if (subtitleIndex >= subtitleText.length() && ++subtitleHold >= 60) {
+                this.setCustomNameVisible(false);
+                subtitleText = "";
+            }
+        }
+        if (++followUpdateTick < 10) return;
         followUpdateTick = 0;
         PlayerEntity owner = this.level.getNearestPlayer(this, 64.0D);
         if (owner == null || !owner.isAlive() || owner.isSpectator()) {
