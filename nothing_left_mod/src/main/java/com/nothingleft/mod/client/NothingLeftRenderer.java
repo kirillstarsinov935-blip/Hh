@@ -32,7 +32,19 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
     public void render(NothingLeftEntity entity, float entityYaw, float partialTicks,
                        MatrixStack stack, IRenderTypeBuffer buffers, int packedLight) {
         if (ClientKeyHandler.isOnShoulder(entity)) return;
-        drawSprite(stack, buffers, packedLight, 0.39F, 1.8F);
+        // Face the local player instead of leaving the flat companion sprite fixed in world space.
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            double dx = mc.player.getX() - entity.getX();
+            double dz = mc.player.getZ() - entity.getZ();
+            float faceYaw = (float) (Math.atan2(dz, dx) * (180.0D / Math.PI)) - 90.0F;
+            stack.pushPose();
+            stack.mulPose(Vector3f.YP.rotationDegrees(180.0F - faceYaw));
+            drawSprite(stack, buffers, packedLight, 0.39F, 1.8F);
+            stack.popPose();
+        } else {
+            drawSprite(stack, buffers, packedLight, 0.39F, 1.8F);
+        }
         super.render(entity, entityYaw, partialTicks, stack, buffers, packedLight);
     }
 
