@@ -6,13 +6,20 @@ import net.minecraft.entity.EntityClassification;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ai.attributes.GlobalEntityTypeAttributes;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.util.text.StringTextComponent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraft.util.math.vector.Vector3d;
 
 @Mod(NothingLeftMod.MODID)
 public class NothingLeftMod {
@@ -22,14 +29,16 @@ public class NothingLeftMod {
     public NothingLeftMod() {
         FMLJavaModLoadingContext.get().getModEventBus().register(this);
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);
+        MinecraftForge.EVENT_BUS.addListener(this::onPlayerLogin);
+        MinecraftForge.EVENT_BUS.addListener(this::onServerStopped);
     }
 
     @SubscribeEvent
     public void registerEntities(RegistryEvent.Register<EntityType<?>> event) {
         NOTHING_LEFT = EntityType.Builder.<NothingLeftEntity>of(NothingLeftEntity::new, EntityClassification.MISC)
             .sized(0.75F, 1.8F)
-            .clientTrackingRange(64)
-            .updateInterval(2)
+            .clientTrackingRange(32)
+            .updateInterval(10)
             .setShouldReceiveVelocityUpdates(true)
             .build(new ResourceLocation(MODID, "nothing_left").toString());
         NOTHING_LEFT.setRegistryName(new ResourceLocation(MODID, "nothing_left"));
@@ -44,5 +53,40 @@ public class NothingLeftMod {
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
         NothingLeftCommand.register(event.getDispatcher());
+    }
+
+    private static boolean spawnedThisSession = false;
+
+    private void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getPlayer() instanceof ServerPlayerEntity) || spawnedThisSession) {
+            return;
+        }
+
+        ServerPlayerEntity player = (ServerPlayerEntity) event.getPlayer();
+        ServerWorld world = player.getLevel();
+        if (!world.getEntitiesOfClass(NothingLeftEntity.class,
+                player.getBoundingBox().inflate(256.0D)).isEmpty()) {
+            spawnedThisSession = true;
+            return;
+        }
+
+        NothingLeftEntity entity = NOTHING_LEFT.create(world);
+        if (entity == null) {
+            return;
+        }
+
+        Vector3d look = player.getLookAngle();
+        double x = player.getX() - look.x * 3.0D;
+        double z = player.getZ() - look.z * 3.0D;
+        BlockPos safePos = new BlockPos(x, player.getY(), z);
+        entity.moveTo(safePos.getX() + 0.5D, safePos.getY(), safePos.getZ() + 0.5D,
+            player.yRot, 0.0F);
+        world.addFreshEntity(entity);
+        spawnedThisSession = true;
+        player.sendMessage(new StringTextComponent("Nothing_left появился в мире."), player.getUUID());
+    }
+
+    private void onServerStopped(ServerStoppedEvent event) {
+        spawnedThisSession = false;
     }
 }
