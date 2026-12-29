@@ -1,6 +1,9 @@
 package com.nothingleft.mod.entity;
 
 import net.minecraft.entity.EntityType;
+import net.minecraft.network.datasync.DataParameter;
+import net.minecraft.network.datasync.DataSerializers;
+import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.entity.MobEntity;
 import net.minecraft.entity.ai.attributes.AttributeModifierMap;
 import net.minecraft.entity.ai.attributes.Attributes;
@@ -19,7 +22,10 @@ import java.util.List;
 import java.util.UUID;
 
 public class NothingLeftEntity extends MobEntity {
+    private static final DataParameter<String> SUBTITLE = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.STRING);
     private int followUpdateTick;
+    private int angerAttackCooldown;
+    private UUID angryPlayer;
     private boolean followEnabled = true;
     private boolean guardEnabled = false;
     private UUID itemRequestPlayer;
@@ -39,10 +45,39 @@ public class NothingLeftEntity extends MobEntity {
         return MobEntity.createMobAttributes()
             .add(Attributes.MAX_HEALTH, 20.0D)
             .add(Attributes.MOVEMENT_SPEED, 0.28D)
-            .add(Attributes.FOLLOW_RANGE, 32.0D);
+            .add(Attributes.FOLLOW_RANGE, 32.0D)
+            .add(Attributes.ATTACK_DAMAGE, 6.0D);
     }
 
     @Override protected void registerGoals() { }
+
+    @Override protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(SUBTITLE, "");
+    }
+
+    public String getSubtitleText() { return this.entityData.get(SUBTITLE); }
+
+    public void setAngryAt(PlayerEntity player) {
+        this.angryPlayer = player.getUUID();
+        this.setFollowing(false);
+        this.setGuardEnabled(false);
+    }
+
+    public void forgivePlayer(PlayerEntity player) {
+        if (angryPlayer != null && angryPlayer.equals(player.getUUID())) angryPlayer = null;
+        this.setTarget(null);
+        this.setFollowing(true);
+    }
+
+    public boolean isAngryAt(PlayerEntity player) {
+        return angryPlayer != null && angryPlayer.equals(player.getUUID());
+    }
+
+    public boolean mountPlayer(PlayerEntity player) {
+        this.setFollowing(false);
+        return this.startRiding(player, true);
+    }
 
     @Override public boolean isInvulnerableTo(DamageSource source) { return true; }
 
@@ -62,15 +97,16 @@ public class NothingLeftEntity extends MobEntity {
     public void showSubtitle(String text) {
         if (text == null || text.isEmpty()) return;
         this.subtitleText = text;
+        this.entityData.set(SUBTITLE, text);
         this.subtitleIndex = 0;
         this.subtitleTicks = 0;
         this.subtitleHold = 0;
-        this.setCustomName(new StringTextComponent(""));
-        this.setCustomNameVisible(true);
+
     }
 
     @Override
     public ActionResultType mobInteract(PlayerEntity player, Hand hand) {
+        if (!this.level.isClientSide) this.setFollowing(false);
         if (player.getItemInHand(hand).getItem() == Items.BREAD) {
             if (!this.level.isClientSide && player instanceof ServerPlayerEntity) {
                 if (!player.abilities.instabuild) player.getItemInHand(hand).shrink(1);
@@ -91,10 +127,25 @@ public class NothingLeftEntity extends MobEntity {
             subtitleTicks++;
             if (subtitleIndex < subtitleText.length() && subtitleTicks % 2 == 0) {
                 subtitleIndex++;
-                this.setCustomName(new StringTextComponent(subtitleText.substring(0, subtitleIndex)));
+                this.entityData.set(SUBTITLE, subtitleText.substring(0, subtitleIndex));
             } else if (subtitleIndex >= subtitleText.length() && ++subtitleHold >= 60) {
-                this.setCustomNameVisible(false);
+                this.entityData.set(SUBTITLE, "");
                 subtitleText = "";
+            }
+        }
+        if (this.isPassenger()) return;
+        if (angryPlayer != null) {
+            PlayerEntity angry = this.level.getPlayerByUUID(angryPlayer);
+            if (angry == null || !angry.isAlive()) {
+                angryPlayer = null;
+            } else {
+                if (++angerAttackCooldown >= 20 && this.distanceToSqr(angry) <= 9.0D) {
+                    angerAttackCooldown = 0;
+                    this.doHurtTarget(angry);
+                } else if (this.distanceToSqr(angry) > 4.0D) {
+                    this.getMoveControl().setWantedPosition(angry.getX(), angry.getY(), angry.getZ(), 1.0D);
+                }
+                return;
             }
         }
         if (++followUpdateTick < 10) return;
