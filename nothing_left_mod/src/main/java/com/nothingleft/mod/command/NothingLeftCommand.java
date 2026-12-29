@@ -96,6 +96,8 @@ public final class NothingLeftCommand {
             return say(player, entity, "Держи.");
         }
 
+        command = correctTypos(command);
+
         if (command.contains("иди нахуй") || command.contains("пошел нахуй") || command.contains("пошла нахуй") || command.contains("отвали нахуй")) {
             entity.setAngryAt(player);
             return say(player, entity, "ЧТО?! Я больше не хочу тебе помогать!");
@@ -201,6 +203,69 @@ public final class NothingLeftCommand {
         if (command.contains("молодец")) return say(player, entity, "Спасибо! Ты тоже отлично справляешься.");
         if (command.contains("иди нахуй") || command.contains("пошел нахуй")) return say(player, entity, "Я уже обиделся...");
         return say(player, entity, "Что говоришь? Не расслышал.");
+    }
+
+    private static String correctTypos(String input) {
+        String[] vocabulary = {
+            "иди", "за", "мной", "следуй", "пойдем", "пошли", "остановись", "стой",
+            "останься", "здесь", "жди", "помоги", "защищай", "защити", "хватит",
+            "нападай", "выключи", "защиту", "люблю", "ненавижу", "милый", "милая",
+            "красивый", "смешной", "забавный", "спасибо", "благодарю", "привет",
+            "здравствуй", "пока", "молодец", "лучший", "грустно", "скучно", "весело",
+            "счастлив", "где", "сюда", "подойди", "уходи", "прыгай", "прыгни",
+            "посмотри", "смотри", "друг", "друзья", "скучал", "злишься", "сердитый",
+            "извини", "прости", "мириться", "спокойной", "ночь", "доброе", "утро",
+            "вечер", "дела", "делаешь", "занят", "устал", "шутку", "страшно",
+            "горжусь", "нравишься", "победа", "обними", "умный", "домой", "вперед",
+            "еда", "голоден", "деревня", "шахта", "копать", "алмаз", "крипер",
+            "танцуй", "помолчи", "проиграли", "вернулся", "осторожен", "удачи",
+            "можешь", "плечи", "покатай", "посади", "возьми", "меня", "скажи",
+            "расскажи", "что", "как", "ты", "мне", "тебя", "такой", "так"
+        };
+        StringBuilder corrected = new StringBuilder();
+        String[] words = input.split("\\s+");
+        for (String word : words) {
+            if (word.length() < 4) {
+                if (corrected.length() > 0) corrected.append(' ');
+                corrected.append(word);
+                continue;
+            }
+            String best = word;
+            int bestDistance = Integer.MAX_VALUE;
+            boolean tie = false;
+            for (String candidate : vocabulary) {
+                int limit = Math.max(1, candidate.length() / 5);
+                int distance = editDistance(word, candidate);
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    best = candidate;
+                    tie = false;
+                } else if (distance == bestDistance) {
+                    tie = true;
+                }
+            }
+            if (!tie && bestDistance <= Math.max(1, word.length() / 5)) word = best;
+            if (corrected.length() > 0) corrected.append(' ');
+            corrected.append(word);
+        }
+        return corrected.toString();
+    }
+
+    private static int editDistance(String a, String b) {
+        int[] previous = new int[b.length() + 1];
+        int[] current = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) previous[j] = j;
+        for (int i = 1; i <= a.length(); i++) {
+            current[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                current[j] = Math.min(Math.min(current[j - 1] + 1, previous[j] + 1), previous[j - 1] + cost);
+            }
+            int[] swap = previous;
+            previous = current;
+            current = swap;
+        }
+        return previous[b.length()];
     }
 
     private static Item findItem(String requested) {
