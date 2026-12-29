@@ -8,15 +8,19 @@ import com.nothingleft.mod.entity.NothingLeftEntity;
 import net.minecraft.command.CommandSource;
 import net.minecraft.command.Commands;
 import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.item.Items;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.text.StringTextComponent;
 import net.minecraft.world.server.ServerWorld;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public final class NothingLeftCommand {
     private NothingLeftCommand() { }
@@ -37,9 +41,7 @@ public final class NothingLeftCommand {
             NothingLeftEntity.class, player.getBoundingBox().inflate(64.0D));
         NothingLeftEntity entity = nearby.stream()
             .min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
-        if (entity == null) {
-            player.sendMessage(new StringTextComponent("Nothing_left не найден рядом."), player.getUUID());
-        }
+        if (entity == null) player.sendMessage(new StringTextComponent("Nothing_left не найден рядом."), player.getUUID());
         return entity;
     }
 
@@ -73,56 +75,49 @@ public final class NothingLeftCommand {
         NothingLeftEntity entity = find(source);
         if (entity == null) return 0;
 
-        String command = message.trim().toLowerCase(Locale.ROOT)
-            .replace('ё', 'е').replaceAll("[!?.]+$", "").trim();
-
+        String command = message.trim().toLowerCase(Locale.ROOT).replace('ё', 'е')
+            .replaceAll("[!?.]+$", "").trim();
         player.sendMessage(new StringTextComponent("Вы → Nothing_left: " + message), player.getUUID());
 
-        if (command.equals("иди за мной") || command.equals("следуй за мной")
-                || command.equals("пойдем") || command.equals("пошли за мной")) {
-            entity.setFollowing(true);
-            return say(player, "Иду за тобой.");
+        if (entity.isWaitingForItem(player)) {
+            Item item = findItem(command);
+            if (item == null) return say(player, "Я не нашёл такой предмет. Попробуй название по-русски или ID, например minecraft:diamond.");
+            ItemStack stack = new ItemStack(item, 1);
+            if (!player.addItem(stack)) player.drop(stack, false);
+            entity.finishItemRequest();
+            return say(player, "Держи.");
         }
 
-        if (command.equals("остановись") || command.equals("стой")
-                || command.equals("останься здесь") || command.equals("жди здесь")) {
-            entity.setFollowing(false);
-            return say(player, "Остановился.");
+        if (command.equals("иди за мной") || command.equals("следуй за мной") || command.equals("пойдем") || command.equals("пошли за мной")) {
+            entity.setFollowing(true); return say(player, "Иду за тобой.");
         }
-
-        if (command.equals("помоги мне") || command.equals("защищай меня")
-                || command.equals("защити меня") || command.equals("убей мобов")) {
-            entity.setGuardEnabled(true);
-            return say(player, "Я защищу тебя.");
+        if (command.equals("остановись") || command.equals("стой") || command.equals("останься здесь") || command.equals("жди здесь")) {
+            entity.setFollowing(false); return say(player, "Остановился.");
         }
-
-        if (command.equals("хватит защищать") || command.equals("не нападай")
-                || command.equals("выключи защиту")) {
-            entity.setGuardEnabled(false);
-            return say(player, "Хорошо. Не буду нападать.");
+        if (command.equals("помоги мне") || command.equals("защищай меня") || command.equals("защити меня") || command.equals("убей мобов")) {
+            entity.setGuardEnabled(true); return say(player, "Я защищу тебя.");
         }
-
-        if (command.equals("как дела") || command.equals("как ты")
-                || command.equals("ты как")) {
+        if (command.equals("хватит защищать") || command.equals("не нападай") || command.equals("выключи защиту")) {
+            entity.setGuardEnabled(false); return say(player, "Хорошо. Не буду нападать.");
+        }
+        if (command.equals("как дела") || command.equals("как ты") || command.equals("ты как")) {
             return say(player, "Я в порядке. Я наблюдаю за тобой.");
         }
-
-        if (command.equals("дай хлеб") || command.equals("на, хлеб")
-                || command.equals("держи хлеб")) {
-            if (!player.getMainHandItem().is(Items.BREAD)) {
-                return say(player, "Покажи мне хлеб. Возьми его в руку.");
-            }
-            if (!player.getAbilities().instabuild) player.getMainHandItem().shrink(1);
-            return say(player, "...");
-        }
-
-        if (command.startsWith("дай ") || command.startsWith("принеси ")
-                || command.startsWith("попросить ")) {
-            String requested = message.trim().replaceFirst("(?i)^(дай|принеси|попросить)\\s+", "");
-            return say(player, "Ты просишь: " + requested
-                + ". Я пока не умею доставать предметы, но скоро научусь.");
-        }
-
         return say(player, "Я услышал тебя.");
+    }
+
+    private static Item findItem(String requested) {
+        ResourceLocation id = ResourceLocation.tryParse(requested);
+        if (id != null) {
+            Item byId = ForgeRegistries.ITEMS.getValue(id);
+            if (byId != null && byId != net.minecraft.item.Items.AIR) return byId;
+        }
+        for (Map.Entry<ResourceLocation, Item> entry : ForgeRegistries.ITEMS.getEntries()) {
+            Item item = entry.getValue();
+            String englishId = entry.getKey().getPath().replace('_', ' ');
+            String russianName = new ItemStack(item).getHoverName().getString().toLowerCase(Locale.ROOT);
+            if (englishId.equalsIgnoreCase(requested) || russianName.equalsIgnoreCase(requested)) return item;
+        }
+        return null;
     }
 }
