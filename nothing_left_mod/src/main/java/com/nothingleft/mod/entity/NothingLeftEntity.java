@@ -188,17 +188,7 @@ public class NothingLeftEntity extends MobEntity {
             return ActionResultType.sidedSuccess(this.level.isClientSide);
         }
 
-        if (!this.level.isClientSide) {
-            if (this.isPassenger() && this.getVehicle() == player) {
-                this.stopRiding();
-                this.setFollowing(true);
-                this.showSubtitle("Я слез!");
-            } else if (!this.isPassenger()) {
-                if (this.mountPlayer(player)) {
-                    this.showSubtitle("Залезаю на плечо!");
-                }
-            }
-        }
+        // Shoulder mounting is client-only visual state; never mount on the server.
         return ActionResultType.sidedSuccess(this.level.isClientSide);
     }
 
