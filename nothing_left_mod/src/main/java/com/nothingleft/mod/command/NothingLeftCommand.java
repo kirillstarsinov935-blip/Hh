@@ -21,6 +21,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import net.minecraft.util.RegistryKey;
 
 public final class NothingLeftCommand {
     private NothingLeftCommand() { }
@@ -112,9 +113,9 @@ public final class NothingLeftCommand {
             Item byId = ForgeRegistries.ITEMS.getValue(id);
             if (byId != null && byId != net.minecraft.item.Items.AIR) return byId;
         }
-        for (Map.Entry<ResourceLocation, Item> entry : ForgeRegistries.ITEMS.getEntries()) {
+        for (Map.Entry<RegistryKey<Item>, Item> entry : ForgeRegistries.ITEMS.getEntries()) {
             Item item = entry.getValue();
-            String englishId = entry.getKey().getPath().replace('_', ' ');
+            String englishId = entry.getKey().location().getPath().replace('_', ' ');
             String russianName = new ItemStack(item).getHoverName().getString().toLowerCase(Locale.ROOT);
             if (englishId.equalsIgnoreCase(requested) || russianName.equalsIgnoreCase(requested)) return item;
         }
