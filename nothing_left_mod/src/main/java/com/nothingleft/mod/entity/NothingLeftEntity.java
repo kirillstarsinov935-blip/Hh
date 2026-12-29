@@ -210,8 +210,7 @@ public class NothingLeftEntity extends MobEntity {
                 return;
             }
         }
-        if (++followUpdateTick < 10) return;
-        followUpdateTick = 0;
+        followUpdateTick++;
         PlayerEntity owner = ownerPlayer == null ? this.level.getNearestPlayer(this, 4096.0D) : this.level.getPlayerByUUID(ownerPlayer);
         if (owner != null && owner.isAlive() && !owner.isSpectator()) {
             // Keep the entity's real yaw/head/body rotation aligned with the player.
@@ -276,8 +275,8 @@ public class NothingLeftEntity extends MobEntity {
         }
 
         // When the owner is nearby and standing still, occasionally speak and wander a little.
-        if (idleActionCooldown > 0) idleActionCooldown -= 10;
-        if (!wandering && idleActionCooldown <= 0 && this.random.nextInt(35) == 0) {
+        if (idleActionCooldown > 0) idleActionCooldown--;
+        if (!wandering && idleActionCooldown <= 0 && this.random.nextInt(350) == 0) {
             idleActionCooldown = 200 + this.random.nextInt(300);
             if (this.random.nextBoolean()) {
                 String[] remarks = new String[] {
@@ -311,7 +310,7 @@ public class NothingLeftEntity extends MobEntity {
                 this.getMoveControl().setWantedPosition(wanderX, wanderY, wanderZ, 0.65D);
             }
         } else if (distance > 2.25D) {
-            this.getMoveControl().setWantedPosition(owner.getX(), owner.getY(), owner.getZ(), 0.85D);
+            this.getMoveControl().setWantedPosition(owner.getX(), owner.getY(), owner.getZ(), owner.isSprinting() ? 1.35D : 0.85D);
         } else {
             this.getNavigation().stop();
             this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
