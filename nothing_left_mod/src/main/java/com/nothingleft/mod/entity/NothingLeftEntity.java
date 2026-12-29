@@ -43,6 +43,7 @@ public class NothingLeftEntity extends MobEntity {
     private UUID ownerPlayer;
     private int protectionTicks;
     private int protectionScanTick;
+    private int guardScanTick;
     private int forcedChunkX = Integer.MIN_VALUE;
     private int forcedChunkZ = Integer.MIN_VALUE;
     private boolean followEnabled = true;
@@ -253,17 +254,22 @@ public class NothingLeftEntity extends MobEntity {
             if (protectionTicks == 0) this.setGuardEnabled(false);
         }
         if (guardEnabled && protectionTicks <= 0) {
-            List<MobEntity> threats = this.level.getEntitiesOfClass(MobEntity.class,
-                this.getBoundingBox().inflate(12.0D), mob -> mob.isAlive() && mob instanceof IMob);
-            MobEntity threat = threats.stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
-            if (threat != null) {
-                this.getNavigation().stop();
-                this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
-                threat.setLastHurtByMob(this);
-                threat.setHealth(0.0F);
-                this.swing(Hand.MAIN_HAND);
-                return;
+            // Guard the owner, not the companion's current position. Scan a wide area
+            // periodically so hostile mobs near the player are handled even at a distance.
+            if (++guardScanTick >= 5) {
+                guardScanTick = 0;
+                List<MobEntity> threats = this.level.getEntitiesOfClass(MobEntity.class,
+                    owner.getBoundingBox().inflate(100.0D),
+                    mob -> mob.isAlive() && mob instanceof IMob);
+                for (MobEntity threat : threats) {
+                    threat.setLastHurtByMob(this);
+                    threat.setHealth(0.0F);
+                }
+                if (!threats.isEmpty()) this.swing(Hand.MAIN_HAND);
             }
+            this.getNavigation().stop();
+            this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
+            return;
         }
         if (!followEnabled) {
             this.wandering = false;
