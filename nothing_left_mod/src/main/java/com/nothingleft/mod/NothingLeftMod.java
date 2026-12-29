@@ -18,7 +18,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.fml.event.server.FMLServerStoppedEvent;
 import net.minecraft.util.math.vector.Vector3d;
 
 @Mod(NothingLeftMod.MODID)
@@ -86,7 +86,7 @@ public class NothingLeftMod {
         player.sendMessage(new StringTextComponent("Nothing_left появился в мире."), player.getUUID());
     }
 
-    private void onServerStopped(ServerStoppedEvent event) {
+    private void onServerStopped(FMLServerStoppedEvent event) {
         spawnedThisSession = false;
     }
 }
