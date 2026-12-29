@@ -34,6 +34,13 @@ public final class NothingLeftOverlay {
             }
         }
         if (companion == null) return;
+        String moodLine = "Настроение: " + companion.getMood() + "/100";
+        int moodWidth = mc.font.width(moodLine);
+        int moodX = (mc.getWindow().getGuiScaledWidth() - moodWidth) / 2;
+        int moodY = mc.getWindow().getGuiScaledHeight() - 82;
+        AbstractGui.fill(event.getMatrixStack(), moodX - 6, moodY - 4, moodX + moodWidth + 6, moodY + 11, 0x90000000);
+        mc.font.drawShadow(event.getMatrixStack(), new StringTextComponent(moodLine), moodX, moodY, 0xFFFFFF);
+
         String line = companion.getSubtitleText();
         if (line == null || line.isEmpty()) return;
 
