@@ -1,0 +1,52 @@
+{
+  "teleport": {
+    "sounds": [
+      {
+        "name": "nothingleft:teleport",
+        "stream": false,
+        "volume": 0.8,
+        "pitch": 1
+      }
+    ]
+  },
+  "typing": {
+    "sounds": [
+      {
+        "name": "nothingleft:typing",
+        "stream": false,
+        "volume": 0.55,
+        "pitch": 1
+      }
+    ]
+  },
+  "angry": {
+    "sounds": [
+      {
+        "name": "nothingleft:angry",
+        "stream": false,
+        "volume": 0.8,
+        "pitch": 1
+      }
+    ]
+  },
+  "happy": {
+    "sounds": [
+      {
+        "name": "nothingleft:happy",
+        "stream": false,
+        "volume": 0.8,
+        "pitch": 1
+      }
+    ]
+  },
+  "reconcile": {
+    "sounds": [
+      {
+        "name": "nothingleft:reconcile",
+        "stream": false,
+        "volume": 0.8,
+        "pitch": 1
+      }
+    ]
+  }
+}
