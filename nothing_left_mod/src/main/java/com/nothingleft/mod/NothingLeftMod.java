@@ -35,7 +35,7 @@ public class NothingLeftMod {
 
     @SubscribeEvent
     public void registerEntities(RegistryEvent.Register<EntityType<?>> event) {
-        NOTHING_LEFT = EntityType.Builder.<NothingLeftEntity>of(NothingLeftEntity::new, EntityClassification.MISC)
+        NOTHING_LEFT = EntityType.Builder.<NothingLeftEntity>of(NothingLeftEntity::new, EntityClassification.CREATURE)
             .sized(0.75F, 1.8F)
             .clientTrackingRange(32)
             .updateInterval(10)
