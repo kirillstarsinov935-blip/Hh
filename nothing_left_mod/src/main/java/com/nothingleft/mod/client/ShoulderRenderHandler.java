@@ -19,8 +19,10 @@ public final class ShoulderRenderHandler {
         if (mc.player == null || event.getPlayer() != mc.player || mc.level == null) return;
         java.util.UUID id = ClientKeyHandler.getShoulderEntity();
         if (id == null) return;
-        net.minecraft.entity.Entity found = mc.level.getEntity(id);
-        if (!(found instanceof NothingLeftEntity) || !found.isAlive()) {
+        java.util.List<NothingLeftEntity> matches = mc.level.getEntitiesOfClass(
+            NothingLeftEntity.class, mc.player.getBoundingBox().inflate(128.0D),
+            entity -> id.equals(entity.getUUID()) && entity.isAlive());
+        if (matches.isEmpty()) {
             ClientKeyHandler.clearShoulder();
             return;
         }
