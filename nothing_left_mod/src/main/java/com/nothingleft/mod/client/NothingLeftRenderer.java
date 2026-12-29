@@ -51,10 +51,10 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
     public static void renderOnShoulder(MatrixStack stack, IRenderTypeBuffer buffers, int packedLight) {
         stack.pushPose();
         // Slightly to the player's right and above the shoulder; keep the sprite upright.
-        stack.translate(0.30D, 1.22D, 0.02D);
+        stack.translate(0.0D, 1.72D, 0.0D);
         net.minecraft.entity.Entity camera = Minecraft.getInstance().getCameraEntity();
         if (camera != null) stack.mulPose(Vector3f.YP.rotationDegrees(180.0F - camera.yRot));
-        drawSprite(stack, buffers, packedLight, 0.22F, 0.62F);
+        drawSprite(stack, buffers, packedLight, 0.18F, 0.38F);
         stack.popPose();
     }
 
