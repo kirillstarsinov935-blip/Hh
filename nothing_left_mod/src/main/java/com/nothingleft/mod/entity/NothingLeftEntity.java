@@ -105,7 +105,7 @@ public class NothingLeftEntity extends MobEntity {
             double dx = owner.getX() - this.getX();
             double dz = owner.getZ() - this.getZ();
             float yaw = (float) (Math.atan2(dz, dx) * (180.0D / Math.PI)) - 90.0F;
-            this.setYRot(yaw);
+            this.yRot = yaw;
             this.yRotO = yaw;
             this.yBodyRot = yaw;
             this.yHeadRot = yaw;
