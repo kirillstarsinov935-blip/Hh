@@ -90,7 +90,26 @@ public final class NothingLeftCommand {
             return say(player, entity, "Держи.");
         }
 
-        if (command.equals("иди за мной") || command.equals("следуй за мной") || command.equals("пойдем") || command.equals("пошли за мной")) {
+        if (command.contains("иди нахуй") || command.contains("пошел нахуй") || command.contains("пошла нахуй") || command.contains("отвали нахуй")) {
+            entity.setAngryAt(player);
+            return say(player, entity, "ЧТО?! Я больше не хочу тебе помогать!");
+        }
+        if (command.contains("прости") || command.contains("извини") || command.contains("давай мириться")) {
+            if (entity.isAngryAt(player)) {
+                entity.forgivePlayer(player);
+                return say(player, entity, "Ладно... Я прощаю тебя. Давай начнём сначала.");
+            }
+        }
+        if (command.contains("возьми меня на плечи") || command.contains("на плечи") || command.contains("покатай меня") || command.contains("посади меня на плечи")) {
+            boolean mounted = entity.mountPlayer(player);
+            return say(player, entity, mounted ? "Залезай! Покатаемся." : "Не получилось забраться. Попробуй ещё раз.");
+        }
+        if (command.contains("слезай") || command.contains("спусти меня")) {
+            if (player.isPassenger()) player.stopRiding();
+            entity.setFollowing(true);
+            return say(player, entity, "Хорошо, я снова пойду рядом.");
+        }
+        if (command.contains("иди за мной") || command.contains("следуй за мной") || command.contains("пойдем") || command.contains("пошли за мной")) {
             entity.setFollowing(true); return say(player, entity, "Иду за тобой.");
         }
         if (command.equals("остановись") || command.equals("стой") || command.equals("останься здесь") || command.equals("жди здесь")) {
@@ -102,6 +121,11 @@ public final class NothingLeftCommand {
         if (command.equals("хватит защищать") || command.equals("не нападай") || command.equals("выключи защиту")) {
             entity.setGuardEnabled(false); return say(player, entity, "Хорошо. Не буду нападать.");
         }
+        if (command.contains("люблю") && (command.contains("милый") || command.contains("красивый"))) return say(player, entity, "Ты сегодня особенно добрый. Я тоже тебя очень ценю!");
+        if (command.contains("мне скучно") && (command.contains("пошли") || command.contains("давай"))) { entity.setFollowing(true); return say(player, entity, "Тогда вперёд! Давай найдём деревню, сокровища или новую пещеру."); }
+        if (command.contains("приключение") || command.contains("пошли гулять")) { entity.setFollowing(true); return say(player, entity, "Я готов! Веди меня, посмотрим, что найдём."); }
+        if (command.contains("покатай") || command.contains("на плечи")) { boolean mounted = entity.mountPlayer(player); return say(player, entity, mounted ? "Ура, я на плечах!" : "Не могу забраться прямо сейчас."); }
+        if (command.contains("остановись") || command.contains("стой") || command.contains("жди")) { entity.setFollowing(false); return say(player, entity, "Хорошо, остановился."); }
         if (command.equals("как дела") || command.equals("как ты") || command.equals("ты как")) return say(player, entity, "Я в порядке. А ты как?");
         if (command.equals("я люблю тебя") || command.equals("люблю тебя")) return say(player, entity, "И я очень дорожу тобой. <3");
         if (command.equals("я ненавижу тебя") || command.equals("я не навижу тебя") || command.equals("ненавижу тебя")) return say(player, entity, "Понял... Надеюсь, я смогу исправиться.");
@@ -153,6 +177,23 @@ public final class NothingLeftCommand {
         if (command.equals("я вернулся")) return say(player, entity, "С возвращением! Я уже заждался.");
         if (command.equals("ты можешь")) return say(player, entity, "Попробую сделать всё, что смогу.");
         if (command.equals("вперед")) { entity.setFollowing(true); return say(player, entity, "Вперёд, к приключениям!"); }
+        if (command.contains("еда") || command.contains("голоден")) return say(player, entity, "Давай найдём что-нибудь поесть.");
+        if (command.contains("деревня")) return say(player, entity, "Отличная идея! Может, там найдём жителей.");
+        if (command.contains("шахта") || command.contains("копать")) return say(player, entity, "Я за! Только будь осторожен в темноте.");
+        if (command.contains("алмаз")) return say(player, entity, "Алмазы? Вот это уже серьёзная цель!");
+        if (command.contains("крипер")) return say(player, entity, "Держись подальше от него, я прикрою.");
+        if (command.contains("домой")) { entity.setFollowing(true); return say(player, entity, "Пойдём домой. Я рядом."); }
+        if (command.contains("прыгай")) return say(player, entity, "Раз, два... прыг!");
+        if (command.contains("танцуй")) return say(player, entity, "Смотри, мой лучший танец!");
+        if (command.contains("помолчи")) return say(player, entity, "Ладно, помолчу немного.");
+        if (command.contains("не уходи")) { entity.setFollowing(true); return say(player, entity, "Не уйду, я с тобой."); }
+        if (command.contains("ты где")) return say(player, entity, "Обернись, я рядом!");
+        if (command.contains("страшно")) return say(player, entity, "Не переживай, вместе справимся.");
+        if (command.contains("победа")) return say(player, entity, "Да! Мы отличная команда!");
+        if (command.contains("проиграли")) return say(player, entity, "Ничего, попробуем ещё раз.");
+        if (command.contains("скучал")) return say(player, entity, "Я тоже рад тебя видеть.");
+        if (command.contains("молодец")) return say(player, entity, "Спасибо! Ты тоже отлично справляешься.");
+        if (command.contains("иди нахуй") || command.contains("пошел нахуй")) return say(player, entity, "Я уже обиделся...");
         return say(player, entity, "Я услышал тебя. Расскажи ещё!");
     }
 
