@@ -97,7 +97,7 @@ public class NothingLeftEntity extends MobEntity {
     public void showSubtitle(String text) {
         if (text == null || text.isEmpty()) return;
         this.subtitleText = text;
-        this.entityData.set(SUBTITLE, text);
+        this.entityData.set(SUBTITLE, "");
         this.subtitleIndex = 0;
         this.subtitleTicks = 0;
         this.subtitleHold = 0;
