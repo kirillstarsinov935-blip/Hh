@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[36,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="nothingleft"
+version="1.0.0"
+displayName="Nothing_left"
+authors="ChatGPT"
+description='''Adds Nothing_left as a summonable 2D billboard NPC.'''
+
+[[dependencies.nothingleft]]
+modId="forge"
+mandatory=true
+versionRange="[36.2.39,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.nothingleft]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.16.5]"
+ordering="NONE"
+side="BOTH"
