@@ -7,9 +7,9 @@ import net.minecraft.entity.EntityType;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.server.FMLServerStartingEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 @Mod(NothingLeftMod.MODID)
@@ -19,7 +19,7 @@ public class NothingLeftMod {
 
     public NothingLeftMod() {
         FMLJavaModLoadingContext.get().getModEventBus().register(this);
-        MinecraftForge.EVENT_BUS.addListener(this::onServerStarting);
+        MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);
     }
 
     @SubscribeEvent
@@ -31,7 +31,7 @@ public class NothingLeftMod {
         event.getRegistry().register(NOTHING_LEFT);
     }
 
-    private void onServerStarting(FMLServerStartingEvent event) {
-        NothingLeftCommand.register(event.getCommandDispatcher());
+    private void onRegisterCommands(RegisterCommandsEvent event) {
+        NothingLeftCommand.register(event.getDispatcher());
     }
 }
