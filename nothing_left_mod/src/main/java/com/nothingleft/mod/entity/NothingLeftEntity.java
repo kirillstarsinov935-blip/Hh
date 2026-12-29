@@ -230,6 +230,7 @@ public class NothingLeftEntity extends MobEntity {
                     hostile.setHealth(0.0F);
                 }
             }
+            if (protectionTicks == 0) this.setGuardEnabled(false);
         }
         if (guardEnabled && protectionTicks <= 0) {
             List<MobEntity> threats = this.level.getEntitiesOfClass(MobEntity.class,
