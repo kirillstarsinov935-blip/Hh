@@ -33,6 +33,7 @@ public class NothingLeftMod {
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, MODID);
     public static final RegistryObject<SoundEvent> SOUND_TELEPORT = registerSound("teleport");
     public static final RegistryObject<SoundEvent> SOUND_TYPING = registerSound("typing");
+    public static final RegistryObject<SoundEvent> SOUND_TALK = registerSound("talk");
     public static final RegistryObject<SoundEvent> SOUND_ANGRY = registerSound("angry");
     public static final RegistryObject<SoundEvent> SOUND_HAPPY = registerSound("happy");
     public static final RegistryObject<SoundEvent> SOUND_RECONCILE = registerSound("reconcile");
