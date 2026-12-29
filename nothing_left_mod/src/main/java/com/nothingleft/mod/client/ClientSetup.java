@@ -4,15 +4,22 @@ import com.nothingleft.mod.NothingLeftMod;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
+import net.minecraftforge.fml.client.registry.ClientRegistry;
+import net.minecraft.client.settings.KeyBinding;
+import org.lwjgl.glfw.GLFW;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 @Mod.EventBusSubscriber(modid = NothingLeftMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
+    public static final KeyBinding MOUNT_KEY = new KeyBinding(
+        "key.nothingleft.mount", GLFW.GLFW_KEY_G, "key.categories.zzz_nothingleft");
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() ->
+        event.enqueueWork(() -> {
             RenderingRegistry.registerEntityRenderingHandler(
-                NothingLeftMod.NOTHING_LEFT, NothingLeftRenderer::new));
+                NothingLeftMod.NOTHING_LEFT, NothingLeftRenderer::new);
+            ClientRegistry.registerKeyBinding(MOUNT_KEY);
+        });
     }
 }
