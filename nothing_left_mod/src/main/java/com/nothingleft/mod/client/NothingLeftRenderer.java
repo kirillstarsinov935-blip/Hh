@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererManager;
+import net.minecraft.client.Minecraft;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.vector.Matrix4f;
 import net.minecraft.util.math.vector.Vector3f;
@@ -31,8 +32,14 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
     public void render(NothingLeftEntity entity, float entityYaw, float partialTicks,
                        MatrixStack stack, IRenderTypeBuffer buffers, int packedLight) {
         stack.pushPose();
-        stack.mulPose(this.entityRenderDispatcher.cameraOrientation());
-        stack.mulPose(Vector3f.YP.rotationDegrees(180.0F));
+        // Face the camera/player horizontally only; ignore camera pitch so the sprite stays upright.
+        net.minecraft.entity.Entity cameraEntity = Minecraft.getInstance().getCameraEntity();
+        if (cameraEntity != null) {
+            stack.mulPose(Vector3f.YP.rotationDegrees(180.0F - cameraEntity.getYRot()));
+        } else {
+            stack.mulPose(this.entityRenderDispatcher.cameraOrientation());
+            stack.mulPose(Vector3f.YP.rotationDegrees(180.0F));
+        }
 
         float half = 0.39F;
         float height = 1.8F;
