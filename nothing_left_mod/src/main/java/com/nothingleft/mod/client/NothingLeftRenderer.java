@@ -35,7 +35,7 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
         // Face the camera/player horizontally only; ignore camera pitch so the sprite stays upright.
         net.minecraft.entity.Entity cameraEntity = Minecraft.getInstance().getCameraEntity();
         if (cameraEntity != null) {
-            stack.mulPose(Vector3f.YP.rotationDegrees(180.0F - cameraEntity.getYRot()));
+            stack.mulPose(Vector3f.YP.rotationDegrees(180.0F - cameraEntity.yRot));
         } else {
             stack.mulPose(this.entityRenderDispatcher.cameraOrientation());
             stack.mulPose(Vector3f.YP.rotationDegrees(180.0F));
