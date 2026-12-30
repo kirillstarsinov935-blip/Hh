@@ -377,6 +377,11 @@ public final class NothingLeftCommand {
             entity.giveStoredItems(player);
             return say(player, entity, "Держи всё, что я собрал.");
         }
+        if (command.equals("отдай предмет") || command.equals("отдай что-нибудь")
+                || command.equals("выбери предмет") || command.equals("что тебе отдать")) {
+            entity.requestItem(player);
+            return say(player, entity, "Напиши название предмета, который хочешь получить. Например: алмаз, булыжник или дубовое бревно.");
+        }
         if (command.startsWith("отдай ")) {
             String requested = command.substring("отдай ".length()).trim();
             Item item = findItem(requested);
