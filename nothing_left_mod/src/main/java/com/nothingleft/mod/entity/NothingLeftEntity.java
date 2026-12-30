@@ -838,6 +838,10 @@ public class NothingLeftEntity extends MobEntity {
         showSubtitle("Срубил одно бревно и положил к себе.");
     }
 
+    public void requestItem(PlayerEntity player) {
+        itemRequestPlayer = player.getUUID();
+    }
+
     public boolean isWaitingForItem(PlayerEntity player) {
         return itemRequestPlayer != null && itemRequestPlayer.equals(player.getUUID());
     }
