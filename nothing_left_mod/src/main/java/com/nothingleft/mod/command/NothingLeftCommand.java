@@ -498,7 +498,7 @@ public final class NothingLeftCommand {
                 || command.equals("убивай мобов") || command.equals("убей всех мобов")
                 || command.equals("защищай") || command.equals("охраняй")) {
             entity.setGuardEnabled(true);
-            return say(player, entity, "Понял. Буду искать ближайших враждебных мобов в радиусе 24 блоков и атаковать их.");
+            return say(player, entity, "Понял. Буду искать ближайших враждебных мобов в радиусе 40 блоков и атаковать их.");
         }
         if (command.equals("хватит защищать") || command.equals("не нападай")
                 || command.equals("выключи защиту") || command.equals("останови защиту")) {

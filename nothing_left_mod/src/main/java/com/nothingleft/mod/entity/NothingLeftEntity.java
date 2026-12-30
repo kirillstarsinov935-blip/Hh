@@ -145,6 +145,31 @@ public class NothingLeftEntity extends MobEntity {
     public String getSubtitleText() { return this.entityData.get(SUBTITLE); }
     public int getMood() { return this.entityData.get(MOOD); }
     public int getFatiguePercent() { return this.entityData.get(FATIGUE); }
+    public boolean isMiningTaskActive() { return miningEnabled; }
+    public boolean isWoodTaskActive() { return woodGathering; }
+    public int getInventoryUsedSlots() {
+        int used = 0;
+        for (ItemStack stack : companionInventory) if (!stack.isEmpty()) used++;
+        return used;
+    }
+    public String getCurrentActivityText() {
+        if (companionSleeping) return "Спит";
+        if (angryPlayer != null) return "Обижен, преследует игрока";
+        if (workPauseTicks > 0) return "Отдыхает от работы";
+        if (miningEnabled) return miningCaveTarget != null ? "Идёт к пещере" : "Добывает руду";
+        if (woodGathering) return "Собирает древесину";
+        if (guardEnabled || protectionTicks > 0) return "Защищает игрока";
+        if (nightWalking) return "Гуляет";
+        if (followEnabled) return "Следует за игроком";
+        return "Ожидает";
+    }
+    public String getRelationshipText() {
+        if (mood < 20) return "Сильно обижен";
+        if (mood < 40) return "Недоволен";
+        if (mood < 60) return "Нейтрально";
+        if (mood < 80) return "Дружелюбно";
+        return "Очень дружелюбно";
+    }
     public boolean isSixSevenAnimation() { return this.entityData.get(SIX_SEVEN); }
     private void triggerSixSevenAnimation() { sixSevenTicks = 40; this.entityData.set(SIX_SEVEN, true); }
     public void changeMood(int amount) {
@@ -263,8 +288,10 @@ public class NothingLeftEntity extends MobEntity {
 
     public void setAngryAt(PlayerEntity player) {
         this.angryPlayer = player.getUUID();
-        this.setFollowing(false);
-        this.setGuardEnabled(false);
+        this.stopAllWork();
+        this.followEnabled = false;
+        this.setTarget(null);
+        this.getNavigation().stop();
         this.playSound(NothingLeftMod.SOUND_ANGRY.get(), 0.72F, 0.72F);
         this.playSound(NothingLeftMod.SOUND_TALK.get(), 0.38F, 0.55F);
     }
@@ -1064,11 +1091,16 @@ public class NothingLeftEntity extends MobEntity {
             if (angry == null || !angry.isAlive()) {
                 angryPlayer = null;
             } else {
-                if (++angerAttackCooldown >= 20 && this.distanceToSqr(angry) <= 9.0D) {
-                    angerAttackCooldown = 0;
-                    this.doHurtTarget(angry);
-                } else if (this.distanceToSqr(angry) > 4.0D) {
-                    navigateAroundObstacles(angry.getX(), angry.getY(), angry.getZ(), 1.0D);
+                // Chase only. The player is kicked when the bounding boxes touch; no damage is dealt.
+                if (this.getBoundingBox().inflate(0.08D).intersects(angry.getBoundingBox())) {
+                    angryPlayer = null;
+                    this.getNavigation().stop();
+                    if (angry instanceof ServerPlayerEntity) {
+                        ((ServerPlayerEntity) angry).connection.disconnect(
+                                new StringTextComponent("Nothing_left выгнал тебя за оскорбление."));
+                    }
+                } else {
+                    navigateAroundObstacles(angry.getX(), angry.getY(), angry.getZ(), 1.8D);
                 }
                 return;
             }
@@ -1089,13 +1121,10 @@ public class NothingLeftEntity extends MobEntity {
             this.getNavigation().stop();
             return;
         }
-        // Sleep has priority over all other behavior and dialogue.
-        if (companionSleeping) {
-            tickCompanionSleep(owner);
-            if (companionSleeping) return;
-        }
+        // Update fatigue and sleep state exactly once per server tick.
         tickCompanionSleep(owner);
         if (companionSleeping) return;
+        tickStuckRecovery(owner);
         observeEnvironment(owner);
         tickAmbientDialogue(owner);
         if (tickNightStargazing(owner)) return;
@@ -1245,6 +1274,82 @@ public class NothingLeftEntity extends MobEntity {
     }
 
 
+
+    // Recover from a pit only after six seconds without meaningful movement,
+    // while following an owner who is clearly above the companion.
+    private void tickStuckRecovery(PlayerEntity owner) {
+        if (!followEnabled || woodGathering || miningEnabled || guardEnabled || companionSleeping
+                || nightWalking || this.isPassenger() || this.distanceToSqr(owner) <= 9.0D
+                || owner.getY() < this.getY() + 3.0D || this.distanceToSqr(owner) > 2304.0D) {
+            lastStuckCheckPosition = this.position();
+            stuckCheckTicks = 0;
+            stuckTicks = 0;
+            return;
+        }
+        if (++stuckCheckTicks < 20) return;
+        stuckCheckTicks = 0;
+        Vector3d current = this.position();
+        if (lastStuckCheckPosition == null
+                || current.distanceToSqr(lastStuckCheckPosition) >= 0.04D) {
+            lastStuckCheckPosition = current;
+            stuckTicks = 0;
+            return;
+        }
+        lastStuckCheckPosition = current;
+        stuckTicks += 20;
+        if (stuckTicks < 120) return;
+
+        BlockPos safe = findSafeSurfacePosition(this.blockPosition());
+        if (safe == null) {
+            stuckTicks = 80;
+            return;
+        }
+        stuckTicks = 0;
+        this.getNavigation().stop();
+        this.teleportTo(safe.getX() + 0.5D, safe.getY(), safe.getZ() + 0.5D);
+        this.setDeltaMovement(Vector3d.ZERO);
+        this.hasImpulse = true;
+        this.playSound(NothingLeftMod.SOUND_TELEPORT.get(), 0.45F, 1.0F);
+        showSubtitle("Я застрял в яме. Выбрался наверх!");
+    }
+
+    private BlockPos findSafeSurfacePosition(BlockPos center) {
+        BlockPos best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (int dx = -6; dx <= 6; dx++) {
+            for (int dz = -6; dz <= 6; dz++) {
+                int x = center.getX() + dx;
+                int z = center.getZ() + dz;
+                BlockPos column = new BlockPos(x, center.getY(), z);
+                if (!this.level.hasChunkAt(column)) continue;
+                int surfaceY = this.level.getHeight(
+                        net.minecraft.world.gen.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+                BlockPos feet = new BlockPos(x, surfaceY, z);
+                BlockPos head = feet.above();
+                BlockPos floor = feet.below();
+                if (!this.level.hasChunkAt(head) || !this.level.hasChunkAt(floor)) continue;
+                if (this.level.getBlockState(floor).getCollisionShape(this.level, floor).isEmpty()) continue;
+                if (!this.level.getBlockState(feet).getCollisionShape(this.level, feet).isEmpty()
+                        || !this.level.getBlockState(head).getCollisionShape(this.level, head).isEmpty()) continue;
+                if (!this.level.getFluidState(feet).isEmpty() || !this.level.getFluidState(head).isEmpty()) continue;
+                net.minecraft.block.Block feetBlock = this.level.getBlockState(feet).getBlock();
+                net.minecraft.block.Block floorBlock = this.level.getBlockState(floor).getBlock();
+                if (feetBlock == Blocks.FIRE || feetBlock == Blocks.SOUL_FIRE
+                        || feetBlock == Blocks.CACTUS || feetBlock == Blocks.SWEET_BERRY_BUSH
+                        || floorBlock == Blocks.MAGMA_BLOCK || floorBlock == Blocks.CAMPFIRE
+                        || floorBlock == Blocks.SOUL_CAMPFIRE) continue;
+                double distance = dx * dx + dz * dz;
+                if (distance >= bestDistance) continue;
+                double moveX = x + 0.5D - this.getX();
+                double moveY = surfaceY - this.getY();
+                double moveZ = z + 0.5D - this.getZ();
+                if (!this.level.noCollision(this, this.getBoundingBox().move(moveX, moveY, moveZ))) continue;
+                bestDistance = distance;
+                best = feet.immutable();
+            }
+        }
+        return best;
+    }
 
     // Use the entity's ground navigator for following, wandering and chasing.
     // Direct MoveControl targets steer in a straight line and make the companion

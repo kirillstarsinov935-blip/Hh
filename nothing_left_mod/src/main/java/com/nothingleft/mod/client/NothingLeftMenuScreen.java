@@ -18,29 +18,26 @@ public class NothingLeftMenuScreen extends Screen {
     @Override
     protected void init() {
         super.init();
-        int buttonWidth = 148;
-        int gap = 8;
-        int left = this.width / 2 - buttonWidth - gap / 2;
-        int right = this.width / 2 + gap / 2;
-        int top = 72;
-        int row = 25;
+        int gap = 6;
+        int buttonWidth = Math.max(78, Math.min(128, (this.width - 24 - gap * 2) / 3));
+        int left = (this.width - (buttonWidth * 3 + gap * 2)) / 2;
+        int top = 92;
+        int row = 23;
         String[][] actions = {
-            {"Иди за мной", "иди за мной"}, {"Собирай дерево", "добудь дерево"},
-            {"Добывай руду", "добывай руду"}, {"Защищай меня", "защищай меня"},
-            {"Пойдём гулять", "пойдём гулять"}, {"Помоги мне", "помоги мне"},
-            {"Вернись ко мне", "вернись ко мне"}, {"Остановись", "остановись"},
-            {"Поспи", "поспи"}, {"Мой инвентарь", "инвентарь"},
-            {"Отдай ресурсы", "отдай ресурсы"}, {"В сундук", "сложи в сундук"},
-            {"А давай займёмся се..", "а давай займёмся се.."}
+            {"За мной", "иди за мной"}, {"Дерево", "добудь дерево"}, {"Руда", "добывай руду"},
+            {"Защита", "защищай меня"}, {"Гулять", "пойдём гулять"}, {"Помоги", "помоги мне"},
+            {"Ко мне", "вернись ко мне"}, {"Стой", "остановись"}, {"Поспи", "поспи"},
+            {"Инвентарь", "инвентарь"}, {"Отдай всё", "отдай ресурсы"}, {"В сундук", "сложи в сундук"},
+            {"Секретная фраза", "а давай займёмся се.."}
         };
         for (int i = 0; i < actions.length; i++) {
             final String command = actions[i][1];
-            int x = (i % 2 == 0) ? left : right;
-            int y = top + (i / 2) * row;
-            this.addButton(new Button(x, y, buttonWidth, 20,
+            int x = left + (i % 3) * (buttonWidth + gap);
+            int y = top + (i / 3) * row;
+            this.addButton(new Button(x, y, buttonWidth, 18,
                     new StringTextComponent(actions[i][0]), button -> sendCommand(command)));
         }
-        this.addButton(new Button(this.width / 2 - 60, this.height - 27, 120, 20,
+        this.addButton(new Button(this.width / 2 - 60, this.height - 25, 120, 18,
                 new StringTextComponent("Закрыть"), button -> this.onClose()));
     }
 
@@ -62,19 +59,20 @@ public class NothingLeftMenuScreen extends Screen {
     @Override
     public void render(MatrixStack matrixStack, int mouseX, int mouseY, float partialTicks) {
         this.renderBackground(matrixStack);
-        drawCenteredString(matrixStack, this.font, "Nothing_left — управление", this.width / 2, 15, 0xFFFFFF);
+        drawCenteredString(matrixStack, this.font, "Nothing_left — взаимодействие", this.width / 2, 12, 0xFFFFFF);
         NothingLeftEntity entity = findCompanion();
         if (entity == null) {
-            drawCenteredString(matrixStack, this.font, "Компаньон не найден рядом", this.width / 2, 38, 0xFF7777);
+            drawCenteredString(matrixStack, this.font, "Компаньон не найден рядом", this.width / 2, 34, 0xFF7777);
         } else {
             drawCenteredString(matrixStack, this.font,
-                    "Настроение: " + entity.getMood() + "%   Усталость: " + entity.getFatiguePercent() + "%",
-                    this.width / 2, 34, 0xFFFFFF);
-            String state = entity.getFatiguePercent() >= 95 ? "Очень устал"
-                    : entity.getFatiguePercent() >= 70 ? "Устал"
-                    : entity.getMood() < 25 ? "Раздражён"
-                    : entity.getMood() >= 75 ? "В хорошем настроении" : "В порядке";
-            drawCenteredString(matrixStack, this.font, "Состояние: " + state, this.width / 2, 49, 0xAAAAAA);
+                    "Настроение: " + entity.getMood() + "/100   Усталость: " + entity.getFatiguePercent() + "%",
+                    this.width / 2, 30, 0xFFFFFF);
+            drawCenteredString(matrixStack, this.font,
+                    "Занятие: " + entity.getCurrentActivityText(), this.width / 2, 45, 0xDDDDDD);
+            drawCenteredString(matrixStack, this.font,
+                    "Отношение: " + entity.getRelationshipText()
+                            + "   Сумка: " + entity.getInventoryUsedSlots() + "/27",
+                    this.width / 2, 60, 0xAAAAAA);
         }
         super.render(matrixStack, mouseX, mouseY, partialTicks);
     }
