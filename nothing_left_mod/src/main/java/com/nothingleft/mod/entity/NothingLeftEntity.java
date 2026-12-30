@@ -247,7 +247,22 @@ public class NothingLeftEntity extends MobEntity {
     public boolean isFollowing() { return followEnabled; }
     public void setGuardEnabled(boolean enabled) {
         this.guardEnabled = enabled;
-        if (!enabled) {
+        if (enabled) {
+            // Combat takes priority over gathering so the companion does not keep
+            // mining or chopping while the player is asking for protection.
+            woodGathering = false;
+            miningEnabled = false;
+            woodTarget = null;
+            miningTarget = null;
+            miningCaveTarget = null;
+            woodBreakProgress = 0;
+            miningProgress = 0;
+            woodTravelTicks = 0;
+            miningTravelTicks = 0;
+            workPauseTicks = 0;
+            resumeWoodAfterPause = false;
+            resumeMiningAfterPause = false;
+        } else {
             guardTarget = null;
             guardAttackCooldown = 0;
             protectionTicks = 0;
