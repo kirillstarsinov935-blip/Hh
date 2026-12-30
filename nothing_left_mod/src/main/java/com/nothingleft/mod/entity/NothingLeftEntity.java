@@ -85,6 +85,8 @@ public class NothingLeftEntity extends MobEntity {
     private int workMoodCheckTick;
     private boolean resumeWoodAfterPause;
     private boolean resumeMiningAfterPause;
+    private int starGazeCooldown;
+    private int starGazeTicks;
 
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
@@ -151,6 +153,7 @@ public class NothingLeftEntity extends MobEntity {
         if (ownerPlayer != null) tag.putUUID("OwnerPlayer", ownerPlayer);
         tag.putInt("Mood", mood);
         tag.putBoolean("WoodGathering", woodGathering);
+        tag.putBoolean("MiningEnabled", miningEnabled);
         tag.putInt("TiredTicks", tiredTicks);
         ListNBT storedItems = new ListNBT();
         for (int slot = 0; slot < companionInventory.size(); slot++) {
@@ -172,6 +175,10 @@ public class NothingLeftEntity extends MobEntity {
         mood = tag.contains("Mood") ? Math.max(0, Math.min(100, tag.getInt("Mood"))) : 50;
         this.entityData.set(MOOD, mood);
         woodGathering = tag.getBoolean("WoodGathering");
+        miningEnabled = tag.getBoolean("MiningEnabled");
+        miningTarget = null;
+        miningProgress = 0;
+        miningSearchTick = 0;
         tiredTicks = tag.contains("TiredTicks") ? Math.max(0, tag.getInt("TiredTicks")) : 0;
         for (int slot = 0; slot < companionInventory.size(); slot++) companionInventory.set(slot, ItemStack.EMPTY);
         ListNBT storedItems = tag.getList("CompanionInventory", 10);
@@ -601,6 +608,7 @@ public class NothingLeftEntity extends MobEntity {
         }
         observeEnvironment(owner);
         tickAmbientDialogue(owner);
+        tickNightStargazing(owner);
         if (workPauseTicks > 0) {
             workPauseTicks--;
             if (workPauseTicks == 0) {
@@ -728,6 +736,34 @@ public class NothingLeftEntity extends MobEntity {
     }
 
 
+
+    // Occasionally pauses outside at night and looks toward the sky.
+    private void tickNightStargazing(PlayerEntity owner) {
+        if (starGazeTicks > 0) {
+            starGazeTicks--;
+            this.getNavigation().stop();
+            this.getLookControl().setLookAt(this.getX(), this.getY() + 12.0D, this.getZ(), 8.0F, 8.0F);
+            if (starGazeTicks == 0) {
+                showSubtitle("Ладно, пойдём дальше.");
+                starGazeCooldown = 1200;
+            }
+            return;
+        }
+        if (starGazeCooldown > 0) {
+            starGazeCooldown--;
+            return;
+        }
+        long dayTime = this.level.getDayTime() % 24000L;
+        boolean night = dayTime >= 13000L && dayTime < 23000L;
+        if (!night || !this.level.canSeeSky(this.blockPosition().above())
+                || this.distanceToSqr(owner) > 64.0D || !followEnabled || guardEnabled
+                || woodGathering || miningEnabled || workPauseTicks > 0) return;
+        if (this.random.nextInt(2400) != 0) return;
+        starGazeTicks = 80;
+        this.getNavigation().stop();
+        showSubtitle("Ночь сегодня ясная... Красиво звёзды выглядят.");
+        owner.sendMessage(new StringTextComponent("Nothing_left: Ночь сегодня ясная... Красиво звёзды выглядят."), owner.getUUID());
+    }
 
     // Periodically inspect the owner's surroundings and react only when the detected
     // environment changes. This keeps dialogue from repeating every few seconds.
