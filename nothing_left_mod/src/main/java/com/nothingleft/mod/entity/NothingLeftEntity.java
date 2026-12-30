@@ -290,24 +290,6 @@ public class NothingLeftEntity extends MobEntity {
                     }
                 }
             }
-            // If no ore is nearby, collect ordinary stone from the immediate area
-            // so the mining task still gathers a useful building resource.
-            if (found == null) {
-                double nearestStone = Double.MAX_VALUE;
-                for (int dx = -5; dx <= 5; dx++) {
-                    for (int dy = -3; dy <= 3; dy++) {
-                        for (int dz = -5; dz <= 5; dz++) {
-                            BlockPos pos = center.offset(dx, dy, dz);
-                            if (!this.level.hasChunkAt(pos)) continue;
-                            net.minecraft.block.Block block = this.level.getBlockState(pos).getBlock();
-                            if (block != Blocks.STONE && block != Blocks.ANDESITE
-                                    && block != Blocks.DIORITE && block != Blocks.GRANITE) continue;
-                            double distance = this.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
-                            if (distance < nearestStone) { nearestStone = distance; found = pos; }
-                        }
-                    }
-                }
-            }
             miningTarget = found;
             miningProgress = 0;
             miningTravelTicks = 0;
@@ -362,6 +344,23 @@ public class NothingLeftEntity extends MobEntity {
                             miningCaveTarget.getY(), miningCaveTarget.getZ() + 0.5D, 0.8D);
                 }
                 return true;
+            }
+            if (miningTarget == null && miningCaveTarget == null) {
+                // No ore or reachable cave found: gather nearby stone as a fallback.
+                double nearestStone = Double.MAX_VALUE;
+                for (int dx = -5; dx <= 5; dx++) {
+                    for (int dy = -3; dy <= 3; dy++) {
+                        for (int dz = -5; dz <= 5; dz++) {
+                            BlockPos pos = center.offset(dx, dy, dz);
+                            if (!this.level.hasChunkAt(pos)) continue;
+                            net.minecraft.block.Block block = this.level.getBlockState(pos).getBlock();
+                            if (block != Blocks.STONE && block != Blocks.ANDESITE
+                                    && block != Blocks.DIORITE && block != Blocks.GRANITE) continue;
+                            double distance = this.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
+                            if (distance < nearestStone) { nearestStone = distance; miningTarget = pos; }
+                        }
+                    }
+                }
             }
             if (miningTarget == null) {
                 if (miningNoOreNoticeCooldown <= 0) {
