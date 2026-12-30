@@ -35,6 +35,8 @@ import net.minecraft.util.text.StringTextComponent;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.HashSet;
+import java.util.Set;
 
 public class NothingLeftEntity extends MobEntity {
     private static final DataParameter<String> SUBTITLE = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.STRING);
@@ -96,6 +98,7 @@ public class NothingLeftEntity extends MobEntity {
     private BlockPos miningCaveTarget;
     private int miningCaveTravelTicks;
     private int miningCaveCooldown;
+    private final Set<Long> visitedCavePositions = new HashSet<>();
     private int workPauseTicks;
     private int workMoodCheckTick;
     private boolean resumeWoodAfterPause;
@@ -174,6 +177,10 @@ public class NothingLeftEntity extends MobEntity {
         tag.putBoolean("MiningEnabled", miningEnabled);
         tag.putInt("TiredTicks", tiredTicks);
         tag.putLong("TiredMillis", tiredMillis);
+        long[] visitedCaves = new long[visitedCavePositions.size()];
+        int visitedIndex = 0;
+        for (Long packed : visitedCavePositions) visitedCaves[visitedIndex++] = packed;
+        tag.putLongArray("VisitedCavePositions", visitedCaves);
         ListNBT storedItems = new ListNBT();
         for (int slot = 0; slot < companionInventory.size(); slot++) {
             ItemStack stack = companionInventory.get(slot);
@@ -201,6 +208,8 @@ public class NothingLeftEntity extends MobEntity {
         tiredTicks = tag.contains("TiredTicks") ? Math.max(0, tag.getInt("TiredTicks")) : 0;
         tiredMillis = tag.contains("TiredMillis") ? Math.max(0L, tag.getLong("TiredMillis")) : tiredTicks * 50L;
         lastFatigueMillis = System.currentTimeMillis();
+        visitedCavePositions.clear();
+        for (long packed : tag.getLongArray("VisitedCavePositions")) visitedCavePositions.add(packed);
         for (int slot = 0; slot < companionInventory.size(); slot++) companionInventory.set(slot, ItemStack.EMPTY);
         ListNBT storedItems = tag.getList("CompanionInventory", 10);
         for (int i = 0; i < storedItems.size(); i++) {
@@ -336,6 +345,14 @@ public class NothingLeftEntity extends MobEntity {
                             if (!this.level.hasChunkAt(feet) || !this.level.hasChunkAt(head)
                                     || !this.level.hasChunkAt(floor)) continue;
                             if (this.level.canSeeSky(feet)) continue;
+                            boolean recentlyVisited = false;
+                            for (long packed : visitedCavePositions) {
+                                if (BlockPos.of(packed).distSqr(feet) < 64.0D) {
+                                    recentlyVisited = true;
+                                    break;
+                                }
+                            }
+                            if (recentlyVisited) continue;
                             if (!this.level.getBlockState(feet).getCollisionShape(this.level, feet).isEmpty()
                                     || !this.level.getBlockState(head).getCollisionShape(this.level, head).isEmpty()
                                     || this.level.getBlockState(floor).getCollisionShape(this.level, floor).isEmpty()) continue;
@@ -403,12 +420,20 @@ public class NothingLeftEntity extends MobEntity {
                 double caveDistance = this.distanceToSqr(miningCaveTarget.getX() + 0.5D,
                         miningCaveTarget.getY(), miningCaveTarget.getZ() + 0.5D);
                 if (caveDistance <= 4.0D) {
+                    visitedCavePositions.add(miningCaveTarget.asLong());
+                    while (visitedCavePositions.size() > 128) {
+                        visitedCavePositions.remove(visitedCavePositions.iterator().next());
+                    }
                     miningCaveTarget = null;
                     miningCaveTravelTicks = 0;
                     miningCaveCooldown = 0;
                     this.getNavigation().stop();
                     miningSearchTick = 39;
                 } else if (++miningCaveTravelTicks >= 200) {
+                    visitedCavePositions.add(miningCaveTarget.asLong());
+                    while (visitedCavePositions.size() > 128) {
+                        visitedCavePositions.remove(visitedCavePositions.iterator().next());
+                    }
                     miningCaveTarget = null;
                     miningCaveTravelTicks = 0;
                     miningCaveCooldown = 600;
