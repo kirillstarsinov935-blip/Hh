@@ -246,6 +246,8 @@ public final class NothingLeftCommand {
         "инвентарь",
         "отдай ресурсы",
         "отдай всё",
+        "сложи в сундук",
+        "отнеси в сундук",
         "хватит собирать",
         "поспи",
         "иди спать",
@@ -354,6 +356,10 @@ public final class NothingLeftCommand {
         command = correctTypos(command);
 
         if (command.equals("инвентарь") || command.contains("покажи инвентарь")) return say(player, entity, "У меня в сумке: " + entity.getInventorySummary());
+        if (command.contains("сложи в сундук") || command.contains("отнеси в сундук")) {
+            boolean moved = entity.depositStoredItemsToNearestChest(player);
+            return say(player, entity, moved ? "Сложил ресурсы в ближайший сундук." : "Не нашёл подходящий сундук или в нём нет места.");
+        }
         if (command.contains("отдай ресурсы") || command.equals("отдай все") || command.equals("отдай всё")) {
             entity.giveStoredItems(player);
             return say(player, entity, "Держи всё, что я собрал.");
