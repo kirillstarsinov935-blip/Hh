@@ -104,7 +104,7 @@ public class NothingLeftMod {
         boolean companionAlreadyExists = spawnedThisSession;
         if (!companionAlreadyExists && player.getServer() != null) {
             for (ServerWorld serverWorld : player.getServer().getAllLevels()) {
-                if (serverWorld.getEntities().getAll()
+                if (serverWorld.getEntities()
                         .anyMatch(existing -> existing instanceof NothingLeftEntity && existing.isAlive())) {
                     companionAlreadyExists = true;
                     break;
