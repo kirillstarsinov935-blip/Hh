@@ -13,6 +13,9 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.entity.monster.IMob;
 import net.minecraft.block.Blocks;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
 import net.minecraft.item.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.NonNullList;
@@ -304,6 +307,40 @@ public class NothingLeftEntity extends MobEntity {
             out.append(stack.getCount()).append("x ").append(stack.getHoverName().getString());
         }
         return out.length() == 0 ? "пусто" : out.toString();
+    }
+
+    public boolean depositStoredItemsToNearestChest(PlayerEntity owner) {
+        BlockPos origin = owner.blockPosition();
+        TileEntity nearest = null;
+        double best = Double.MAX_VALUE;
+        for (int dx = -8; dx <= 8; dx++) {
+            for (int dy = -3; dy <= 4; dy++) {
+                for (int dz = -8; dz <= 8; dz++) {
+                    BlockPos pos = origin.offset(dx, dy, dz);
+                    net.minecraft.block.Block block = this.level.getBlockState(pos).getBlock();
+                    if (block != Blocks.CHEST && block != Blocks.TRAPPED_CHEST) continue;
+                    TileEntity tile = this.level.getBlockEntity(pos);
+                    if (tile == null) continue;
+                    double distance = pos.distToCenterSqr(owner.getX(), owner.getY(), owner.getZ());
+                    if (distance < best) { best = distance; nearest = tile; }
+                }
+            }
+        }
+        if (nearest == null) return false;
+        IItemHandler handler = nearest.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY).orElse(null);
+        if (handler == null) return false;
+        boolean moved = false;
+        for (int i = 0; i < companionInventory.size(); i++) {
+            ItemStack stored = companionInventory.get(i);
+            if (stored.isEmpty()) continue;
+            ItemStack remaining = stored.copy();
+            for (int j = 0; j < handler.getSlots() && !remaining.isEmpty(); j++) {
+                remaining = handler.insertItem(j, remaining, false);
+            }
+            if (remaining.getCount() < stored.getCount()) moved = true;
+            companionInventory.set(i, remaining);
+        }
+        return moved;
     }
 
     public void giveStoredItems(ServerPlayerEntity player) {
