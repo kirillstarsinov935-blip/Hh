@@ -258,13 +258,17 @@ public class NothingLeftEntity extends MobEntity {
             miningSearchTick = 0;
             double best = Double.MAX_VALUE;
             BlockPos found = null;
-            BlockPos center = owner.blockPosition();
-            for (int dx = -8; dx <= 8; dx++) {
-                for (int dy = -6; dy <= 4; dy++) {
-                    for (int dz = -8; dz <= 8; dz++) {
+            // Search around the companion rather than only around the owner, including
+            // deeper nearby cave levels; never force-load chunks during the scan.
+            BlockPos center = this.blockPosition();
+            for (int dx = -12; dx <= 12; dx++) {
+                for (int dy = -10; dy <= 6; dy++) {
+                    for (int dz = -12; dz <= 12; dz++) {
                         BlockPos pos = center.offset(dx, dy, dz);
-                        String path = this.level.getBlockState(pos).getBlock().getRegistryName().getPath();
-                        if (!path.endsWith("_ore")) continue;
+                        if (!this.level.hasChunkAt(pos)) continue;
+                        net.minecraft.block.Block block = this.level.getBlockState(pos).getBlock();
+                        net.minecraft.util.ResourceLocation key = block.getRegistryName();
+                        if (key == null || !key.getPath().endsWith("_ore")) continue;
                         double distance = this.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
                         if (distance < best) { best = distance; found = pos; }
                     }
