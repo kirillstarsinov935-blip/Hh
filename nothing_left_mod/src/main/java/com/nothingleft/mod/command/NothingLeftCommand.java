@@ -415,11 +415,20 @@ public final class NothingLeftCommand {
         }
         if (command.contains("хватит копать")) {
             entity.setMiningEnabled(false);
+            entity.setFollowing(true);
             return say(player, entity, "Хорошо, прекращаю добычу и возвращаюсь к тебе.");
         }
         if (command.contains("хватит собирать")) {
             entity.setWoodGathering(false);
-            return say(player, entity, "Хорошо, прекращаю сбор.");
+            entity.setFollowing(true);
+            return say(player, entity, "Хорошо, прекращаю сбор и возвращаюсь к тебе.");
+        }
+        if (command.contains("почини предмет") || command.contains("почини инструмент")
+                || command.equals("почини")) {
+            int repaired = entity.repairAllEquipmentNow(player);
+            return say(player, entity, repaired > 0
+                    ? "Готово. Починил предметов: " + repaired + "."
+                    : "Сейчас нет инструментов или брони, которым осталось 5 прочности или меньше.");
         }
         if (command.equals("поспи") || command.equals("посп") || command.equals("иди спать") || command.equals("отдохни")) {
             entity.requestSleep();
@@ -621,7 +630,8 @@ public final class NothingLeftCommand {
             "еда", "голоден", "деревня", "шахта", "копать", "алмаз", "крипер",
             "танцуй", "помолчи", "проиграли", "вернулся", "осторожен", "удачи",
             "можешь", "плечи", "покатай", "посади", "возьми", "меня", "скажи",
-            "расскажи", "что", "как", "ты", "мне", "тебя", "такой", "так"
+            "расскажи", "почини", "предметы", "инструменты",
+            "что", "как", "ты", "мне", "тебя", "такой", "так"
         };
         StringBuilder corrected = new StringBuilder();
         String[] words = input.split("\\s+");
