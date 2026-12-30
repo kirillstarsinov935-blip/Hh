@@ -247,6 +247,9 @@ public final class NothingLeftCommand {
         "отдай ресурсы",
         "отдай всё",
         "хватит собирать",
+        "поспи",
+        "иди спать",
+        "отдохни",
         "жди команду",
         "собираемся",
         "готов?",
@@ -359,6 +362,9 @@ public final class NothingLeftCommand {
         if (command.contains("хватит собирать")) {
             entity.setWoodGathering(false);
             return say(player, entity, "Хорошо, прекращаю сбор.");
+        }
+        if (command.equals("поспи") || command.equals("иди спать") || command.equals("отдохни")) {
+            return say(player, entity, "Хорошо, как найду кровать ночью — отдохну.");
         }
 
         if (command.contains("иди нахуй") || command.contains("пошел нахуй")

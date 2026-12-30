@@ -12,6 +12,7 @@ import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.entity.monster.IMob;
+import net.minecraft.block.Blocks;
 import net.minecraft.item.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.NonNullList;
@@ -65,6 +66,9 @@ public class NothingLeftEntity extends MobEntity {
     private final NonNullList<ItemStack> companionInventory = NonNullList.withSize(27, ItemStack.EMPTY);
     private boolean woodGathering;
     private int woodGatherTick;
+    private int tiredTicks;
+    private int sleepTicks;
+    private boolean companionSleeping;
 
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
@@ -127,6 +131,7 @@ public class NothingLeftEntity extends MobEntity {
         if (ownerPlayer != null) tag.putUUID("OwnerPlayer", ownerPlayer);
         tag.putInt("Mood", mood);
         tag.putBoolean("WoodGathering", woodGathering);
+        tag.putInt("TiredTicks", tiredTicks);
         ListNBT storedItems = new ListNBT();
         for (int slot = 0; slot < companionInventory.size(); slot++) {
             ItemStack stack = companionInventory.get(slot);
@@ -147,6 +152,7 @@ public class NothingLeftEntity extends MobEntity {
         mood = tag.contains("Mood") ? Math.max(0, Math.min(100, tag.getInt("Mood"))) : 50;
         this.entityData.set(MOOD, mood);
         woodGathering = tag.getBoolean("WoodGathering");
+        tiredTicks = tag.contains("TiredTicks") ? Math.max(0, tag.getInt("TiredTicks")) : 0;
         for (int slot = 0; slot < companionInventory.size(); slot++) companionInventory.set(slot, ItemStack.EMPTY);
         ListNBT storedItems = tag.getList("CompanionInventory", 10);
         for (int i = 0; i < storedItems.size(); i++) {
@@ -195,6 +201,70 @@ public class NothingLeftEntity extends MobEntity {
     public boolean isGuardEnabled() { return guardEnabled; }
 
     public void setWoodGathering(boolean enabled) { woodGathering = enabled; woodGatherTick = 0; }
+
+    private void prepareHouseSupplies(PlayerEntity owner) {
+        ItemStack[] supplies = {
+            new ItemStack(Blocks.GLASS, 64), new ItemStack(Blocks.GLASS, 64),
+            new ItemStack(Blocks.OAK_PLANKS, 64), new ItemStack(Blocks.OAK_PLANKS, 64),
+            new ItemStack(Blocks.COBBLESTONE, 64), new ItemStack(Blocks.COBBLESTONE, 64)
+        };
+        for (ItemStack stack : supplies) storeItem(stack);
+        if (owner instanceof ServerPlayerEntity) {
+            giveStoredItems((ServerPlayerEntity) owner);
+            showSubtitle("Я принёс тебе стекло, доски и булыжник. По две стака каждого!");
+            owner.sendMessage(new StringTextComponent("Nothing_left: Я принёс 2 стака стекла, 2 стака досок и 2 стака булыжника."), owner.getUUID());
+        }
+    }
+
+    private void tickCompanionSleep(PlayerEntity owner) {
+        tiredTicks++;
+        long time = this.level.getDayTime() % 24000L;
+        boolean night = time >= 12500L && time < 23500L;
+        if (companionSleeping) {
+            sleepTicks++;
+            if (!night || sleepTicks >= 8000) {
+                this.stopSleeping();
+                companionSleeping = false;
+                sleepTicks = 0;
+            }
+            return;
+        }
+        if (owner.isSleeping()) {
+            BlockPos bed = findNearbyBed(owner.blockPosition(), 5);
+            if (bed != null && this.distanceToSqr(owner) <= 64.0D) {
+                this.teleportTo(bed.getX() + 0.5D, bed.getY(), bed.getZ() + 0.5D);
+                this.startSleeping(bed);
+                companionSleeping = true;
+                sleepTicks = 0;
+                tiredTicks = 0;
+                showSubtitle("Ладно, тоже посплю рядом.");
+            }
+            return;
+        }
+        if (night && tiredTicks >= 36000 && this.distanceToSqr(owner) <= 64.0D) {
+            BlockPos bed = findNearbyBed(this.blockPosition(), 8);
+            if (bed != null) {
+                this.startSleeping(bed);
+                companionSleeping = true;
+                sleepTicks = 0;
+                tiredTicks = 0;
+                showSubtitle("Я устал. Пойду немного посплю.");
+            }
+        }
+    }
+
+    private BlockPos findNearbyBed(BlockPos center, int radius) {
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dy = -2; dy <= 2; dy++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    BlockPos pos = center.offset(dx, dy, dz);
+                    if (this.level.getBlockState(pos).is(BlockTags.BEDS)) return pos;
+                }
+            }
+        }
+        return null;
+    }
+
 
     public String getInventorySummary() {
         StringBuilder out = new StringBuilder();
@@ -337,6 +407,7 @@ public class NothingLeftEntity extends MobEntity {
         observeEnvironment(owner);
         tickAmbientDialogue(owner);
         tickWoodGathering(owner);
+        tickCompanionSleep(owner);
         if (protectionTicks > 0) {
             protectionTicks--;
             if (++protectionScanTick >= 5) {
@@ -470,6 +541,7 @@ public class NothingLeftEntity extends MobEntity {
         if (house && !houseHelpOffered) {
             houseHelpOffered = true;
             String houseLine = "О, ты строишь дом? Давай я помогу!";
+            prepareHouseSupplies(owner);
             this.showSubtitle(houseLine);
             owner.sendMessage(new StringTextComponent("Nothing_left: " + houseLine), owner.getUUID());
             return;
