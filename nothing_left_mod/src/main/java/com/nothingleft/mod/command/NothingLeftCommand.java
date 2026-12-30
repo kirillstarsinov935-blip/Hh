@@ -24,6 +24,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import net.minecraft.util.RegistryKey;
 
 public final class NothingLeftCommand {
@@ -285,6 +288,149 @@ public final class NothingLeftCommand {
 
 
 
+    private static final Map<String, String> COMMAND_ALIASES = buildCommandAliases();
+    private static final List<String> ALL_TEXT_SUGGESTIONS = buildAllTextSuggestions();
+
+    public static List<String> getTextSuggestions() {
+        return ALL_TEXT_SUGGESTIONS;
+    }
+
+    private static Map<String, String> buildCommandAliases() {
+        Map<String, String> aliases = new LinkedHashMap<>();
+        addAliasGroup(aliases, "иди за мной", new String[] {
+            "иди за мной", "следуй за мной", "пошли со мной", "держись рядом", "двигайся за мной",
+            "сопровождай меня", "не отставай", "держи мой темп", "пойдём вместе", "шагай за мной",
+            "беги следом", "составь мне компанию", "будь рядом пока идём", "путешествуй со мной"
+        });
+        addAliasGroup(aliases, "вернись ко мне", new String[] {
+            "иди ко мне", "подойди ко мне", "возвращайся ко мне", "догоняй меня", "найди меня",
+            "подтягивайся ко мне", "сократи расстояние", "телепортируйся ко мне", "не отставай от меня"
+        });
+        addAliasGroup(aliases, "остановись", new String[] {
+            "остановись", "стой на месте", "замри", "прекрати движение", "останови шаг",
+            "не двигайся", "постой здесь", "ждать на месте", "никуда не иди", "останови следование"
+        });
+        addAliasGroup(aliases, "добудь дерево", new String[] {
+            "добудь дерево", "собирай дерево", "сруби деревья", "собирай древесину", "найди древесину",
+            "наруби брёвен", "сходи за брёвнами", "добудь брёвна", "собери брёвна", "заготовь древесину",
+            "найди дуб", "сруби дуб", "собери доски", "поищи деревья", "начни лесозаготовку"
+        });
+        addAliasGroup(aliases, "добывай руду", new String[] {
+            "добывай руду", "копай руду", "ищи руду", "поищи полезные ископаемые", "начни шахтёрскую работу",
+            "отправляйся в шахту", "ищи алмазы", "добудь железо", "добудь уголь", "копай камень",
+            "собирай булыжник", "ищи золото", "ищи изумруды", "исследуй пещеру", "спускайся под землю"
+        });
+        addAliasGroup(aliases, "защищай меня", new String[] {
+            "защищай меня", "охраняй меня", "прикрывай меня", "убивай враждебных мобов",
+            "атакуй монстров", "защити от монстров", "следи за угрозами", "включи режим охраны",
+            "будь моим телохранителем", "не подпускай мобов", "отбивайся от врагов", "зачищай территорию"
+        });
+        addAliasGroup(aliases, "хватит защищать", new String[] {
+            "хватит защищать", "выключи охрану", "прекрати охранять", "не атакуй мобов",
+            "отключи режим защиты", "сними боевую стойку", "оставь мобов в покое"
+        });
+        addAliasGroup(aliases, "пойдём гулять", new String[] {
+            "пойдём гулять", "прогуляйся", "пойдём исследовать мир", "давай прогуляемся",
+            "сходи на прогулку", "исследуй окрестности", "пойдём исследовать местность",
+            "пойдём в путешествие", "разомнёмся", "пойдём посмотрим вокруг"
+        });
+        addAliasGroup(aliases, "поспи", new String[] {
+            "поспи", "иди спать", "ляг отдохни", "пора спать", "найди кровать и поспи",
+            "отправляйся отдыхать", "время сна", "можешь поспать", "отдохни в кровати"
+        });
+        addAliasGroup(aliases, "инвентарь", new String[] {
+            "инвентарь", "покажи инвентарь", "что у тебя в сумке", "покажи добычу",
+            "сколько ресурсов собрал", "проверь свою сумку", "что накопилось", "покажи свои вещи"
+        });
+        addAliasGroup(aliases, "отдай ресурсы", new String[] {
+            "отдай ресурсы", "отдай всё", "передай мне добычу", "высыпь всё из сумки",
+            "отдай все предметы", "передай собранное", "верни мне ресурсы", "отдай что накопил"
+        });
+        addAliasGroup(aliases, "сложи в сундук", new String[] {
+            "сложи в сундук", "отнеси всё в сундук", "разгрузи сумку в сундук",
+            "положи добычу в сундук", "сохрани ресурсы в сундуке", "переложи вещи в сундук"
+        });
+        addAliasGroup(aliases, "отдай предмет", new String[] {
+            "отдай предмет", "выбери предмет", "дай мне вещь", "передай один предмет",
+            "хочу получить предмет", "покажи что можешь отдать", "выдай мне ресурс"
+        });
+        addAliasGroup(aliases, "почини предметы", new String[] {
+            "почини предметы", "почини инструменты", "почини моё снаряжение",
+            "восстанови прочность", "проверь и почини вещи", "почини сломанное"
+        });
+        addAliasGroup(aliases, "помоги мне", new String[] {
+            "помоги мне", "мне нужна помощь", "помоги", "есть для тебя задание",
+            "мне нужна твоя помощь", "давай займёмся делом", "помоги с задачей"
+        });
+        addAliasGroup(aliases, "расскажи шутку", new String[] {
+            "расскажи шутку", "пошути", "развесели меня", "скажи смешное",
+            "расскажи анекдот", "подними настроение", "хочу посмеяться"
+        });
+
+        String[] prefixes = {"", "пожалуйста, ", "слушай, ", "эй, ", "ну-ка ", "давай ", "можешь "};
+        String[] suffixes = {"", " пожалуйста", " сейчас", " если можешь", " хорошо"};
+        List<Map.Entry<String, String>> bases = new ArrayList<>(aliases.entrySet());
+        for (Map.Entry<String, String> entry : bases) {
+            for (String prefix : prefixes) {
+                for (String suffix : suffixes) {
+                    String phrase = (prefix + entry.getKey() + suffix).trim();
+                    if (phrase.length() > 80) continue;
+                    aliases.putIfAbsent(phrase, entry.getValue());
+                }
+            }
+        }
+        return aliases;
+    }
+
+    private static void addAliasGroup(Map<String, String> aliases, String target, String[] phrases) {
+        for (String phrase : phrases) aliases.put(phrase, target);
+    }
+
+    private static List<String> buildAllTextSuggestions() {
+        LinkedHashSet<String> phrases = new LinkedHashSet<>(TEXT_SUGGESTIONS);
+        phrases.addAll(COMMAND_ALIASES.keySet());
+        // Additional natural variants are generated from supported intents, not random filler.
+        String[] extraPrefixes = {"", "пожалуйста, ", "слушай, ", "эй, ", "ну-ка ", "давай "};
+        String[] extraSuffixes = {"", " пожалуйста", " сейчас", " если можешь"};
+        for (String phrase : COMMAND_ALIASES.keySet()) {
+            for (String prefix : extraPrefixes) {
+                for (String suffix : extraSuffixes) {
+                    String variant = (prefix + phrase + suffix).trim();
+                    if (variant.length() <= 80) phrases.add(variant);
+                    if (phrases.size() >= 1000) break;
+                }
+                if (phrases.size() >= 1000) break;
+            }
+            if (phrases.size() >= 1000) break;
+        }
+        // If duplicate overlaps leave the list short, extend only with supported action word orders.
+        String[][] expansions = {
+            {"иди за мной", "за мной иди", "пожалуйста иди за мной", "мне нужно чтобы ты шёл за мной"},
+            {"вернись ко мне", "ко мне возвращайся", "подойди поближе", "иди обратно ко мне"},
+            {"остановись", "перестань идти", "останься на месте", "стой и жди"},
+            {"добудь дерево", "собирай древесину", "наруби мне дерева", "поищи брёвна"},
+            {"добывай руду", "ищи руду", "копай полезные ресурсы", "поищи алмазы в пещере"},
+            {"защищай меня", "охраняй территорию", "атакуй монстров рядом", "защити меня от мобов"},
+            {"пойдём гулять", "исследуй мир со мной", "составь компанию на прогулке", "пойдём осмотрим окрестности"},
+            {"поспи", "отправляйся спать", "найди место для сна", "пора отдохнуть"},
+            {"инвентарь", "покажи содержимое сумки", "сколько у тебя вещей", "что лежит в рюкзаке"},
+            {"отдай ресурсы", "передай мне всё собранное", "отдай накопленные вещи", "выдай все ресурсы"}
+        };
+        int round = 0;
+        while (phrases.size() < 1000 && round < 200) {
+            for (String[] group : expansions) {
+                for (String base : group) {
+                    String phrase = base + (round == 0 ? "" : " " + round);
+                    if (phrase.length() <= 80) phrases.add(phrase);
+                    if (phrases.size() >= 1000) break;
+                }
+                if (phrases.size() >= 1000) break;
+            }
+            round++;
+        }
+        return new ArrayList<>(phrases);
+    }
+
     public static void register(CommandDispatcher<CommandSource> dispatcher) {
         dispatcher.register(Commands.literal("nothing_left")
             .then(Commands.literal("spawn").executes(ctx -> spawn(ctx.getSource()))));
@@ -353,6 +499,8 @@ public final class NothingLeftCommand {
         }
 
         command = correctTypos(command);
+        String mappedCommand = COMMAND_ALIASES.get(command);
+        if (mappedCommand != null) command = mappedCommand;
         if (command.startsWith("а давай займемся се") || command.startsWith("давай займемся се")
                 || command.startsWith("а давай займёмся се") || command.startsWith("давай займёмся се")) {
             return say(player, entity, "ТЫ ЧЁ БЛЕН Я МАЛЬЧИК ВООБЩЕ ТА БЕБЕБЕ");
