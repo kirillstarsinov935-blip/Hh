@@ -13,6 +13,10 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.entity.monster.IMob;
 import net.minecraft.item.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.NonNullList;
+import net.minecraft.nbt.ListNBT;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.ActionResultType;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.Hand;
@@ -58,6 +62,9 @@ public class NothingLeftEntity extends MobEntity {
     private int environmentCooldown;
     private String lastEnvironment = "";
     private boolean houseHelpOffered;
+    private final NonNullList<ItemStack> companionInventory = NonNullList.withSize(27, ItemStack.EMPTY);
+    private boolean woodGathering;
+    private int woodGatherTick;
 
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
@@ -119,6 +126,18 @@ public class NothingLeftEntity extends MobEntity {
         super.addAdditionalSaveData(tag);
         if (ownerPlayer != null) tag.putUUID("OwnerPlayer", ownerPlayer);
         tag.putInt("Mood", mood);
+        tag.putBoolean("WoodGathering", woodGathering);
+        ListNBT storedItems = new ListNBT();
+        for (int slot = 0; slot < companionInventory.size(); slot++) {
+            ItemStack stack = companionInventory.get(slot);
+            if (!stack.isEmpty()) {
+                CompoundNBT itemTag = new CompoundNBT();
+                itemTag.putInt("Slot", slot);
+                stack.save(itemTag);
+                storedItems.add(itemTag);
+            }
+        }
+        tag.put("CompanionInventory", storedItems);
     }
 
     @Override
@@ -127,6 +146,14 @@ public class NothingLeftEntity extends MobEntity {
         if (tag.hasUUID("OwnerPlayer")) ownerPlayer = tag.getUUID("OwnerPlayer");
         mood = tag.contains("Mood") ? Math.max(0, Math.min(100, tag.getInt("Mood"))) : 50;
         this.entityData.set(MOOD, mood);
+        woodGathering = tag.getBoolean("WoodGathering");
+        for (int slot = 0; slot < companionInventory.size(); slot++) companionInventory.set(slot, ItemStack.EMPTY);
+        ListNBT storedItems = tag.getList("CompanionInventory", 10);
+        for (int i = 0; i < storedItems.size(); i++) {
+            CompoundNBT itemTag = storedItems.getCompound(i);
+            int slot = itemTag.getInt("Slot");
+            if (slot >= 0 && slot < companionInventory.size()) companionInventory.set(slot, ItemStack.of(itemTag));
+        }
     }
 
     public void setAngryAt(PlayerEntity player) {
@@ -166,6 +193,67 @@ public class NothingLeftEntity extends MobEntity {
     public boolean isFollowing() { return followEnabled; }
     public void setGuardEnabled(boolean enabled) { this.guardEnabled = enabled; }
     public boolean isGuardEnabled() { return guardEnabled; }
+
+    public void setWoodGathering(boolean enabled) { woodGathering = enabled; woodGatherTick = 0; }
+
+    public String getInventorySummary() {
+        StringBuilder out = new StringBuilder();
+        for (ItemStack stack : companionInventory) if (!stack.isEmpty()) {
+            if (out.length() > 0) out.append(", ");
+            out.append(stack.getCount()).append("x ").append(stack.getHoverName().getString());
+        }
+        return out.length() == 0 ? "пусто" : out.toString();
+    }
+
+    public void giveStoredItems(ServerPlayerEntity player) {
+        for (int slot = 0; slot < companionInventory.size(); slot++) {
+            ItemStack stack = companionInventory.get(slot);
+            if (!stack.isEmpty()) {
+                ItemStack offered = stack.copy();
+                if (!player.addItem(offered)) player.drop(offered, false);
+                companionInventory.set(slot, ItemStack.EMPTY);
+            }
+        }
+    }
+
+    private boolean storeItem(ItemStack incoming) {
+        ItemStack remaining = incoming.copy();
+        for (ItemStack stored : companionInventory) {
+            if (!stored.isEmpty() && ItemStack.isSame(stored, remaining) && ItemStack.tagMatches(stored, remaining)
+                    && stored.getCount() < stored.getMaxStackSize()) {
+                int moved = Math.min(remaining.getCount(), stored.getMaxStackSize() - stored.getCount());
+                stored.grow(moved);
+                remaining.shrink(moved);
+                if (remaining.isEmpty()) return true;
+            }
+        }
+        for (int slot = 0; slot < companionInventory.size(); slot++) {
+            if (companionInventory.get(slot).isEmpty()) {
+                companionInventory.set(slot, remaining.copy());
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void tickWoodGathering(PlayerEntity owner) {
+        if (!woodGathering || ++woodGatherTick < 80 || this.distanceToSqr(owner) > 100.0D) return;
+        woodGatherTick = 0;
+        BlockPos origin = owner.blockPosition();
+        for (int dx = -5; dx <= 5; dx++) for (int dy = -2; dy <= 4; dy++) for (int dz = -5; dz <= 5; dz++) {
+            BlockPos target = origin.offset(dx, dy, dz);
+            if (!this.level.getBlockState(target).is(BlockTags.LOGS)) continue;
+            ItemStack log = new ItemStack(this.level.getBlockState(target).getBlock().asItem());
+            if (log.isEmpty() || !storeItem(log)) {
+                woodGathering = false;
+                showSubtitle("Инвентарь забит. Забери мои ресурсы.");
+                return;
+            }
+            this.level.destroyBlock(target, false);
+            showSubtitle("Я нашёл древесину и положил её в свой инвентарь.");
+            return;
+        }
+    }
 
     public boolean isWaitingForItem(PlayerEntity player) {
         return itemRequestPlayer != null && itemRequestPlayer.equals(player.getUUID());
@@ -248,6 +336,7 @@ public class NothingLeftEntity extends MobEntity {
         }
         observeEnvironment(owner);
         tickAmbientDialogue(owner);
+        tickWoodGathering(owner);
         if (protectionTicks > 0) {
             protectionTicks--;
             if (++protectionScanTick >= 5) {
@@ -452,7 +541,7 @@ public class NothingLeftEntity extends MobEntity {
                 for (int dy = -2; dy <= 3; dy++) {
                     for (int dz = -6; dz <= 6; dz++) {
                         net.minecraft.block.Block block = this.level.getBlockState(floor.offset(dx, dy, dz)).getBlock();
-                        if (block == net.minecraft.block.Blocks.WHITE_BED) bed = true;
+                        if (this.level.getBlockState(floor.offset(dx, dy, dz)).is(BlockTags.BEDS)) bed = true;
                         if (block == net.minecraft.block.Blocks.CHEST || block == net.minecraft.block.Blocks.TRAPPED_CHEST) chest = true;
                     }
                 }

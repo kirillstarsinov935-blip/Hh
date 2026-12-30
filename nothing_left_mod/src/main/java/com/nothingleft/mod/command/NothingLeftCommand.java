@@ -243,6 +243,10 @@ public final class NothingLeftCommand {
         "построй дом",
         "поставь блок",
         "собирай ресурсы",
+        "инвентарь",
+        "отдай ресурсы",
+        "отдай всё",
+        "хватит собирать",
         "жди команду",
         "собираемся",
         "готов?",
@@ -342,6 +346,20 @@ public final class NothingLeftCommand {
         }
 
         command = correctTypos(command);
+
+        if (command.equals("инвентарь") || command.contains("покажи инвентарь")) return say(player, entity, "У меня в сумке: " + entity.getInventorySummary());
+        if (command.contains("отдай ресурсы") || command.equals("отдай все") || command.equals("отдай всё")) {
+            entity.giveStoredItems(player);
+            return say(player, entity, "Держи всё, что я собрал.");
+        }
+        if (command.contains("собирай ресурсы") || command.contains("собирай дерево")) {
+            entity.setWoodGathering(true);
+            return say(player, entity, "Ладно, буду понемногу собирать древесину поблизости.");
+        }
+        if (command.contains("хватит собирать")) {
+            entity.setWoodGathering(false);
+            return say(player, entity, "Хорошо, прекращаю сбор.");
+        }
 
         if (command.contains("иди нахуй") || command.contains("пошел нахуй")
                 || command.contains("пошла нахуй") || command.contains("отвали нахуй")
