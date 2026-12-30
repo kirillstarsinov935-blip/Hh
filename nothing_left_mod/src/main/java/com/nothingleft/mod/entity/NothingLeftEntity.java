@@ -99,6 +99,7 @@ public class NothingLeftEntity extends MobEntity {
     private int miningCaveTravelTicks;
     private int miningCaveCooldown;
     private final Set<Long> visitedCavePositions = new HashSet<>();
+    private final Set<Long> unreachableMiningTargets = new HashSet<>();
     private int workPauseTicks;
     private int workMoodCheckTick;
     private boolean resumeWoodAfterPause;
@@ -180,6 +181,10 @@ public class NothingLeftEntity extends MobEntity {
         int visitedIndex = 0;
         for (Long packed : visitedCavePositions) visitedCaves[visitedIndex++] = packed;
         tag.putLongArray("VisitedCavePositions", visitedCaves);
+        long[] unreachableTargets = new long[unreachableMiningTargets.size()];
+        int unreachableIndex = 0;
+        for (Long packed : unreachableMiningTargets) unreachableTargets[unreachableIndex++] = packed;
+        tag.putLongArray("UnreachableMiningTargets", unreachableTargets);
         ListNBT storedItems = new ListNBT();
         for (int slot = 0; slot < companionInventory.size(); slot++) {
             ItemStack stack = companionInventory.get(slot);
@@ -209,6 +214,8 @@ public class NothingLeftEntity extends MobEntity {
         lastFatigueMillis = System.currentTimeMillis();
         visitedCavePositions.clear();
         for (long packed : tag.getLongArray("VisitedCavePositions")) visitedCavePositions.add(packed);
+        unreachableMiningTargets.clear();
+        for (long packed : tag.getLongArray("UnreachableMiningTargets")) unreachableMiningTargets.add(packed);
         for (int slot = 0; slot < companionInventory.size(); slot++) companionInventory.set(slot, ItemStack.EMPTY);
         ListNBT storedItems = tag.getList("CompanionInventory", 10);
         for (int i = 0; i < storedItems.size(); i++) {
@@ -318,7 +325,7 @@ public class NothingLeftEntity extends MobEntity {
                 for (int dy = -16; dy <= 8; dy++) {
                     for (int dz = -16; dz <= 16; dz++) {
                         BlockPos pos = center.offset(dx, dy, dz);
-                        if (!this.level.hasChunkAt(pos)) continue;
+                        if (!this.level.hasChunkAt(pos) || unreachableMiningTargets.contains(pos.asLong())) continue;
                         net.minecraft.block.Block block = this.level.getBlockState(pos).getBlock();
                         net.minecraft.util.ResourceLocation key = block.getRegistryName();
                         if (key == null || !key.getPath().endsWith("_ore")) continue;
@@ -472,6 +479,10 @@ public class NothingLeftEntity extends MobEntity {
         double distance = this.distanceToSqr(miningTarget.getX() + 0.5D, miningTarget.getY() + 0.5D, miningTarget.getZ() + 0.5D);
         if (distance > 9.0D) {
             if (++miningTravelTicks >= 200) {
+                unreachableMiningTargets.add(miningTarget.asLong());
+                while (unreachableMiningTargets.size() > 128) {
+                    unreachableMiningTargets.remove(unreachableMiningTargets.iterator().next());
+                }
                 miningTarget = null;
                 miningProgress = 0;
                 miningTravelTicks = 0;
