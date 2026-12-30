@@ -608,7 +608,7 @@ public class NothingLeftEntity extends MobEntity {
         }
         observeEnvironment(owner);
         tickAmbientDialogue(owner);
-        tickNightStargazing(owner);
+        if (tickNightStargazing(owner)) return;
         if (workPauseTicks > 0) {
             workPauseTicks--;
             if (workPauseTicks == 0) {
@@ -738,7 +738,7 @@ public class NothingLeftEntity extends MobEntity {
 
 
     // Occasionally pauses outside at night and looks toward the sky.
-    private void tickNightStargazing(PlayerEntity owner) {
+    private boolean tickNightStargazing(PlayerEntity owner) {
         if (starGazeTicks > 0) {
             starGazeTicks--;
             this.getNavigation().stop();
@@ -747,22 +747,23 @@ public class NothingLeftEntity extends MobEntity {
                 showSubtitle("Ладно, пойдём дальше.");
                 starGazeCooldown = 1200;
             }
-            return;
+            return true;
         }
         if (starGazeCooldown > 0) {
             starGazeCooldown--;
-            return;
+            return false;
         }
         long dayTime = this.level.getDayTime() % 24000L;
         boolean night = dayTime >= 13000L && dayTime < 23000L;
         if (!night || !this.level.canSeeSky(this.blockPosition().above())
                 || this.distanceToSqr(owner) > 64.0D || !followEnabled || guardEnabled
-                || woodGathering || miningEnabled || workPauseTicks > 0) return;
-        if (this.random.nextInt(2400) != 0) return;
+                || woodGathering || miningEnabled || workPauseTicks > 0) return false;
+        if (this.random.nextInt(2400) != 0) return false;
         starGazeTicks = 80;
         this.getNavigation().stop();
         showSubtitle("Ночь сегодня ясная... Красиво звёзды выглядят.");
         owner.sendMessage(new StringTextComponent("Nothing_left: Ночь сегодня ясная... Красиво звёзды выглядят."), owner.getUUID());
+        return true;
     }
 
     // Periodically inspect the owner's surroundings and react only when the detected
