@@ -902,22 +902,10 @@ public class NothingLeftEntity extends MobEntity {
         tickRepairEquipment(owner);
         if (workPauseTicks > 0) return;
         if (tickMining(owner)) return;
-        if (protectionTicks > 0) {
-            protectionTicks--;
-            if (++protectionScanTick >= 5) {
-                protectionScanTick = 0;
-                List<MobEntity> nearbyHostiles = this.level.getEntitiesOfClass(MobEntity.class,
-                    owner.getBoundingBox().inflate(100.0D), mob -> mob.isAlive() && mob instanceof IMob);
-                for (MobEntity hostile : nearbyHostiles) {
-                    hostile.setLastHurtByMob(this);
-                    hostile.hurt(DamageSource.mobAttack(this), Math.max(1000.0F, hostile.getHealth() + 100.0F));
-                }
-            }
-            if (protectionTicks == 0) this.setGuardEnabled(false);
-        }
-        if (guardEnabled && protectionTicks <= 0) {
-            // Fight nearby hostile mobs with normal movement and attacks instead of
-            // damaging every mob in a huge radius instantly.
+        if (guardEnabled || protectionTicks > 0) {
+            if (protectionTicks > 0) protectionTicks--;
+            // Fight hostile mobs around the owner with ordinary pathfinding and melee
+            // attacks. Never apply instant damage to every mob in a large radius.
             if (guardAttackCooldown > 0) guardAttackCooldown--;
             if (++guardScanTick >= 5 || guardTarget == null || !guardTarget.isAlive()) {
                 guardScanTick = 0;
