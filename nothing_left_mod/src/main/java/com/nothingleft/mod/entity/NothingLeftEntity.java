@@ -38,7 +38,9 @@ import java.util.UUID;
 public class NothingLeftEntity extends MobEntity {
     private static final DataParameter<String> SUBTITLE = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.STRING);
     private static final DataParameter<Integer> MOOD = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.INT);
+    private static final DataParameter<Boolean> SIX_SEVEN = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.BOOLEAN);
     private int mood = 50;
+    private int sixSevenTicks;
     private int followUpdateTick;
     private int idleActionCooldown;
     private int wanderTicks;
@@ -100,10 +102,13 @@ public class NothingLeftEntity extends MobEntity {
         super.defineSynchedData();
         this.entityData.define(SUBTITLE, "");
         this.entityData.define(MOOD, 50);
+        this.entityData.define(SIX_SEVEN, false);
     }
 
     public String getSubtitleText() { return this.entityData.get(SUBTITLE); }
     public int getMood() { return this.entityData.get(MOOD); }
+    public boolean isSixSevenAnimation() { return this.entityData.get(SIX_SEVEN); }
+    private void triggerSixSevenAnimation() { sixSevenTicks = 40; this.entityData.set(SIX_SEVEN, true); }
     public void changeMood(int amount) {
         this.mood = Math.max(0, Math.min(100, this.mood + amount));
         this.entityData.set(MOOD, this.mood);
@@ -500,6 +505,7 @@ public class NothingLeftEntity extends MobEntity {
         super.tick();
         if (this.level.isClientSide) return;
         keepCurrentChunkLoaded();
+        if (sixSevenTicks > 0 && --sixSevenTicks == 0) this.entityData.set(SIX_SEVEN, false);
         tryJumpOverObstacle();
         if (!subtitleText.isEmpty()) {
             subtitleTicks++;
@@ -710,6 +716,7 @@ public class NothingLeftEntity extends MobEntity {
         ambientDialogueTick = 0;
         if (this.random.nextFloat() < 0.15F) {
             String line = "67";
+            triggerSixSevenAnimation();
             this.showSubtitle(line);
             owner.sendMessage(new StringTextComponent("Nothing_left: " + line), owner.getUUID());
             return;

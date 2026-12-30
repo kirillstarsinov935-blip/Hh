@@ -63,6 +63,18 @@ public class NothingLeftModel extends EntityModel<NothingLeftEntity> {
 
         // A distinct short "67" bounce and arm raise, triggered by the entity's talk animation.
         float beat = Math.max(0.0F, MathHelper.sin(ageInTicks * 0.9F));
+        if (entity.isSixSevenAnimation()) {
+            float sixSevenBeat = MathHelper.sin(ageInTicks * 0.75F);
+            body.xRot = -0.10F + sixSevenBeat * 0.12F;
+            head.xRot -= 0.10F;
+            leftArm.xRot = -1.05F - Math.max(0.0F, sixSevenBeat) * 0.35F;
+            rightArm.xRot = -1.05F - Math.max(0.0F, sixSevenBeat) * 0.35F;
+            leftArm.zRot = 0.18F;
+            rightArm.zRot = -0.18F;
+            leftLeg.xRot = 0.10F;
+            rightLeg.xRot = -0.10F;
+        }
+
         if (entity.isAggressive()) {
             leftArm.xRot = -0.9F - beat * 0.18F;
             rightArm.xRot = -0.9F - beat * 0.18F;
