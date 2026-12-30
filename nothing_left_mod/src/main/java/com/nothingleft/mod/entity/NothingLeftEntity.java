@@ -73,6 +73,7 @@ public class NothingLeftEntity extends MobEntity {
     private int woodGatherTick;
     private BlockPos woodTarget;
     private int woodBreakProgress;
+    private int woodTravelTicks;
     private int tiredTicks;
     private int sleepTicks;
     private boolean companionSleeping;
@@ -358,6 +359,7 @@ public class NothingLeftEntity extends MobEntity {
         woodTarget = null;
         miningTarget = null;
         woodBreakProgress = 0;
+        woodTravelTicks = 0;
         miningProgress = 0;
         workPauseTicks = 0;
         resumeWoodAfterPause = false;
@@ -581,13 +583,23 @@ public class NothingLeftEntity extends MobEntity {
             }
             woodTarget = found;
             woodBreakProgress = 0;
+            woodTravelTicks = 0;
             if (woodTarget == null) return;
         }
         double distance = this.distanceToSqr(woodTarget.getX() + 0.5D, woodTarget.getY(), woodTarget.getZ() + 0.5D);
         if (distance > 4.0D) {
-            this.getNavigation().moveTo(woodTarget.getX() + 0.5D, woodTarget.getY(), woodTarget.getZ() + 0.5D, 0.8D);
+            if (++woodTravelTicks >= 200) {
+                woodTarget = null;
+                woodBreakProgress = 0;
+                woodTravelTicks = 0;
+                this.getNavigation().stop();
+                showSubtitle("До этого дерева не добраться. Поищу другое.");
+            } else {
+                this.getNavigation().moveTo(woodTarget.getX() + 0.5D, woodTarget.getY(), woodTarget.getZ() + 0.5D, 0.8D);
+            }
             return;
         }
+        woodTravelTicks = 0;
         this.getNavigation().stop();
         this.swing(Hand.MAIN_HAND);
         if (++woodBreakProgress < 40) return;
