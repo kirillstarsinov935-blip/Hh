@@ -1245,8 +1245,13 @@ public class NothingLeftEntity extends MobEntity {
 
         BlockPos pos = this.blockPosition();
         String line;
-        if (!this.level.canSeeSky(pos.above())) {
+        if (!this.level.canSeeSky(pos.above()) && pos.getY() < 50) {
             String[] lines = {"Тут под землёй совсем не видно неба.", "Интересно, что мы найдём глубже?", "В шахте время как будто теряется.", "Смотри под ноги, тут легко заблудиться."};
+            line = lines[this.random.nextInt(lines.length)];
+        } else if (!this.level.canSeeSky(pos.above())) {
+            // Lack of direct sky access alone does not mean the companion is underground:
+            // avoid describing an ordinary house or covered base as a cave.
+            String[] lines = {"Тут уютно.", "Неплохо бы немного осмотреться.", "Интересно, что снаружи происходит.", "Я пока побуду здесь."};
             line = lines[this.random.nextInt(lines.length)];
         } else if (this.level.isRaining()) {
             String[] lines = {"Дождь всё ещё идёт.", "Пахнет дождём. Хорошо, что мы не под грозой.", "Надеюсь, скоро распогодится."};
