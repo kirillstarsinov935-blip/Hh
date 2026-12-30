@@ -80,6 +80,7 @@ public class NothingLeftEntity extends MobEntity {
     private boolean miningEnabled;
     private BlockPos miningTarget;
     private int miningProgress;
+    private int miningTravelTicks;
     private int miningSearchTick;
     private int miningNoOreNoticeCooldown;
     private int workPauseTicks;
@@ -297,6 +298,7 @@ public class NothingLeftEntity extends MobEntity {
             }
             miningTarget = found;
             miningProgress = 0;
+            miningTravelTicks = 0;
             if (miningTarget == null) {
                 if (miningNoOreNoticeCooldown <= 0) {
                     showSubtitle("Поблизости не вижу руды. Осмотрюсь ещё раз.");
@@ -307,9 +309,18 @@ public class NothingLeftEntity extends MobEntity {
         }
         double distance = this.distanceToSqr(miningTarget.getX() + 0.5D, miningTarget.getY() + 0.5D, miningTarget.getZ() + 0.5D);
         if (distance > 9.0D) {
-            this.getNavigation().moveTo(miningTarget.getX() + 0.5D, miningTarget.getY(), miningTarget.getZ() + 0.5D, 0.85D);
+            if (++miningTravelTicks >= 200) {
+                miningTarget = null;
+                miningProgress = 0;
+                miningTravelTicks = 0;
+                this.getNavigation().stop();
+                showSubtitle("До этой руды не добраться. Поищу другой путь.");
+            } else {
+                this.getNavigation().moveTo(miningTarget.getX() + 0.5D, miningTarget.getY(), miningTarget.getZ() + 0.5D, 0.85D);
+            }
             return true;
         }
+        miningTravelTicks = 0;
         this.getNavigation().stop();
         this.getLookControl().setLookAt(miningTarget.getX() + 0.5D, miningTarget.getY() + 0.5D,
                 miningTarget.getZ() + 0.5D, 20.0F, 20.0F);
@@ -360,6 +371,7 @@ public class NothingLeftEntity extends MobEntity {
         miningEnabled = enabled;
         miningTarget = null;
         miningProgress = 0;
+        miningTravelTicks = 0;
         miningSearchTick = 0;
         if (!enabled) this.getNavigation().stop();
     }
