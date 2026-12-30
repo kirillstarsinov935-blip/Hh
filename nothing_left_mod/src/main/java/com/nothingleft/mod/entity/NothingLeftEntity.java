@@ -254,9 +254,9 @@ public class NothingLeftEntity extends MobEntity {
     private boolean tickMining(PlayerEntity owner) {
         if (!miningEnabled) return false;
         if (!(this.level instanceof ServerWorld)) return true;
-        net.minecraft.util.ResourceLocation targetKey = miningTarget == null ? null
-                : this.level.getBlockState(miningTarget).getBlock().getRegistryName();
-        if (miningTarget == null || targetKey == null || !targetKey.getPath().endsWith("_ore")) {
+        net.minecraft.block.Block targetBlock = miningTarget == null ? Blocks.AIR
+                : this.level.getBlockState(miningTarget).getBlock();
+        if (miningTarget == null || !isMiningResource(targetBlock)) {
             if (++miningSearchTick < 40) return true;
             miningSearchTick = 0;
             double best = Double.MAX_VALUE;
@@ -274,6 +274,24 @@ public class NothingLeftEntity extends MobEntity {
                         if (key == null || !key.getPath().endsWith("_ore")) continue;
                         double distance = this.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
                         if (distance < best) { best = distance; found = pos; }
+                    }
+                }
+            }
+            // If no ore is nearby, collect ordinary stone from the immediate area
+            // so the mining task still gathers a useful building resource.
+            if (found == null) {
+                double nearestStone = Double.MAX_VALUE;
+                for (int dx = -5; dx <= 5; dx++) {
+                    for (int dy = -3; dy <= 3; dy++) {
+                        for (int dz = -5; dz <= 5; dz++) {
+                            BlockPos pos = center.offset(dx, dy, dz);
+                            if (!this.level.hasChunkAt(pos)) continue;
+                            net.minecraft.block.Block block = this.level.getBlockState(pos).getBlock();
+                            if (block != Blocks.STONE && block != Blocks.ANDESITE
+                                    && block != Blocks.DIORITE && block != Blocks.GRANITE) continue;
+                            double distance = this.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
+                            if (distance < nearestStone) { nearestStone = distance; found = pos; }
+                        }
                     }
                 }
             }
@@ -314,6 +332,13 @@ public class NothingLeftEntity extends MobEntity {
         miningProgress = 0;
         showSubtitle("Добыл руду и положил её в свой инвентарь.");
         return true;
+    }
+
+    private boolean isMiningResource(net.minecraft.block.Block block) {
+        net.minecraft.util.ResourceLocation key = block.getRegistryName();
+        return (key != null && key.getPath().endsWith("_ore"))
+                || block == Blocks.STONE || block == Blocks.ANDESITE
+                || block == Blocks.DIORITE || block == Blocks.GRANITE;
     }
 
     public void stopAllWork() {
