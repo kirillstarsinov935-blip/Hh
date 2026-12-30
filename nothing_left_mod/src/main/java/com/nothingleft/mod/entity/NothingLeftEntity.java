@@ -153,7 +153,21 @@ public class NothingLeftEntity extends MobEntity {
 
     public void startProtecting() {
         this.protectionTicks = 200;
-        this.setGuardEnabled(true);
+        // Damage-triggered protection is temporary; do not turn permanent guard mode on.
+        if (!guardEnabled) {
+            resumeWoodAfterPause = woodGathering;
+            resumeMiningAfterPause = miningEnabled;
+            woodGathering = false;
+            miningEnabled = false;
+            woodTarget = null;
+            miningTarget = null;
+            miningCaveTarget = null;
+            woodBreakProgress = 0;
+            miningProgress = 0;
+            woodTravelTicks = 0;
+            miningTravelTicks = 0;
+            this.getNavigation().stop();
+        }
     }
 
     private void keepCurrentChunkLoaded() {
@@ -1000,6 +1014,15 @@ public class NothingLeftEntity extends MobEntity {
         // companion must not chop or mine for one extra tick while already in bed.
         tickCompanionSleep(owner);
         if (companionSleeping) return;
+        // Resume interrupted gathering after short, damage-triggered protection ends.
+        if (!guardEnabled && protectionTicks <= 0
+                && (resumeWoodAfterPause || resumeMiningAfterPause)) {
+            woodGathering = resumeWoodAfterPause;
+            miningEnabled = resumeMiningAfterPause;
+            resumeWoodAfterPause = false;
+            resumeMiningAfterPause = false;
+            showSubtitle("Опасность миновала. Продолжаю работу.");
+        }
         if (workPauseTicks > 0) {
             workPauseTicks--;
             if (workPauseTicks == 0) {
@@ -1029,9 +1052,9 @@ public class NothingLeftEntity extends MobEntity {
         tickRepairEquipment(owner);
         if (workPauseTicks > 0) return;
         if (tickMining(owner)) return;
-        // Keep the wood-gathering navigation target; ordinary follow logic below
-        // must not overwrite the path to the selected tree every tick.
-        if (woodGathering) return;
+        // Keep the wood-gathering navigation target while the owner stays nearby.
+        // If the owner leaves the work area, normal follow logic catches the companion up.
+        if (woodGathering && this.distanceToSqr(owner) <= 400.0D) return;
         if (guardEnabled || protectionTicks > 0) {
             if (protectionTicks > 0) protectionTicks--;
             // Fight hostile mobs around the owner with ordinary pathfinding and melee
