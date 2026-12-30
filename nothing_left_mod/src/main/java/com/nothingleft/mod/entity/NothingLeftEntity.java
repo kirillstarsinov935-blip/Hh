@@ -56,6 +56,7 @@ public class NothingLeftEntity extends MobEntity {
     private int environmentScanTick;
     private int environmentCooldown;
     private String lastEnvironment = "";
+    private boolean houseHelpOffered;
 
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
@@ -375,6 +376,15 @@ public class NothingLeftEntity extends MobEntity {
         lastEnvironment = environment;
         environmentCooldown = 600;
 
+        if (house && !houseHelpOffered) {
+            houseHelpOffered = true;
+            String houseLine = "О, ты строишь дом? Давай я помогу!";
+            this.showSubtitle(houseLine);
+            owner.sendMessage(new StringTextComponent("Nothing_left: " + houseLine), owner.getUUID());
+            return;
+        }
+        if (!house) houseHelpOffered = false;
+
         String remark;
         switch (environment) {
             case "thunder": remark = "Гроза начинается... Лучше переждать её в укрытии."; break;
@@ -390,38 +400,33 @@ public class NothingLeftEntity extends MobEntity {
         owner.sendMessage(new StringTextComponent("Nothing_left: " + remark), owner.getUUID());
     }
 
+    // A home site is a 5x5 (or larger) solid platform with both a bed and a chest nearby.
     private boolean isInsideHouse(BlockPos pos) {
-        BlockPos roofPos = pos.above(2);
-        if (this.level.getBlockState(roofPos).getCollisionShape(this.level, roofPos).isEmpty()) return false;
+        for (int yOffset = -1; yOffset <= 1; yOffset++) {
+            BlockPos floor = pos.offset(0, yOffset, 0);
+            int solidFloor = 0;
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    BlockPos check = floor.offset(dx, 0, dz);
+                    if (!this.level.getBlockState(check).getCollisionShape(this.level, check).isEmpty()) solidFloor++;
+                }
+            }
+            if (solidFloor < 25) continue;
 
-        int walls = 0;
-        BlockPos[] wallPositions = new BlockPos[] {
-            pos.north(), pos.south(), pos.east(), pos.west(),
-            pos.north().above(), pos.south().above(), pos.east().above(), pos.west().above()
-        };
-        for (BlockPos wallPos : wallPositions) {
-            if (!this.level.getBlockState(wallPos).getCollisionShape(this.level, wallPos).isEmpty()) walls++;
-        }
-        if (walls < 2) return false;
-
-        // A roof plus multiple walls is the main signal; familiar home blocks
-        // strengthen the result without requiring a specific house design.
-        int homeBlocks = 0;
-        for (int dx = -4; dx <= 4; dx++) {
-            for (int dy = -1; dy <= 3; dy++) {
-                for (int dz = -4; dz <= 4; dz++) {
-                    net.minecraft.block.Block block = this.level.getBlockState(pos.offset(dx, dy, dz)).getBlock();
-                    if (block == net.minecraft.block.Blocks.BED
-                            || block == net.minecraft.block.Blocks.CRAFTING_TABLE
-                            || block == net.minecraft.block.Blocks.CHEST
-                            || block == net.minecraft.block.Blocks.FURNACE
-                            || block == net.minecraft.block.Blocks.BARREL) {
-                        homeBlocks++;
+            boolean bed = false;
+            boolean chest = false;
+            for (int dx = -6; dx <= 6; dx++) {
+                for (int dy = -2; dy <= 3; dy++) {
+                    for (int dz = -6; dz <= 6; dz++) {
+                        net.minecraft.block.Block block = this.level.getBlockState(floor.offset(dx, dy, dz)).getBlock();
+                        if (block == net.minecraft.block.Blocks.BED) bed = true;
+                        if (block == net.minecraft.block.Blocks.CHEST || block == net.minecraft.block.Blocks.TRAPPED_CHEST) chest = true;
                     }
                 }
             }
+            if (bed && chest) return true;
         }
-        return walls >= 3 || homeBlocks > 0;
+        return false;
     }
 
     private boolean hasNearbyLeaves(BlockPos center) {
