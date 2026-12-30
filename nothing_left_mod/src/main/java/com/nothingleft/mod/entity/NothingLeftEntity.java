@@ -79,6 +79,7 @@ public class NothingLeftEntity extends MobEntity {
     private BlockPos woodTarget;
     private int woodBreakProgress;
     private int woodTravelTicks;
+    private final Set<Long> unreachableWoodTargets = new HashSet<>();
     private int tiredTicks;
     private long tiredMillis;
     private long lastFatigueMillis;
@@ -185,6 +186,10 @@ public class NothingLeftEntity extends MobEntity {
         int unreachableIndex = 0;
         for (Long packed : unreachableMiningTargets) unreachableTargets[unreachableIndex++] = packed;
         tag.putLongArray("UnreachableMiningTargets", unreachableTargets);
+        long[] unreachableWood = new long[unreachableWoodTargets.size()];
+        int unreachableWoodIndex = 0;
+        for (Long packed : unreachableWoodTargets) unreachableWood[unreachableWoodIndex++] = packed;
+        tag.putLongArray("UnreachableWoodTargets", unreachableWood);
         ListNBT storedItems = new ListNBT();
         for (int slot = 0; slot < companionInventory.size(); slot++) {
             ItemStack stack = companionInventory.get(slot);
@@ -216,6 +221,8 @@ public class NothingLeftEntity extends MobEntity {
         for (long packed : tag.getLongArray("VisitedCavePositions")) visitedCavePositions.add(packed);
         unreachableMiningTargets.clear();
         for (long packed : tag.getLongArray("UnreachableMiningTargets")) unreachableMiningTargets.add(packed);
+        unreachableWoodTargets.clear();
+        for (long packed : tag.getLongArray("UnreachableWoodTargets")) unreachableWoodTargets.add(packed);
         for (int slot = 0; slot < companionInventory.size(); slot++) companionInventory.set(slot, ItemStack.EMPTY);
         ListNBT storedItems = tag.getList("CompanionInventory", 10);
         for (int i = 0; i < storedItems.size(); i++) {
@@ -807,7 +814,8 @@ public class NothingLeftEntity extends MobEntity {
             double best = Double.MAX_VALUE;
             for (int dx = -8; dx <= 8; dx++) for (int dy = -3; dy <= 5; dy++) for (int dz = -8; dz <= 8; dz++) {
                 BlockPos candidate = origin.offset(dx, dy, dz);
-                if (!this.level.hasChunkAt(candidate) || !this.level.getBlockState(candidate).is(BlockTags.LOGS)) continue;
+                if (!this.level.hasChunkAt(candidate) || unreachableWoodTargets.contains(candidate.asLong())
+                        || !this.level.getBlockState(candidate).is(BlockTags.LOGS)) continue;
                 double distance = this.distanceToSqr(candidate.getX() + 0.5D, candidate.getY(), candidate.getZ() + 0.5D);
                 if (distance < best) { best = distance; found = candidate; }
             }
@@ -819,6 +827,10 @@ public class NothingLeftEntity extends MobEntity {
         double distance = this.distanceToSqr(woodTarget.getX() + 0.5D, woodTarget.getY(), woodTarget.getZ() + 0.5D);
         if (distance > 4.0D) {
             if (++woodTravelTicks >= 200) {
+                unreachableWoodTargets.add(woodTarget.asLong());
+                while (unreachableWoodTargets.size() > 128) {
+                    unreachableWoodTargets.remove(unreachableWoodTargets.iterator().next());
+                }
                 woodTarget = null;
                 woodBreakProgress = 0;
                 woodTravelTicks = 0;
