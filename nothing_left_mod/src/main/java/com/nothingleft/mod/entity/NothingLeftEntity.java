@@ -872,14 +872,15 @@ public class NothingLeftEntity extends MobEntity {
     }
 
     private void tickWoodGathering(PlayerEntity owner) {
-        if (!woodGathering || this.distanceToSqr(owner) > 400.0D) return;
+        if (!woodGathering || this.distanceToSqr(owner) > 12100.0D) return;
         if (woodTarget == null || !this.level.getBlockState(woodTarget).is(BlockTags.LOGS)) {
             if (++woodGatherTick < 40) return;
             woodGatherTick = 0;
             BlockPos origin = owner.blockPosition();
             BlockPos found = null;
             double best = Double.MAX_VALUE;
-            for (int dx = -16; dx <= 16; dx++) for (int dy = -5; dy <= 8; dy++) for (int dz = -16; dz <= 16; dz++) {
+            for (int dx = -100; dx <= 100; dx++) for (int dy = -5; dy <= 8; dy++) for (int dz = -100; dz <= 100; dz++) {
+                if (dx * dx + dz * dz > 10000) continue;
                 BlockPos candidate = origin.offset(dx, dy, dz);
                 if (!this.level.hasChunkAt(candidate) || unreachableWoodTargets.contains(candidate.asLong())
                         || !this.level.getBlockState(candidate).is(BlockTags.LOGS)) continue;
