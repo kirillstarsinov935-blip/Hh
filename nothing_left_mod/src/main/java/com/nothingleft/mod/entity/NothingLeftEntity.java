@@ -672,6 +672,7 @@ public class NothingLeftEntity extends MobEntity {
             if (bed != null) {
                 this.startSleeping(bed);
                 companionSleeping = true;
+                sleepRequested = false;
                 sleepTicks = 0;
                 tiredTicks = 0;
                 tiredMillis = 0L;
