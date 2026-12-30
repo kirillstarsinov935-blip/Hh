@@ -398,7 +398,9 @@ public final class NothingLeftCommand {
         if (command.equals("помоги мне") || command.equals("мне нужна помощь") || command.equals("помоги")) {
             return say(player, entity, "Что делаем? Напиши: «убивай мобов», «собирай дерево» или «добывай руду».");
         }
-        if (command.contains("собирай ресурсы") || command.contains("собирай дерево")) {
+        if (command.contains("собирай ресурсы") || command.contains("собирай дерево") || command.contains("иди за дерев"))
+                || command.contains("сходи за дерев") || command.contains("сруби дерев") || command.contains("добывай дерев")
+                || command.contains("собирай древесин")) {
             entity.setMiningEnabled(false);
             entity.setWoodGathering(true);
             return say(player, entity, "Ладно, переключился на постепенный сбор древесины поблизости.");
