@@ -589,6 +589,42 @@ public class NothingLeftEntity extends MobEntity {
         if (!enabled) this.getNavigation().stop();
     }
 
+    public int repairAllEquipmentNow(ServerPlayerEntity player) {
+        int repairedCount = 0;
+        for (int slot = 0; slot < player.inventory.items.size(); slot++) {
+            ItemStack current = player.inventory.items.get(slot);
+            if (!current.isEmpty() && current.isDamageableItem()
+                    && current.getMaxDamage() - current.getDamageValue() <= 5) {
+                ItemStack repaired = current.copy();
+                repaired.setDamageValue(0);
+                player.inventory.items.set(slot, repaired);
+                repairedCount++;
+            }
+        }
+        for (int slot = 0; slot < player.inventory.armor.size(); slot++) {
+            ItemStack current = player.inventory.armor.get(slot);
+            if (!current.isEmpty() && current.isDamageableItem()
+                    && current.getMaxDamage() - current.getDamageValue() <= 5) {
+                ItemStack repaired = current.copy();
+                repaired.setDamageValue(0);
+                player.inventory.armor.set(slot, repaired);
+                repairedCount++;
+            }
+        }
+        for (int slot = 0; slot < player.inventory.offhand.size(); slot++) {
+            ItemStack current = player.inventory.offhand.get(slot);
+            if (!current.isEmpty() && current.isDamageableItem()
+                    && current.getMaxDamage() - current.getDamageValue() <= 5) {
+                ItemStack repaired = current.copy();
+                repaired.setDamageValue(0);
+                player.inventory.offhand.set(slot, repaired);
+                repairedCount++;
+            }
+        }
+        if (repairedCount > 0) player.inventory.setChanged();
+        return repairedCount;
+    }
+
     private void tickRepairEquipment(PlayerEntity owner) {
         if (!(owner instanceof ServerPlayerEntity) || ++repairScanTick < 100) return;
         repairScanTick = 0;
@@ -993,6 +1029,9 @@ public class NothingLeftEntity extends MobEntity {
         tickRepairEquipment(owner);
         if (workPauseTicks > 0) return;
         if (tickMining(owner)) return;
+        // Keep the wood-gathering navigation target; ordinary follow logic below
+        // must not overwrite the path to the selected tree every tick.
+        if (woodGathering) return;
         if (guardEnabled || protectionTicks > 0) {
             if (protectionTicks > 0) protectionTicks--;
             // Fight hostile mobs around the owner with ordinary pathfinding and melee
