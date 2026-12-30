@@ -1118,9 +1118,10 @@ public class NothingLeftEntity extends MobEntity {
         owner.sendMessage(new StringTextComponent("Nothing_left: " + line), owner.getUUID());
     }
 
-    // A home site is a 5x5 (or larger) solid platform with both a bed and a chest nearby.
+    // Recognize a player's home site: a contiguous 5x5 floor with a bed and chest
+    // placed on or immediately beside that same platform. This only detects/offers help;
+    // the companion never places or builds blocks here.
     private boolean isInsideHouse(BlockPos pos) {
-        // Look for a genuinely contiguous 5x5 floor, not 25 unrelated blocks.
         for (int yOffset = -1; yOffset <= 1; yOffset++) {
             BlockPos floor = pos.offset(0, yOffset, 0);
             for (int startX = -4; startX <= 0; startX++) {
@@ -1136,16 +1137,16 @@ public class NothingLeftEntity extends MobEntity {
                         }
                     }
                     if (!completeFloor) continue;
+
                     boolean bed = false;
                     boolean chest = false;
-                    for (int dx = -6; dx <= 6; dx++) {
-                        for (int dy = -2; dy <= 3; dy++) {
-                            for (int dz = -6; dz <= 6; dz++) {
-                                BlockPos check = floor.offset(dx, dy, dz);
-                                net.minecraft.block.Block block = this.level.getBlockState(check).getBlock();
-                                if (this.level.getBlockState(check).is(BlockTags.BEDS)) bed = true;
-                                if (block == Blocks.CHEST || block == Blocks.TRAPPED_CHEST) chest = true;
-                            }
+                    // Keep the bed and chest tied to this platform, not unrelated blocks nearby.
+                    for (int dx = -1; dx <= 5; dx++) {
+                        for (int dz = -1; dz <= 5; dz++) {
+                            BlockPos placed = floor.offset(startX + dx, 1, startZ + dz);
+                            net.minecraft.block.Block block = this.level.getBlockState(placed).getBlock();
+                            if (this.level.getBlockState(placed).is(BlockTags.BEDS)) bed = true;
+                            if (block == Blocks.CHEST || block == Blocks.TRAPPED_CHEST) chest = true;
                         }
                     }
                     if (bed && chest) return true;
