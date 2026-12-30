@@ -232,7 +232,7 @@ public class NothingLeftEntity extends MobEntity {
     public void setGuardEnabled(boolean enabled) { this.guardEnabled = enabled; }
     public boolean isGuardEnabled() { return guardEnabled; }
 
-    public void setWoodGathering(boolean enabled) { woodGathering = enabled; woodGatherTick = 0; woodTarget = null; woodBreakProgress = 0; }
+    public void setWoodGathering(boolean enabled) { woodGathering = enabled; woodGatherTick = 0; woodTarget = null; woodBreakProgress = 0; woodTravelTicks = 0; }
 
     private void prepareHouseSupplies(PlayerEntity owner) {
         ItemStack[] supplies = {
