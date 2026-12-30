@@ -256,6 +256,7 @@ public final class NothingLeftCommand {
         "отнеси в сундук",
         "хватит собирать",
         "поспи",
+        "посп",
         "иди спать",
         "отдохни",
         "почини предметы",
@@ -420,7 +421,7 @@ public final class NothingLeftCommand {
             entity.setWoodGathering(false);
             return say(player, entity, "Хорошо, прекращаю сбор.");
         }
-        if (command.equals("поспи") || command.equals("иди спать") || command.equals("отдохни")) {
+        if (command.equals("поспи") || command.equals("посп") || command.equals("иди спать") || command.equals("отдохни")) {
             entity.requestSleep();
             return say(player, entity, "Хорошо. Как наступит ночь и найду свободную кровать рядом, пойду спать.");
         }
