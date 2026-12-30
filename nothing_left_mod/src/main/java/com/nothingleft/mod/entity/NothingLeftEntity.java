@@ -316,6 +316,21 @@ public class NothingLeftEntity extends MobEntity {
         return true;
     }
 
+    public void stopAllWork() {
+        woodGathering = false;
+        miningEnabled = false;
+        woodTarget = null;
+        miningTarget = null;
+        woodBreakProgress = 0;
+        miningProgress = 0;
+        workPauseTicks = 0;
+        resumeWoodAfterPause = false;
+        resumeMiningAfterPause = false;
+        guardEnabled = false;
+        protectionTicks = 0;
+        this.getNavigation().stop();
+    }
+
     public void setMiningEnabled(boolean enabled) {
         miningEnabled = enabled;
         miningTarget = null;
