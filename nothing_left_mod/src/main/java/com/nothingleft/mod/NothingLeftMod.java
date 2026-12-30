@@ -116,7 +116,7 @@ public class NothingLeftMod {
         ServerPlayerEntity player = (ServerPlayerEntity) event.getEntity();
         ServerWorld world = player.getLevel();
         for (NothingLeftEntity entity : world.getEntitiesOfClass(NothingLeftEntity.class,
-                player.getBoundingBox().inflate(4096.0D), candidate -> candidate.isOwner(player))) {
+                player.getBoundingBox().inflate(32.0D), candidate -> candidate.isOwner(player))) {
             entity.startProtecting();
         }
     }

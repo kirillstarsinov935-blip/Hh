@@ -39,7 +39,6 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
             float faceYaw = (float)(Math.atan2(dz, dx) * (180.0D / Math.PI)) - 90.0F;
             stack.mulPose(Vector3f.YP.rotationDegrees(180.0F - faceYaw));
         }
-        stack.scale(0.055F, -0.055F, 0.055F);
         float movement = (float)Math.min(1.0D, Math.sqrt(entity.getDeltaMovement().x * entity.getDeltaMovement().x + entity.getDeltaMovement().z * entity.getDeltaMovement().z) * 8.0D);
         model.setupAnim(entity, entity.tickCount * 0.6F, movement,
             entity.tickCount + partialTicks, 0.0F, 0.0F);
@@ -62,10 +61,10 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
         IVertexBuilder builder = buffers.getBuffer(
             net.minecraft.client.renderer.RenderType.entityCutoutNoCull(TEXTURE));
         net.minecraft.util.math.vector.Matrix4f matrix = stack.last().pose();
-        vertex(builder, matrix, -0.18F, 0.0F, 0.0F, 0.0F, 1.0F, packedLight);
-        vertex(builder, matrix, 0.18F, 0.0F, 0.0F, 1.0F, 1.0F, packedLight);
-        vertex(builder, matrix, 0.18F, 0.38F, 0.0F, 1.0F, 0.0F, packedLight);
-        vertex(builder, matrix, -0.18F, 0.38F, 0.0F, 0.0F, 0.0F, packedLight);
+        vertex(builder, matrix, -0.07125F, 0.0F, 0.0F, 0.0F, 1.0F, packedLight);
+        vertex(builder, matrix, 0.07125F, 0.0F, 0.0F, 1.0F, 1.0F, packedLight);
+        vertex(builder, matrix, 0.07125F, 0.38F, 0.0F, 1.0F, 0.0F, packedLight);
+        vertex(builder, matrix, -0.07125F, 0.38F, 0.0F, 0.0F, 0.0F, packedLight);
     }
 
     private static void vertex(com.mojang.blaze3d.vertex.IVertexBuilder builder,
