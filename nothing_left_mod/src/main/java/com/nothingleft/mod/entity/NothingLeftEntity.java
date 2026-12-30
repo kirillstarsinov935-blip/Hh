@@ -667,6 +667,7 @@ public class NothingLeftEntity extends MobEntity {
             tickWoodGathering(owner);
         }
         tickCompanionSleep(owner);
+        if (companionSleeping) return;
         if (++workMoodCheckTick >= 1200) {
             workMoodCheckTick = 0;
             if (mood <= 20 && this.random.nextInt(4) == 0 && (woodGathering || miningEnabled)) {
