@@ -1250,8 +1250,10 @@ public class NothingLeftEntity extends MobEntity {
             environment = "rain";
         } else if (house) {
             environment = "house";
-        } else if (!this.level.canSeeSky(pos.above())) {
+        } else if (!canSeeSkyThroughNearbyOpening(pos) && pos.getY() < 50) {
             environment = "cave";
+        } else if (!canSeeSkyThroughNearbyOpening(pos)) {
+            environment = "house";
         } else if (this.level.getFluidState(pos).getType().is(net.minecraft.tags.FluidTags.WATER)) {
             environment = "water";
         } else if (hasNearbyLeaves(pos)) {
@@ -1280,6 +1282,25 @@ public class NothingLeftEntity extends MobEntity {
         owner.sendMessage(new StringTextComponent("Nothing_left: " + remark), owner.getUUID());
     }
 
+    // Check nearby openings as well as the block directly above. This lets a window
+    // or open doorway provide a genuine view of the sky without treating sealed rooms
+    // as outdoors. Only inspect already-loaded blocks in a small radius.
+    private boolean canSeeSkyThroughNearbyOpening(BlockPos origin) {
+        if (this.level.canSeeSky(origin.above())) return true;
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dy = -1; dy <= 2; dy++) {
+                for (int dz = -3; dz <= 3; dz++) {
+                    if (Math.abs(dx) + Math.abs(dz) > 4) continue;
+                    BlockPos candidate = origin.offset(dx, dy, dz);
+                    if (!this.level.hasChunkAt(candidate) || !this.level.hasChunkAt(candidate.above())) continue;
+                    if (this.level.getBlockState(candidate).getCollisionShape(this.level, candidate).isEmpty()
+                            && this.level.canSeeSky(candidate.above())) return true;
+                }
+            }
+        }
+        return false;
+    }
+
     // One ambient line about every five real in-game minutes (6000 ticks).
     // The 67 catchphrase has a 15% chance on each ambient roll.
     private void tickAmbientDialogue(PlayerEntity owner) {
@@ -1295,12 +1316,13 @@ public class NothingLeftEntity extends MobEntity {
 
         BlockPos pos = this.blockPosition();
         String line;
-        if (!this.level.canSeeSky(pos.above()) && pos.getY() < 50) {
+        boolean skyVisibleNearby = canSeeSkyThroughNearbyOpening(pos);
+        if (!skyVisibleNearby && pos.getY() < 50) {
             String[] lines = {"Тут под землёй совсем не видно неба.", "Интересно, что мы найдём глубже?", "В шахте время как будто теряется.", "Смотри под ноги, тут легко заблудиться."};
             line = lines[this.random.nextInt(lines.length)];
-        } else if (!this.level.canSeeSky(pos.above())) {
-            // Lack of direct sky access alone does not mean the companion is underground:
-            // avoid describing an ordinary house or covered base as a cave.
+        } else if (!skyVisibleNearby) {
+            // A nearby open doorway or window counts as a real view outside; otherwise
+            // keep indoor remarks and never talk about visible sky from a sealed room.
             String[] lines = {"Тут уютно.", "Неплохо бы немного осмотреться.", "Интересно, что снаружи происходит.", "Я пока побуду здесь."};
             line = lines[this.random.nextInt(lines.length)];
         } else if (this.level.isRaining()) {
