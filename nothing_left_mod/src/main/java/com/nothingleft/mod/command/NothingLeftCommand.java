@@ -408,6 +408,12 @@ public final class NothingLeftCommand {
             entity.setMiningEnabled(true);
             return say(player, entity, "Понял. Переключился на поиск ближайшей руды и постепенную добычу.");
         }
+        if (command.equals("вернись ко мне") || command.equals("вернись") || command.equals("ко мне")
+                || command.equals("беги за мной") || command.equals("догоняй меня")) {
+            entity.stopAllWork();
+            entity.setFollowing(true);
+            return say(player, entity, "Понял. Прекращаю задания и возвращаюсь к тебе.");
+        }
         if (command.equals("стоп") || command.equals("останови работу") || command.equals("прекрати работу")) {
             entity.stopAllWork();
             entity.setFollowing(false);
