@@ -4,6 +4,7 @@ import com.nothingleft.mod.command.NothingLeftCommand;
 import com.nothingleft.mod.entity.NothingLeftEntity;
 import com.nothingleft.mod.network.ShoulderReleasePacket;
 import com.nothingleft.mod.network.PettingPacket;
+import com.nothingleft.mod.network.PettingStrokePacket;
 import net.minecraftforge.fml.network.NetworkRegistry;
 import net.minecraftforge.fml.network.simple.SimpleChannel;
 import java.util.Optional;
@@ -81,6 +82,8 @@ public class NothingLeftMod {
                 ShoulderReleasePacket::decode, ShoulderReleasePacket::handle);
             NETWORK.registerMessage(1, PettingPacket.class, PettingPacket::encode,
                 PettingPacket::decode, PettingPacket::handle);
+            NETWORK.registerMessage(2, PettingStrokePacket.class, PettingStrokePacket::encode,
+                PettingStrokePacket::decode, PettingStrokePacket::handle);
         });
     }
 
