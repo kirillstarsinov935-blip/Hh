@@ -254,7 +254,9 @@ public class NothingLeftEntity extends MobEntity {
     private boolean tickMining(PlayerEntity owner) {
         if (!miningEnabled) return false;
         if (!(this.level instanceof ServerWorld)) return true;
-        if (miningTarget == null || !this.level.getBlockState(miningTarget).getBlock().getRegistryName().getPath().contains("ore")) {
+        net.minecraft.util.ResourceLocation targetKey = miningTarget == null ? null
+                : this.level.getBlockState(miningTarget).getBlock().getRegistryName();
+        if (miningTarget == null || targetKey == null || !targetKey.getPath().endsWith("_ore")) {
             if (++miningSearchTick < 40) return true;
             miningSearchTick = 0;
             double best = Double.MAX_VALUE;
