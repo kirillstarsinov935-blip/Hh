@@ -115,6 +115,7 @@ public class NothingLeftEntity extends MobEntity {
     private int woodDialogueCooldown;
     private BlockPos trackedOpenDoor;
     private int doorCloseDelay;
+    private int navigationRefreshTick;
 
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
@@ -1053,6 +1054,7 @@ public class NothingLeftEntity extends MobEntity {
         if (miningNoOreNoticeCooldown > 0) miningNoOreNoticeCooldown--;
         if (miningCaveCooldown > 0) miningCaveCooldown--;
         tryJumpOverObstacle();
+        if (navigationRefreshTick > 0) navigationRefreshTick--;
         if (!subtitleText.isEmpty()) {
             subtitleTicks++;
             if (subtitleIndex < subtitleText.length() && subtitleTicks % 2 == 0) {
@@ -1073,7 +1075,7 @@ public class NothingLeftEntity extends MobEntity {
                     angerAttackCooldown = 0;
                     this.doHurtTarget(angry);
                 } else if (this.distanceToSqr(angry) > 4.0D) {
-                    this.getMoveControl().setWantedPosition(angry.getX(), angry.getY(), angry.getZ(), 1.0D);
+                    navigateAroundObstacles(angry.getX(), angry.getY(), angry.getZ(), 1.0D);
                 }
                 return;
             }
@@ -1203,7 +1205,7 @@ public class NothingLeftEntity extends MobEntity {
                 this.getNavigation().stop();
                 this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
             } else {
-                this.getMoveControl().setWantedPosition(owner.getX(), owner.getY(), owner.getZ(), 1.0D);
+                navigateAroundObstacles(owner.getX(), owner.getY(), owner.getZ(), 1.0D);
             }
             return;
         }
@@ -1241,10 +1243,10 @@ public class NothingLeftEntity extends MobEntity {
                 this.getNavigation().stop();
                 this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
             } else {
-                this.getMoveControl().setWantedPosition(wanderX, wanderY, wanderZ, 0.65D);
+                navigateAroundObstacles(wanderX, wanderY, wanderZ, 0.65D);
             }
         } else if (distance > 2.25D) {
-            this.getMoveControl().setWantedPosition(owner.getX(), owner.getY(), owner.getZ(), owner.isSprinting() ? 1.35D : 0.85D);
+            navigateAroundObstacles(owner.getX(), owner.getY(), owner.getZ(), owner.isSprinting() ? 1.35D : 0.85D);
         } else {
             this.getNavigation().stop();
             this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
@@ -1252,6 +1254,16 @@ public class NothingLeftEntity extends MobEntity {
     }
 
 
+
+    // Use the entity's ground navigator for following, wandering and chasing.
+    // Direct MoveControl targets steer in a straight line and make the companion
+    // walk into walls; navigation computes a route around solid blocks instead.
+    private void navigateAroundObstacles(double x, double y, double z, double speed) {
+        if (this.getNavigation().isDone() || navigationRefreshTick <= 0) {
+            this.getNavigation().moveTo(x, y, z, speed);
+            navigationRefreshTick = 10;
+        }
+    }
 
     // Close a door the companion passed through, but only if it was already open nearby.
     private void tickDoorCloseBehind() {
