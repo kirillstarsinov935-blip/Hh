@@ -435,23 +435,39 @@ public class NothingLeftEntity extends MobEntity {
     }
 
     private boolean storeItem(ItemStack incoming) {
+        if (incoming == null || incoming.isEmpty()) return true;
+        int capacity = 0;
+        int maxStack = incoming.getMaxStackSize();
+        for (ItemStack stored : companionInventory) {
+            if (stored.isEmpty()) {
+                capacity += maxStack;
+            } else if (ItemStack.isSame(stored, incoming) && ItemStack.tagMatches(stored, incoming)) {
+                capacity += Math.max(0, stored.getMaxStackSize() - stored.getCount());
+            }
+        }
+        if (capacity < incoming.getCount()) return false;
+
         ItemStack remaining = incoming.copy();
         for (ItemStack stored : companionInventory) {
-            if (!stored.isEmpty() && ItemStack.isSame(stored, remaining) && ItemStack.tagMatches(stored, remaining)
-                    && stored.getCount() < stored.getMaxStackSize()) {
+            if (remaining.isEmpty()) break;
+            if (!stored.isEmpty() && ItemStack.isSame(stored, remaining) && ItemStack.tagMatches(stored, remaining)) {
                 int moved = Math.min(remaining.getCount(), stored.getMaxStackSize() - stored.getCount());
-                stored.grow(moved);
-                remaining.shrink(moved);
-                if (remaining.isEmpty()) return true;
+                if (moved > 0) {
+                    stored.grow(moved);
+                    remaining.shrink(moved);
+                }
             }
         }
-        for (int slot = 0; slot < companionInventory.size(); slot++) {
+        for (int slot = 0; slot < companionInventory.size() && !remaining.isEmpty(); slot++) {
             if (companionInventory.get(slot).isEmpty()) {
-                companionInventory.set(slot, remaining.copy());
-                return true;
+                int moved = Math.min(remaining.getCount(), maxStack);
+                ItemStack placed = remaining.copy();
+                placed.setCount(moved);
+                companionInventory.set(slot, placed);
+                remaining.shrink(moved);
             }
         }
-        return false;
+        return remaining.isEmpty();
     }
 
     private void tickWoodGathering(PlayerEntity owner) {
