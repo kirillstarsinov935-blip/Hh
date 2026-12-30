@@ -82,6 +82,7 @@ public class NothingLeftEntity extends MobEntity {
     private int woodGatherTick;
     private BlockPos woodTarget;
     private int woodBreakProgress;
+    private int woodBlocksBroken;
     private int woodTravelTicks;
     private final Set<Long> unreachableWoodTargets = new HashSet<>();
     private boolean woodNoTreeNoticeShown;
@@ -1023,6 +1024,7 @@ public class NothingLeftEntity extends MobEntity {
             }
             woodTarget = found;
             woodBreakProgress = 0;
+            woodBlocksBroken = 0;
             woodTravelTicks = 0;
             if (woodTarget == null) {
                 if (!woodNoTreeNoticeShown) {
@@ -1081,11 +1083,13 @@ public class NothingLeftEntity extends MobEntity {
         }
         this.level.destroyBlockProgress(this.getId(), broken, -1);
         this.level.destroyBlock(broken, false);
+        woodBlocksBroken++;
         BlockPos nextLog = broken.above();
         // Continue up the same trunk, but never climb higher than eight blocks
         // from the original base. The next log is selected only after the
         // previous one has actually been collected and removed.
-        if (this.level.hasChunkAt(nextLog) && this.level.getBlockState(nextLog).is(BlockTags.LOGS)) {
+        if (woodBlocksBroken < 8 && this.level.hasChunkAt(nextLog)
+                && this.level.getBlockState(nextLog).is(BlockTags.LOGS)) {
             woodTarget = nextLog;
         } else {
             if (woodDialogueCooldown <= 0) {
