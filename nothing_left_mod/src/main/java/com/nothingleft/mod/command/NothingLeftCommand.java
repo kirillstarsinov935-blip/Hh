@@ -468,6 +468,27 @@ public final class NothingLeftCommand {
         return 1;
     }
 
+
+    private static boolean isPositiveMessage(String command) {
+        String[] positivePhrases = {
+            "молодец", "умница", "ты лучший", "ты самый лучший", "ты крутой", "ты классный",
+            "ты хороший", "ты милый", "ты красивый", "ты умный", "ты смешной", "ты забавный",
+            "хорошая работа", "отлично", "красавчик", "так держать", "спасибо", "спс",
+            "благодарю", "я горжусь тобой", "я ценю тебя", "я рад тебя видеть",
+            "я скучал", "я скучала", "скучал по тебе", "люблю тебя", "я люблю тебя",
+            "ты мне нравишься", "ты мой друг", "мы друзья", "мы команда", "ты мой напарник",
+            "я тебе доверяю", "ты мне дорог", "я верю в тебя", "ты справишься",
+            "хороший мальчик", "все будет хорошо", "всё будет хорошо", "удачи",
+            "мы победим", "мы справимся", "ура", "класс", "обнимашки", "обними меня",
+            "дай пять", "хорошо получилось", "ты молодец"
+        };
+        for (String phrase : positivePhrases) {
+            if (command.equals(phrase) || command.startsWith(phrase + " ")
+                    || command.endsWith(" " + phrase) || command.contains(" " + phrase + " ")) return true;
+        }
+        return false;
+    }
+
     private static int sendText(CommandSource source, String message) throws CommandSyntaxException {
         ServerPlayerEntity player = source.getPlayerOrException();
         NothingLeftEntity entity = find(source);
@@ -486,6 +507,7 @@ public final class NothingLeftCommand {
         }
 
         command = correctTypos(command);
+        if (isPositiveMessage(command)) entity.spawnHappyHearts();
         String mappedCommand = COMMAND_ALIASES.get(command);
         if (mappedCommand != null) command = mappedCommand;
         if (command.startsWith("а давай займемся се") || command.startsWith("давай займемся се")

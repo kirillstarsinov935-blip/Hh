@@ -1041,6 +1041,15 @@ public class NothingLeftEntity extends MobEntity {
         this.entityData.set(SUBTITLE, "");
     }
 
+
+    public void spawnHappyHearts() {
+        if (this.level.isClientSide || !(this.level instanceof ServerWorld)) return;
+        ServerWorld world = (ServerWorld) this.level;
+        world.sendParticles(net.minecraft.particles.ParticleTypes.HEART,
+                this.getX(), this.getY() + this.getBbHeight() + 0.30D, this.getZ(),
+                6, 0.28D, 0.18D, 0.28D, 0.02D);
+    }
+
     public void showSubtitle(String text) {
         if (companionSleeping || text == null || text.isEmpty()) return;
         this.subtitleText = text;
