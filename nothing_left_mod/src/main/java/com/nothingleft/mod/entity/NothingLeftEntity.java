@@ -75,6 +75,10 @@ public class NothingLeftEntity extends MobEntity {
     private int woodBreakProgress;
     private int woodTravelTicks;
     private int tiredTicks;
+    private long tiredMillis;
+    private long lastFatigueMillis;
+    private int nightWalkTicks;
+    private BlockPos nightWalkTarget;
     private int sleepTicks;
     private boolean companionSleeping;
     private int repairScanTick;
@@ -160,6 +164,7 @@ public class NothingLeftEntity extends MobEntity {
         tag.putBoolean("WoodGathering", woodGathering);
         tag.putBoolean("MiningEnabled", miningEnabled);
         tag.putInt("TiredTicks", tiredTicks);
+        tag.putLong("TiredMillis", tiredMillis);
         ListNBT storedItems = new ListNBT();
         for (int slot = 0; slot < companionInventory.size(); slot++) {
             ItemStack stack = companionInventory.get(slot);
@@ -185,6 +190,8 @@ public class NothingLeftEntity extends MobEntity {
         miningProgress = 0;
         miningSearchTick = 0;
         tiredTicks = tag.contains("TiredTicks") ? Math.max(0, tag.getInt("TiredTicks")) : 0;
+        tiredMillis = tag.contains("TiredMillis") ? Math.max(0L, tag.getLong("TiredMillis")) : tiredTicks * 50L;
+        lastFatigueMillis = System.currentTimeMillis();
         for (int slot = 0; slot < companionInventory.size(); slot++) companionInventory.set(slot, ItemStack.EMPTY);
         ListNBT storedItems = tag.getList("CompanionInventory", 10);
         for (int i = 0; i < storedItems.size(); i++) {
@@ -421,7 +428,12 @@ public class NothingLeftEntity extends MobEntity {
     }
 
     private void tickCompanionSleep(PlayerEntity owner) {
-        tiredTicks++;
+        long now = System.currentTimeMillis();
+        if (lastFatigueMillis <= 0L) lastFatigueMillis = now;
+        long elapsed = Math.max(0L, Math.min(5000L, now - lastFatigueMillis));
+        lastFatigueMillis = now;
+        if (!companionSleeping) tiredMillis += elapsed;
+        tiredTicks = (int)Math.min(Integer.MAX_VALUE, tiredMillis / 50L);
         long time = this.level.getDayTime() % 24000L;
         boolean night = time >= 12500L && time < 23500L;
         if (companionSleeping) {
@@ -441,18 +453,20 @@ public class NothingLeftEntity extends MobEntity {
                 companionSleeping = true;
                 sleepTicks = 0;
                 tiredTicks = 0;
+                tiredMillis = 0L;
                 showSubtitle("Ладно, тоже посплю рядом.");
             }
             return;
         }
-        boolean earlyRest = night && tiredTicks >= 6000 && this.random.nextInt(18000) == 0;
-        if (night && (tiredTicks >= 36000 || earlyRest) && this.distanceToSqr(owner) <= 64.0D) {
+        boolean earlyRest = night && tiredMillis >= 300000L && this.random.nextInt(18000) == 0;
+        if (night && (tiredMillis >= 1800000L || earlyRest) && this.distanceToSqr(owner) <= 64.0D) {
             BlockPos bed = findNearbyBed(this.blockPosition(), 8);
             if (bed != null) {
                 this.startSleeping(bed);
                 companionSleeping = true;
                 sleepTicks = 0;
                 tiredTicks = 0;
+                tiredMillis = 0L;
                 showSubtitle("Я устал. Пойду немного посплю.");
             }
         }
@@ -939,7 +953,7 @@ public class NothingLeftEntity extends MobEntity {
 
         if (house && !houseHelpOffered) {
             houseHelpOffered = true;
-            String houseLine = "О, ты строишь дом? Давай я помогу!";
+            String houseLine = "Чё дом строишь? Давай я помогу";
             prepareHouseSupplies(owner);
             this.showSubtitle(houseLine);
             owner.sendMessage(new StringTextComponent("Nothing_left: " + houseLine), owner.getUUID());
@@ -996,29 +1010,37 @@ public class NothingLeftEntity extends MobEntity {
 
     // A home site is a 5x5 (or larger) solid platform with both a bed and a chest nearby.
     private boolean isInsideHouse(BlockPos pos) {
+        // Look for a genuinely contiguous 5x5 floor, not 25 unrelated blocks.
         for (int yOffset = -1; yOffset <= 1; yOffset++) {
             BlockPos floor = pos.offset(0, yOffset, 0);
-            int solidFloor = 0;
-            for (int dx = -2; dx <= 2; dx++) {
-                for (int dz = -2; dz <= 2; dz++) {
-                    BlockPos check = floor.offset(dx, 0, dz);
-                    if (!this.level.getBlockState(check).getCollisionShape(this.level, check).isEmpty()) solidFloor++;
-                }
-            }
-            if (solidFloor < 25) continue;
-
-            boolean bed = false;
-            boolean chest = false;
-            for (int dx = -6; dx <= 6; dx++) {
-                for (int dy = -2; dy <= 3; dy++) {
-                    for (int dz = -6; dz <= 6; dz++) {
-                        net.minecraft.block.Block block = this.level.getBlockState(floor.offset(dx, dy, dz)).getBlock();
-                        if (this.level.getBlockState(floor.offset(dx, dy, dz)).is(BlockTags.BEDS)) bed = true;
-                        if (block == net.minecraft.block.Blocks.CHEST || block == net.minecraft.block.Blocks.TRAPPED_CHEST) chest = true;
+            for (int startX = -4; startX <= 0; startX++) {
+                for (int startZ = -4; startZ <= 0; startZ++) {
+                    boolean completeFloor = true;
+                    for (int dx = 0; dx < 5 && completeFloor; dx++) {
+                        for (int dz = 0; dz < 5; dz++) {
+                            BlockPos check = floor.offset(startX + dx, 0, startZ + dz);
+                            if (this.level.getBlockState(check).getCollisionShape(this.level, check).isEmpty()) {
+                                completeFloor = false;
+                                break;
+                            }
+                        }
                     }
+                    if (!completeFloor) continue;
+                    boolean bed = false;
+                    boolean chest = false;
+                    for (int dx = -6; dx <= 6; dx++) {
+                        for (int dy = -2; dy <= 3; dy++) {
+                            for (int dz = -6; dz <= 6; dz++) {
+                                BlockPos check = floor.offset(dx, dy, dz);
+                                net.minecraft.block.Block block = this.level.getBlockState(check).getBlock();
+                                if (this.level.getBlockState(check).is(BlockTags.BEDS)) bed = true;
+                                if (block == Blocks.CHEST || block == Blocks.TRAPPED_CHEST) chest = true;
+                            }
+                        }
+                    }
+                    if (bed && chest) return true;
                 }
             }
-            if (bed && chest) return true;
         }
         return false;
     }
