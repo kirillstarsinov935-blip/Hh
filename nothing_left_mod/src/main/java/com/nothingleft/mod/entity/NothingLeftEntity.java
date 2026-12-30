@@ -73,6 +73,10 @@ public class NothingLeftEntity extends MobEntity {
     private int sleepTicks;
     private boolean companionSleeping;
     private int repairScanTick;
+    private boolean miningEnabled;
+    private BlockPos miningTarget;
+    private int miningProgress;
+    private int miningSearchTick;
 
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
@@ -218,6 +222,69 @@ public class NothingLeftEntity extends MobEntity {
             showSubtitle("Я принёс тебе стекло, доски и булыжник. По две стака каждого!");
             owner.sendMessage(new StringTextComponent("Nothing_left: Я принёс 2 стака стекла, 2 стака досок и 2 стака булыжника."), owner.getUUID());
         }
+    }
+
+    private boolean tickMining(PlayerEntity owner) {
+        if (!miningEnabled) return false;
+        if (!(this.level instanceof ServerWorld)) return true;
+        if (miningTarget == null || !this.level.getBlockState(miningTarget).getBlock().getRegistryName().getPath().contains("ore")) {
+            if (++miningSearchTick < 40) return true;
+            miningSearchTick = 0;
+            double best = Double.MAX_VALUE;
+            BlockPos found = null;
+            BlockPos center = owner.blockPosition();
+            for (int dx = -8; dx <= 8; dx++) {
+                for (int dy = -6; dy <= 4; dy++) {
+                    for (int dz = -8; dz <= 8; dz++) {
+                        BlockPos pos = center.offset(dx, dy, dz);
+                        String path = this.level.getBlockState(pos).getBlock().getRegistryName().getPath();
+                        if (!path.endsWith("_ore")) continue;
+                        double distance = this.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
+                        if (distance < best) { best = distance; found = pos; }
+                    }
+                }
+            }
+            miningTarget = found;
+            miningProgress = 0;
+            if (miningTarget == null) {
+                showSubtitle("Поблизости не вижу руды. Осмотрюсь ещё раз.");
+                return true;
+            }
+        }
+        double distance = this.distanceToSqr(miningTarget.getX() + 0.5D, miningTarget.getY() + 0.5D, miningTarget.getZ() + 0.5D);
+        if (distance > 9.0D) {
+            this.getNavigation().moveTo(miningTarget.getX() + 0.5D, miningTarget.getY(), miningTarget.getZ() + 0.5D, 0.85D);
+            return true;
+        }
+        this.getNavigation().stop();
+        if (++miningProgress < 40) return true;
+        BlockPos target = miningTarget;
+        net.minecraft.block.BlockState state = this.level.getBlockState(target);
+        TileEntity tile = this.level.getBlockEntity(target);
+        List<ItemStack> drops = net.minecraft.block.Block.getDrops(state, (ServerWorld) this.level, target, tile, this, new ItemStack(Items.IRON_PICKAXE));
+        boolean storedAll = true;
+        for (ItemStack drop : drops) {
+            if (!storeItem(drop)) { storedAll = false; break; }
+        }
+        if (!storedAll) {
+            miningEnabled = false;
+            showSubtitle("Мой инвентарь заполнен. Забери добычу.");
+            owner.sendMessage(new StringTextComponent("Nothing_left: Инвентарь забит. Напиши «отдай ресурсы» или «сложи в сундук»."), owner.getUUID());
+            return true;
+        }
+        this.level.destroyBlock(target, false);
+        miningTarget = null;
+        miningProgress = 0;
+        showSubtitle("Добыл руду и положил её в свой инвентарь.");
+        return true;
+    }
+
+    public void setMiningEnabled(boolean enabled) {
+        miningEnabled = enabled;
+        miningTarget = null;
+        miningProgress = 0;
+        miningSearchTick = 0;
+        if (!enabled) this.getNavigation().stop();
     }
 
     private void tickRepairEquipment(PlayerEntity owner) {
@@ -478,6 +545,7 @@ public class NothingLeftEntity extends MobEntity {
         tickWoodGathering(owner);
         tickCompanionSleep(owner);
         tickRepairEquipment(owner);
+        if (tickMining(owner)) return;
         if (protectionTicks > 0) {
             protectionTicks--;
             if (++protectionScanTick >= 5) {

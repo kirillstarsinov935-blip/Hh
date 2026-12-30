@@ -246,6 +246,9 @@ public final class NothingLeftCommand {
         "инвентарь",
         "отдай ресурсы",
         "отдай всё",
+        "добывай руду",
+        "пойдём в шахту",
+        "хватит копать",
         "сложи в сундук",
         "отнеси в сундук",
         "хватит собирать",
@@ -367,6 +370,14 @@ public final class NothingLeftCommand {
         if (command.contains("собирай ресурсы") || command.contains("собирай дерево")) {
             entity.setWoodGathering(true);
             return say(player, entity, "Ладно, буду понемногу собирать древесину поблизости.");
+        }
+        if (command.contains("добывай руду") || command.contains("пойдем в шахту") || command.contains("пойдём в шахту") || command.contains("копай руду")) {
+            entity.setMiningEnabled(true);
+            return say(player, entity, "Понял. Буду искать ближайшую руду и постепенно добывать её.");
+        }
+        if (command.contains("хватит копать")) {
+            entity.setMiningEnabled(false);
+            return say(player, entity, "Хорошо, прекращаю добычу и возвращаюсь к тебе.");
         }
         if (command.contains("хватит собирать")) {
             entity.setWoodGathering(false);
