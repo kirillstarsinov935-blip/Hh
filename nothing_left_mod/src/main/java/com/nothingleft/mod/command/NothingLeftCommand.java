@@ -381,9 +381,7 @@ public final class NothingLeftCommand {
             return say(player, entity, "Понял. Переключился на поиск ближайшей руды и постепенную добычу.");
         }
         if (command.equals("стоп") || command.equals("останови работу") || command.equals("прекрати работу")) {
-            entity.setWoodGathering(false);
-            entity.setMiningEnabled(false);
-            entity.setGuardEnabled(false);
+            entity.stopAllWork();
             entity.setFollowing(false);
             return say(player, entity, "Остановился. Работу и защиту выключил.");
         }
