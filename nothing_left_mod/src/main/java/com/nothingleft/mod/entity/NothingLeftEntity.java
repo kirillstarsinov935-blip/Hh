@@ -1037,7 +1037,10 @@ public class NothingLeftEntity extends MobEntity {
         }
         if (++workMoodCheckTick >= 1200) {
             workMoodCheckTick = 0;
-            if (mood <= 20 && this.random.nextInt(4) == 0 && (woodGathering || miningEnabled)) {
+            boolean working = woodGathering || miningEnabled;
+            boolean irritated = (mood <= 20 && this.random.nextInt(4) == 0)
+                    || this.random.nextInt(40) == 0;
+            if (working && irritated) {
                 workPauseTicks = 1200;
                 resumeWoodAfterPause = woodGathering;
                 resumeMiningAfterPause = miningEnabled;
@@ -1045,8 +1048,8 @@ public class NothingLeftEntity extends MobEntity {
                 miningEnabled = false;
                 this.getNavigation().stop();
                 changeMood(-2);
-                showSubtitle("Заебался немного... Дай передохнуть, потом продолжу.");
-                owner.sendMessage(new StringTextComponent("Nothing_left: Я устал и взял небольшую паузу."), owner.getUUID());
+                showSubtitle("Заебал ты меня уже заставлять... Прости. Дай минутку.");
+                owner.sendMessage(new StringTextComponent("Nothing_left: Я психанул и взял небольшую паузу. Скоро продолжу."), owner.getUUID());
             }
         }
         tickRepairEquipment(owner);
