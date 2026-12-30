@@ -16,6 +16,8 @@ public class ClientSetup {
         "key.nothingleft.mount", GLFW.GLFW_KEY_G, "key.categories.zzz_nothingleft");
     public static final KeyBinding MENU_KEY = new KeyBinding(
         "key.nothingleft.menu", GLFW.GLFW_KEY_R, "key.categories.zzz_nothingleft");
+    public static final KeyBinding PET_KEY = new KeyBinding(
+        "key.nothingleft.pet", GLFW.GLFW_KEY_H, "key.categories.zzz_nothingleft");
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
@@ -23,6 +25,7 @@ public class ClientSetup {
                 NothingLeftMod.NOTHING_LEFT, NothingLeftRenderer::new);
             ClientRegistry.registerKeyBinding(MOUNT_KEY);
             ClientRegistry.registerKeyBinding(MENU_KEY);
+            ClientRegistry.registerKeyBinding(PET_KEY);
         });
     }
 }

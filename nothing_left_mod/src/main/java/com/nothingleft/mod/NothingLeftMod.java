@@ -3,6 +3,7 @@ package com.nothingleft.mod;
 import com.nothingleft.mod.command.NothingLeftCommand;
 import com.nothingleft.mod.entity.NothingLeftEntity;
 import com.nothingleft.mod.network.ShoulderReleasePacket;
+import com.nothingleft.mod.network.PettingPacket;
 import net.minecraftforge.fml.network.NetworkRegistry;
 import net.minecraftforge.fml.network.simple.SimpleChannel;
 import java.util.Optional;
@@ -78,6 +79,8 @@ public class NothingLeftMod {
             GlobalEntityTypeAttributes.put(NOTHING_LEFT, NothingLeftEntity.createAttributes().build());
             NETWORK.registerMessage(0, ShoulderReleasePacket.class, ShoulderReleasePacket::encode,
                 ShoulderReleasePacket::decode, ShoulderReleasePacket::handle);
+            NETWORK.registerMessage(1, PettingPacket.class, PettingPacket::encode,
+                PettingPacket::decode, PettingPacket::handle);
         });
     }
 
@@ -93,12 +96,15 @@ public class NothingLeftMod {
         }
 
         ServerPlayerEntity player = (ServerPlayerEntity) event.getPlayer();
-        if (player.getPersistentData().getBoolean("NothingLeft_Welcomed")) {
-            return;
-        }
+        if (player.getPersistentData().getBoolean("NothingLeft_Welcomed")) return;
         ServerWorld world = player.getLevel();
-        if (!world.getEntitiesOfClass(NothingLeftEntity.class,
-                player.getBoundingBox().inflate(256.0D)).isEmpty()) {
+
+        // One companion per multiplayer server, shared by every player and dimension.
+        // Check loaded entities in every dimension before creating a new one.
+        if (spawnedThisSession || player.getServer().getAllLevels().stream()
+                .anyMatch(serverWorld -> serverWorld.getEntities().getAll().stream()
+                    .anyMatch(existing -> existing instanceof NothingLeftEntity && existing.isAlive()))) {
+            spawnedThisSession = true;
             player.getPersistentData().putBoolean("NothingLeft_Welcomed", true);
             return;
         }
@@ -116,6 +122,7 @@ public class NothingLeftMod {
             player.yRot, 0.0F);
         entity.setOwner(player);
         if (world.addFreshEntity(entity)) {
+            spawnedThisSession = true;
             player.getPersistentData().putBoolean("NothingLeft_Welcomed", true);
             entity.showSubtitle("Привет!");
 

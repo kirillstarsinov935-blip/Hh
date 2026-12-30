@@ -43,6 +43,8 @@ public class NothingLeftEntity extends MobEntity {
     private static final DataParameter<Integer> MOOD = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.INT);
     private static final DataParameter<Integer> FATIGUE = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.INT);
     private static final DataParameter<Boolean> SIX_SEVEN = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.BOOLEAN);
+    private static final DataParameter<Boolean> PETTING = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.BOOLEAN);
+    private UUID pettingPlayer;
     private int mood = 50;
     private int sixSevenTicks;
     private int followUpdateTick;
@@ -143,6 +145,7 @@ public class NothingLeftEntity extends MobEntity {
         this.entityData.define(MOOD, 50);
         this.entityData.define(FATIGUE, 0);
         this.entityData.define(SIX_SEVEN, false);
+        this.entityData.define(PETTING, false);
     }
 
     public String getSubtitleText() { return this.entityData.get(SUBTITLE); }
@@ -174,6 +177,26 @@ public class NothingLeftEntity extends MobEntity {
         return "Очень дружелюбно";
     }
     public boolean isSixSevenAnimation() { return this.entityData.get(SIX_SEVEN); }
+    public boolean isBeingPetted() { return this.entityData.get(PETTING); }
+    public boolean startPetting(PlayerEntity player) {
+        if (this.level.isClientSide || !this.isAlive() || player == null
+                || this.distanceToSqr(player) > 20.25D
+                || !player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty()
+                || (pettingPlayer != null && !pettingPlayer.equals(player.getUUID()))) return false;
+        pettingPlayer = player.getUUID();
+        this.entityData.set(PETTING, true);
+        this.getNavigation().stop();
+        this.setTarget(null);
+        this.setDeltaMovement(Vector3d.ZERO);
+        this.hasImpulse = true;
+        return true;
+    }
+    public void stopPetting(PlayerEntity player) {
+        if (this.level.isClientSide || player == null || pettingPlayer == null
+                || !pettingPlayer.equals(player.getUUID())) return;
+        pettingPlayer = null;
+        this.entityData.set(PETTING, false);
+    }
     private void triggerSixSevenAnimation() { sixSevenTicks = 40; this.entityData.set(SIX_SEVEN, true); }
     public void changeMood(int amount) {
         this.mood = Math.max(0, Math.min(100, this.mood + amount));
@@ -1095,6 +1118,21 @@ public class NothingLeftEntity extends MobEntity {
             } else if (subtitleIndex >= subtitleText.length() && ++subtitleHold >= 60) {
                 this.entityData.set(SUBTITLE, "");
                 subtitleText = "";
+            }
+        }
+        if (pettingPlayer != null) {
+            PlayerEntity petter = this.level.getPlayerByUUID(pettingPlayer);
+            if (petter == null || !petter.isAlive() || petter.isSpectator()
+                    || this.distanceToSqr(petter) > 25.0D
+                    || !petter.getMainHandItem().isEmpty() || !petter.getOffhandItem().isEmpty()) {
+                pettingPlayer = null;
+                this.entityData.set(PETTING, false);
+            } else {
+                this.getNavigation().stop();
+                this.setTarget(null);
+                this.setDeltaMovement(Vector3d.ZERO);
+                this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
+                return;
             }
         }
         if (this.isPassenger()) return;
