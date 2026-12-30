@@ -317,22 +317,19 @@ public class NothingLeftEntity extends MobEntity {
     public void setWoodGathering(boolean enabled) { woodGathering = enabled; woodGatherTick = 0; woodTarget = null; woodBreakProgress = 0; woodTravelTicks = 0; }
 
     private void prepareHouseSupplies(PlayerEntity owner) {
+        if (!(owner instanceof ServerPlayerEntity)) return;
         ItemStack[] supplies = {
             new ItemStack(Blocks.GLASS, 64), new ItemStack(Blocks.GLASS, 64),
             new ItemStack(Blocks.OAK_PLANKS, 64), new ItemStack(Blocks.OAK_PLANKS, 64),
             new ItemStack(Blocks.COBBLESTONE, 64), new ItemStack(Blocks.COBBLESTONE, 64)
         };
-        if (!storeItemsAtomically(supplies)) {
-            houseHelpOffered = false;
-            showSubtitle("Я хочу принести материалы, но мой инвентарь занят. Освободи немного места.");
-            owner.sendMessage(new StringTextComponent("Nothing_left: Не могу подготовить все материалы — освободи место в моём инвентаре."), owner.getUUID());
-            return;
+        ServerPlayerEntity player = (ServerPlayerEntity) owner;
+        for (ItemStack supply : supplies) {
+            ItemStack offered = supply.copy();
+            if (!player.addItem(offered) && !offered.isEmpty()) player.drop(offered, false);
         }
-        if (owner instanceof ServerPlayerEntity) {
-            giveStoredItems((ServerPlayerEntity) owner);
-            showSubtitle("Я принёс тебе стекло, доски и булыжник. По две стака каждого!");
-            owner.sendMessage(new StringTextComponent("Nothing_left: Я принёс 2 стака стекла, 2 стака досок и 2 стака булыжника."), owner.getUUID());
-        }
+        showSubtitle("Я принёс тебе стекло, доски и булыжник. По две стака каждого!");
+        player.sendMessage(new StringTextComponent("Nothing_left: Я принёс 2 стака стекла, 2 стака досок и 2 стака булыжника."), player.getUUID());
     }
 
     private boolean tickMining(PlayerEntity owner) {
