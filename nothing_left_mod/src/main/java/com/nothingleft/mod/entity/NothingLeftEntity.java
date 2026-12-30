@@ -3,6 +3,7 @@ package com.nothingleft.mod.entity;
 import com.nothingleft.mod.NothingLeftMod;
 
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.item.ItemEntity;
 import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
@@ -123,6 +124,7 @@ public class NothingLeftEntity extends MobEntity {
     private Vector3d lastStuckCheckPosition;
     private int stuckCheckTicks;
     private int stuckTicks;
+    private int itemPickupTick;
 
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
@@ -937,6 +939,19 @@ public class NothingLeftEntity extends MobEntity {
         if (delivered) stopGatheringAfterDelivery();
     }
 
+    private void pickUpOwnerItems() {
+        if (this.level.isClientSide || ownerPlayer == null || !(this.level instanceof ServerWorld)) return;
+        List<ItemEntity> nearbyItems = this.level.getEntitiesOfClass(ItemEntity.class,
+                this.getBoundingBox().inflate(1.5D), item -> item.isAlive() && item.getThrower() != null
+                        && ownerPlayer.equals(item.getThrower()));
+        for (ItemEntity item : nearbyItems) {
+            ItemStack stack = item.getItem();
+            if (stack.isEmpty()) continue;
+            // Store atomically; if the companion inventory is full, leave the item on the ground.
+            if (storeItem(stack)) item.remove();
+        }
+    }
+
     private boolean storeItem(ItemStack incoming) {
         return storeItemsAtomically(new ItemStack[] { incoming });
     }
@@ -1234,6 +1249,11 @@ public class NothingLeftEntity extends MobEntity {
         if (owner == null || !owner.isAlive() || owner.isSpectator()) {
             this.getNavigation().stop();
             return;
+        }
+        // Only collect items explicitly thrown by the owner. Natural drops and other players' drops are ignored.
+        if (++itemPickupTick >= 10) {
+            itemPickupTick = 0;
+            pickUpOwnerItems();
         }
         // Update fatigue and sleep state exactly once per server tick.
         tickCompanionSleep(owner);
