@@ -15,6 +15,8 @@ public class NothingLeftModel extends net.minecraft.client.renderer.entity.model
     private float bob;
     private float sway;
     private float tilt;
+    private float squashX = 1.0F;
+    private float squashY = 1.0F;
 
     @Override
     public void setupAnim(NothingLeftEntity entity, float limbSwing, float limbSwingAmount,
@@ -46,6 +48,16 @@ public class NothingLeftModel extends net.minecraft.client.renderer.entity.model
             tilt += beat * 0.11F;
         }
 
+        squashX = 1.0F;
+        squashY = 1.0F;
+        if (entity.isPettingStrokeActive()) {
+            float petPhase = ageInTicks * 0.72F;
+            sway += MathHelper.sin(petPhase) * 0.010F;
+            tilt += MathHelper.sin(petPhase) * 0.012F;
+            squashX = 1.012F;
+            squashY = 0.988F;
+        }
+
         if (entity.isAggressive()) {
             tilt += 0.035F;
         }
@@ -57,6 +69,9 @@ public class NothingLeftModel extends net.minecraft.client.renderer.entity.model
                                float red, float green, float blue, float alpha) {
         stack.pushPose();
         stack.translate(sway, bob, 0.0D);
+        stack.translate(0.0D, HEIGHT * 0.5D, 0.0D);
+        stack.scale(squashX, squashY, 1.0F);
+        stack.translate(0.0D, -HEIGHT * 0.5D, 0.0D);
         // Rotate around the middle so the feet do not swing around a distant pivot.
         stack.translate(0.0D, HEIGHT * 0.5D, 0.0D);
         stack.mulPose(Vector3f.ZP.rotationDegrees(tilt * 57.29578F));

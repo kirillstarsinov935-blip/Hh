@@ -45,6 +45,7 @@ public class NothingLeftEntity extends MobEntity {
     private static final DataParameter<Integer> FATIGUE = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.INT);
     private static final DataParameter<Boolean> SIX_SEVEN = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.BOOLEAN);
     private static final DataParameter<Boolean> PETTING = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.BOOLEAN);
+    private static final DataParameter<Boolean> PETTING_STROKE = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.BOOLEAN);
     private static final DataParameter<Integer> HELD_TOOL_MODE = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.INT);
     private UUID pettingPlayer;
     private int mood = 50;
@@ -126,6 +127,8 @@ public class NothingLeftEntity extends MobEntity {
     private int stuckTicks;
     private int itemPickupTick;
     private int pettingStrokeCooldown;
+    private int pettingStrokeActiveTicks;
+    private int pettingSoundCooldown;
 
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
@@ -151,6 +154,7 @@ public class NothingLeftEntity extends MobEntity {
         this.entityData.define(FATIGUE, 0);
         this.entityData.define(SIX_SEVEN, false);
         this.entityData.define(PETTING, false);
+        this.entityData.define(PETTING_STROKE, false);
         this.entityData.define(HELD_TOOL_MODE, 0);
     }
 
@@ -185,6 +189,7 @@ public class NothingLeftEntity extends MobEntity {
     }
     public boolean isSixSevenAnimation() { return this.entityData.get(SIX_SEVEN); }
     public boolean isBeingPetted() { return this.entityData.get(PETTING); }
+    public boolean isPettingStrokeActive() { return this.entityData.get(PETTING_STROKE); }
     public boolean startPetting(PlayerEntity player) {
         if (this.level.isClientSide || !this.isAlive() || player == null
                 || this.distanceToSqr(player) > 20.25D
@@ -205,16 +210,27 @@ public class NothingLeftEntity extends MobEntity {
         this.entityData.set(PETTING, false);
     }
 
-    /** Validates and broadcasts a petting stroke so other clients see the arm motion. */
-    public boolean handlePettingStroke(PlayerEntity player, Hand hand) {
-        if (this.level.isClientSide || player == null || hand == null
+    /** Validates a real cursor drag and reacts without swinging the player's arm. */
+    public boolean handlePettingStroke(PlayerEntity player) {
+        if (this.level.isClientSide || player == null
                 || pettingPlayer == null || !pettingPlayer.equals(player.getUUID())
                 || !player.isAlive() || player.isSpectator()
                 || this.distanceToSqr(player) > 25.0D
                 || !player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty()
                 || pettingStrokeCooldown > 0) return false;
-        pettingStrokeCooldown = 4;
-        player.swing(hand, true);
+        pettingStrokeCooldown = 8;
+        pettingStrokeActiveTicks = 12;
+        this.entityData.set(PETTING_STROKE, true);
+        changeMood(1);
+        if (pettingSoundCooldown <= 0) {
+            playHappySound();
+            pettingSoundCooldown = 24;
+        }
+        if (this.random.nextInt(5) == 0) {
+            String[] reactions = {"Хех... приятно!", "Ой, щекотно!", "Мне нравится :)", "Ещё немного!", "Хи-хи!"};
+            showSubtitle(reactions[this.random.nextInt(reactions.length)]);
+        }
+        if (this.random.nextInt(4) == 0) spawnHappyHearts();
         return true;
     }
     private void triggerSixSevenAnimation() { sixSevenTicks = 40; this.entityData.set(SIX_SEVEN, true); }
@@ -1196,6 +1212,11 @@ public class NothingLeftEntity extends MobEntity {
         if (this.level.isClientSide) return;
         keepCurrentChunkLoaded();
         if (pettingStrokeCooldown > 0) pettingStrokeCooldown--;
+        if (pettingSoundCooldown > 0) pettingSoundCooldown--;
+        if (pettingStrokeActiveTicks > 0) {
+            pettingStrokeActiveTicks--;
+            if (pettingStrokeActiveTicks == 0) this.entityData.set(PETTING_STROKE, false);
+        }
         this.entityData.set(HELD_TOOL_MODE, miningEnabled ? 2 : (woodGathering ? 1 : 0));
         tickDoorCloseBehind();
         if (sixSevenTicks > 0 && --sixSevenTicks == 0) this.entityData.set(SIX_SEVEN, false);

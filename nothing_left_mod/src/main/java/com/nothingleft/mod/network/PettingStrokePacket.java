@@ -1,35 +1,20 @@
 package com.nothingleft.mod.network;
-
 import com.nothingleft.mod.entity.NothingLeftEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.util.Hand;
 import net.minecraft.network.PacketBuffer;
 import net.minecraftforge.fml.network.NetworkEvent;
-
 import java.util.function.Supplier;
 
-/** A rate-limited, server-validated petting stroke, broadcast as a vanilla hand swing. */
+/** Server-validated cursor stroke; it triggers affection, sound and a brief squash reaction. */
 public final class PettingStrokePacket {
     private final int entityId;
-    private final Hand hand;
-
-    public PettingStrokePacket(int entityId, Hand hand) {
-        this.entityId = entityId;
-        this.hand = hand == null ? Hand.MAIN_HAND : hand;
-    }
-
+    public PettingStrokePacket(int entityId) { this.entityId = entityId; }
     public static void encode(PettingStrokePacket packet, PacketBuffer buffer) {
         buffer.writeVarInt(packet.entityId);
-        buffer.writeByte(packet.hand.ordinal());
     }
-
     public static PettingStrokePacket decode(PacketBuffer buffer) {
-        int entityId = buffer.readVarInt();
-        int handIndex = buffer.readUnsignedByte();
-        Hand hand = handIndex < Hand.values().length ? Hand.values()[handIndex] : Hand.MAIN_HAND;
-        return new PettingStrokePacket(entityId, hand);
+        return new PettingStrokePacket(buffer.readVarInt());
     }
-
     public static void handle(PettingStrokePacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
         NetworkEvent.Context context = contextSupplier.get();
         context.enqueueWork(() -> {
@@ -39,12 +24,11 @@ public final class PettingStrokePacket {
                 NothingLeftEntity.class, player.getBoundingBox().inflate(5.0D),
                 entity -> entity.getId() == packet.entityId && entity.isAlive()).stream()
                 .findFirst().orElse(null);
-            if (companion != null) companion.handlePettingStroke(player, packet.hand);
+            if (companion != null) companion.handlePettingStroke(player);
         });
         context.setPacketHandled(true);
     }
-
-    public static void send(int entityId, Hand hand) {
-        com.nothingleft.mod.NothingLeftMod.NETWORK.sendToServer(new PettingStrokePacket(entityId, hand));
+    public static void send(int entityId) {
+        com.nothingleft.mod.NothingLeftMod.NETWORK.sendToServer(new PettingStrokePacket(entityId));
     }
 }
