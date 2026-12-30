@@ -91,13 +91,13 @@ public final class ClientKeyHandler {
                     long window = minecraft.getWindow().getWindow();
                     if (GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_1) == GLFW.GLFW_PRESS) {
                         if (mainHandCooldown <= 0) {
-                            minecraft.player.swing(Hand.MAIN_HAND);
+                            minecraft.player.swing(Hand.OFF_HAND);
                             mainHandCooldown = 7;
                         }
                     }
                     if (GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_2) == GLFW.GLFW_PRESS) {
                         if (offHandCooldown <= 0) {
-                            minecraft.player.swing(Hand.OFF_HAND);
+                            minecraft.player.swing(Hand.MAIN_HAND);
                             offHandCooldown = 7;
                         }
                     }
