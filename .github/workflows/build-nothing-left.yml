@@ -6,6 +6,11 @@ on:
       - 'nothing_left_mod/**'
       - '.github/workflows/build-nothing-left.yml'
   workflow_dispatch:
+
+concurrency:
+  group: nothing-left-forge-build
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
