@@ -83,6 +83,8 @@ public class NothingLeftEntity extends MobEntity {
     private int miningSearchTick;
     private int workPauseTicks;
     private int workMoodCheckTick;
+    private boolean resumeWoodAfterPause;
+    private boolean resumeMiningAfterPause;
 
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
@@ -577,7 +579,13 @@ public class NothingLeftEntity extends MobEntity {
         tickAmbientDialogue(owner);
         if (workPauseTicks > 0) {
             workPauseTicks--;
-            if (workPauseTicks == 0) showSubtitle("Ладно, передохнул. Продолжим.");
+            if (workPauseTicks == 0) {
+                woodGathering = resumeWoodAfterPause;
+                miningEnabled = resumeMiningAfterPause;
+                resumeWoodAfterPause = false;
+                resumeMiningAfterPause = false;
+                showSubtitle("Ладно, передохнул. Продолжим.");
+            }
         } else {
             tickWoodGathering(owner);
         }
@@ -586,6 +594,8 @@ public class NothingLeftEntity extends MobEntity {
             workMoodCheckTick = 0;
             if (mood <= 20 && this.random.nextInt(4) == 0 && (woodGathering || miningEnabled)) {
                 workPauseTicks = 1200;
+                resumeWoodAfterPause = woodGathering;
+                resumeMiningAfterPause = miningEnabled;
                 woodGathering = false;
                 miningEnabled = false;
                 this.getNavigation().stop();
