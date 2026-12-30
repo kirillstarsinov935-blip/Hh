@@ -285,7 +285,14 @@ public class NothingLeftEntity extends MobEntity {
 
     public void setFollowing(boolean enabled) {
         this.followEnabled = enabled;
-        if (!enabled) { this.getNavigation().stop(); this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D); }
+        if (enabled) {
+            // Following the owner takes priority over every gathering/mining task.
+            stopAllWork();
+            this.getNavigation().stop();
+        } else {
+            this.getNavigation().stop();
+            this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
+        }
     }
     public boolean isFollowing() { return followEnabled; }
     public void setGuardEnabled(boolean enabled) {
@@ -584,9 +591,13 @@ public class NothingLeftEntity extends MobEntity {
         miningEnabled = false;
         woodTarget = null;
         miningTarget = null;
+        miningCaveTarget = null;
         woodBreakProgress = 0;
         woodTravelTicks = 0;
+        miningCaveTravelTicks = 0;
         miningProgress = 0;
+        miningTravelTicks = 0;
+        miningSearchTick = 0;
         workPauseTicks = 0;
         resumeWoodAfterPause = false;
         resumeMiningAfterPause = false;
