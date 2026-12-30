@@ -1,6 +1,7 @@
 package com.nothingleft.mod.client;
 
 import com.nothingleft.mod.entity.NothingLeftEntity;
+import com.mojang.blaze3d.vertex.IVertexBuilder;
 import net.minecraft.client.renderer.entity.model.EntityModel;
 import net.minecraft.client.renderer.model.ModelRenderer;
 import net.minecraft.util.math.MathHelper;
@@ -71,7 +72,7 @@ public class NothingLeftModel extends EntityModel<NothingLeftEntity> {
 
     @Override
     public void renderToBuffer(com.mojang.blaze3d.matrix.MatrixStack stack,
-                               net.minecraft.client.renderer.IVertexBuilder builder,
+                               IVertexBuilder builder,
                                int light, int overlay, float red, float green, float blue, float alpha) {
         body.render(stack, builder, light, overlay, red, green, blue, alpha);
         head.render(stack, builder, light, overlay, red, green, blue, alpha);
