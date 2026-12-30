@@ -125,6 +125,7 @@ public class NothingLeftEntity extends MobEntity {
     private int stuckCheckTicks;
     private int stuckTicks;
     private int itemPickupTick;
+    private int pettingStrokeCooldown;
 
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
@@ -202,6 +203,19 @@ public class NothingLeftEntity extends MobEntity {
                 || !pettingPlayer.equals(player.getUUID())) return;
         pettingPlayer = null;
         this.entityData.set(PETTING, false);
+    }
+
+    /** Validates and broadcasts a petting stroke so other clients see the arm motion. */
+    public boolean handlePettingStroke(PlayerEntity player, Hand hand) {
+        if (this.level.isClientSide || player == null || hand == null
+                || pettingPlayer == null || !pettingPlayer.equals(player.getUUID())
+                || !player.isAlive() || player.isSpectator()
+                || this.distanceToSqr(player) > 25.0D
+                || !player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty()
+                || pettingStrokeCooldown > 0) return false;
+        pettingStrokeCooldown = 4;
+        player.swing(hand, true);
+        return true;
     }
     private void triggerSixSevenAnimation() { sixSevenTicks = 40; this.entityData.set(SIX_SEVEN, true); }
     public void changeMood(int amount) {
@@ -1181,6 +1195,7 @@ public class NothingLeftEntity extends MobEntity {
         super.tick();
         if (this.level.isClientSide) return;
         keepCurrentChunkLoaded();
+        if (pettingStrokeCooldown > 0) pettingStrokeCooldown--;
         this.entityData.set(HELD_TOOL_MODE, miningEnabled ? 2 : (woodGathering ? 1 : 0));
         tickDoorCloseBehind();
         if (sixSevenTicks > 0 && --sixSevenTicks == 0) this.entityData.set(SIX_SEVEN, false);
