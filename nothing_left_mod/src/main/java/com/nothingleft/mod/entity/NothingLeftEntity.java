@@ -79,6 +79,8 @@ public class NothingLeftEntity extends MobEntity {
     private long lastFatigueMillis;
     private int nightWalkTicks;
     private BlockPos nightWalkTarget;
+    private BlockPos nightWalkOrigin;
+    private boolean nightWalkReturning;
     private int sleepTicks;
     private boolean companionSleeping;
     private int repairScanTick;
