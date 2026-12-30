@@ -452,7 +452,6 @@ public class NothingLeftEntity extends MobEntity {
                     miningCaveTarget = cave.immutable();
                     miningCaveTravelTicks = 0;
                     miningCaveCooldown = 600;
-                    showSubtitle("Нашёл подходящий подземный проход. Осмотрюсь там.");
                 }
             }
             if (miningTarget == null && miningCaveTarget != null) {
@@ -504,7 +503,6 @@ public class NothingLeftEntity extends MobEntity {
             }
             if (miningTarget == null) {
                 if (miningNoOreNoticeCooldown <= 0) {
-                    showSubtitle("Поблизости не вижу руды. Осмотрюсь ещё раз.");
                     miningNoOreNoticeCooldown = 200;
                 }
                 return true;
@@ -521,7 +519,6 @@ public class NothingLeftEntity extends MobEntity {
                 miningProgress = 0;
                 miningTravelTicks = 0;
                 this.getNavigation().stop();
-                showSubtitle("До этой руды не добраться. Поищу другой путь.");
             } else {
                 this.getNavigation().moveTo(miningTarget.getX() + 0.5D, miningTarget.getY(), miningTarget.getZ() + 0.5D, 0.85D);
             }
@@ -549,7 +546,6 @@ public class NothingLeftEntity extends MobEntity {
         this.level.destroyBlock(target, false);
         miningTarget = null;
         miningProgress = 0;
-        showSubtitle("Добыл руду и положил её в свой инвентарь.");
         return true;
     }
 
@@ -937,7 +933,6 @@ public class NothingLeftEntity extends MobEntity {
         this.level.destroyBlock(woodTarget, false);
         woodTarget = null;
         woodBreakProgress = 0;
-        showSubtitle("Срубил одно бревно и положил к себе.");
     }
 
     public void requestItem(PlayerEntity player) {
