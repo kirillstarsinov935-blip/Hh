@@ -336,6 +336,18 @@ public class NothingLeftEntity extends MobEntity {
                 return;
             }
         }
+        for (int slot = 0; slot < player.inventory.offhand.size(); slot++) {
+            ItemStack current = player.inventory.offhand.get(slot);
+            if (!current.isEmpty() && current.isDamageableItem()
+                    && current.getMaxDamage() - current.getDamageValue() <= 5) {
+                ItemStack repaired = current.copy();
+                repaired.setDamageValue(0);
+                player.inventory.offhand.set(slot, repaired);
+                showSubtitle("Починил предмет у тебя во второй руке!");
+                player.sendMessage(new StringTextComponent("Nothing_left: Я починил " + repaired.getHoverName().getString() + "."), player.getUUID());
+                return;
+            }
+        }
     }
 
     private void tickCompanionSleep(PlayerEntity owner) {
