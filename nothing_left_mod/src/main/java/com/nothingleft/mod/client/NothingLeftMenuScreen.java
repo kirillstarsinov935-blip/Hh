@@ -132,9 +132,12 @@ public class NothingLeftMenuScreen extends Screen {
                     "Настроение: " + entity.getMood() + "/100   Усталость: " + entity.getFatiguePercent() + "%",
                     this.width / 2, 26, 0xFFFFFF);
             drawCenteredString(matrixStack, this.font,
+                    "Отношение: " + entity.getRelationshipText(),
+                    this.width / 2, 43, 0xDDDDDD);
+            drawCenteredString(matrixStack, this.font,
                     "Занятие: " + entity.getCurrentActivityText() + "   Сумка: "
                             + entity.getInventoryUsedSlots() + "/27",
-                    this.width / 2, 43, 0xDDDDDD);
+                    this.width / 2, 56, 0xDDDDDD);
         }
         int count = filtered.size();
         int pages = Math.max(1, (count + PAGE_SIZE - 1) / PAGE_SIZE);
