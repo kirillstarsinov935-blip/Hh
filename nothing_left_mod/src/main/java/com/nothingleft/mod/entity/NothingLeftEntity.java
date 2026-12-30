@@ -94,6 +94,7 @@ public class NothingLeftEntity extends MobEntity {
     private boolean resumeMiningAfterPause;
     private int starGazeCooldown;
     private int starGazeTicks;
+    private boolean nightWalking;
     private BlockPos trackedOpenDoor;
     private int doorCloseDelay;
 
@@ -890,8 +891,32 @@ public class NothingLeftEntity extends MobEntity {
         }
     }
 
-    // Occasionally pauses outside at night and looks toward the sky.
+    // At night the companion may take a short, safe walk nearby, then return to following.
     private boolean tickNightStargazing(PlayerEntity owner) {
+        long currentTime = this.level.getDayTime() % 24000L;
+        boolean nightNow = currentTime >= 13000L && currentTime < 23000L;
+        if (nightWalking) {
+            if (!nightNow || !followEnabled || guardEnabled || woodGathering || miningEnabled
+                    || workPauseTicks > 0 || this.distanceToSqr(owner) > 100.0D
+                    || nightWalkTarget == null) {
+                nightWalking = false;
+                nightWalkTarget = null;
+                this.getNavigation().stop();
+                return false;
+            }
+            if (this.distanceToSqr(nightWalkTarget.getX() + 0.5D, nightWalkTarget.getY(),
+                    nightWalkTarget.getZ() + 0.5D) <= 2.25D || ++nightWalkTicks > 160) {
+                nightWalking = false;
+                nightWalkTarget = null;
+                nightWalkTicks = 0;
+                this.getNavigation().stop();
+                showSubtitle("Прогулялся немного. Пойдём обратно.");
+                return false;
+            }
+            this.getNavigation().moveTo(nightWalkTarget.getX() + 0.5D, nightWalkTarget.getY(),
+                    nightWalkTarget.getZ() + 0.5D, 0.65D);
+            return true;
+        }
         if (starGazeTicks > 0) {
             starGazeTicks--;
             this.getNavigation().stop();
@@ -908,9 +933,32 @@ public class NothingLeftEntity extends MobEntity {
         }
         long dayTime = this.level.getDayTime() % 24000L;
         boolean night = dayTime >= 13000L && dayTime < 23000L;
-        if (!night || !this.level.canSeeSky(this.blockPosition().above())
+        if (!nightNow || !this.level.canSeeSky(this.blockPosition().above())
                 || this.distanceToSqr(owner) > 64.0D || !followEnabled || guardEnabled
                 || woodGathering || miningEnabled || workPauseTicks > 0) return false;
+        // A brief walk is less frequent than idle remarks and only selects a clear, supported spot.
+        if (this.random.nextInt(1800) == 0) {
+            BlockPos origin = this.blockPosition();
+            for (int attempt = 0; attempt < 12; attempt++) {
+                int dx = this.random.nextInt(9) - 4;
+                int dz = this.random.nextInt(9) - 4;
+                if (Math.abs(dx) + Math.abs(dz) < 3) continue;
+                BlockPos feet = origin.offset(dx, this.random.nextInt(3) - 1, dz);
+                BlockPos head = feet.above();
+                BlockPos floor = feet.below();
+                if (!this.level.hasChunkAt(feet) || !this.level.hasChunkAt(head)) continue;
+                if (this.level.getBlockState(floor).getCollisionShape(this.level, floor).isEmpty()) continue;
+                if (!this.level.getBlockState(feet).getCollisionShape(this.level, feet).isEmpty()) continue;
+                if (!this.level.getBlockState(head).getCollisionShape(this.level, head).isEmpty()) continue;
+                nightWalkTarget = feet.immutable();
+                nightWalkTicks = 0;
+                nightWalking = true;
+                showSubtitle("Немного прогуляюсь рядом, скоро вернусь.");
+                owner.sendMessage(new StringTextComponent("Nothing_left: Немного прогуляюсь рядом, скоро вернусь."), owner.getUUID());
+                this.getNavigation().moveTo(feet.getX() + 0.5D, feet.getY(), feet.getZ() + 0.5D, 0.65D);
+                return true;
+            }
+        }
         if (this.random.nextInt(2400) != 0) return false;
         starGazeTicks = 80;
         this.getNavigation().stop();
