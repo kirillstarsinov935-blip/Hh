@@ -68,7 +68,7 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
         vertex(builder, matrix, -0.18F, 0.38F, 0.0F, 0.0F, 0.0F, packedLight);
     }
 
-    private static void vertex(net.minecraft.client.renderer.IVertexBuilder builder,
+    private static void vertex(com.mojang.blaze3d.vertex.IVertexBuilder builder,
             net.minecraft.util.math.vector.Matrix4f matrix, float x, float y, float z,
             float u, float v, int light) {
         builder.vertex(matrix, x, y, z).color(255, 255, 255, 255).uv(u, v)
