@@ -670,17 +670,54 @@ public final class NothingLeftCommand {
     }
 
     private static Item findItem(String requested) {
-        ResourceLocation id = ResourceLocation.tryParse(requested);
+        if (requested == null) return null;
+        String normalized = requested.toLowerCase(Locale.ROOT).replace('ё', 'е').trim();
+        if (normalized.isEmpty()) return null;
+
+        ResourceLocation id = ResourceLocation.tryParse(normalized);
         if (id != null) {
             Item byId = ForgeRegistries.ITEMS.getValue(id);
             if (byId != null && byId != net.minecraft.item.Items.AIR) return byId;
         }
+
+        // Accept common Russian shorthand as well as exact registry IDs.
+        String[][] aliases = {
+            {"алмазы", "diamond"}, {"алмаз", "diamond"},
+            {"железо", "iron_ingot"}, {"железный слиток", "iron_ingot"}, {"слиток железа", "iron_ingot"},
+            {"золото", "gold_ingot"}, {"золотой слиток", "gold_ingot"}, {"слиток золота", "gold_ingot"},
+            {"уголь", "coal"}, {"редстоун", "redstone"}, {"редстоуновая пыль", "redstone"},
+            {"лазурит", "lapis_lazuli"}, {"изумруд", "emerald"},
+            {"булыжник", "cobblestone"}, {"камень", "stone"},
+            {"дубовое бревно", "oak_log"}, {"бревно", "oak_log"}, {"дерево", "oak_log"},
+            {"дубовые доски", "oak_planks"}, {"доски", "oak_planks"},
+            {"палка", "stick"}, {"палки", "stick"},
+            {"стекло", "glass"}, {"песок", "sand"}, {"земля", "dirt"},
+            {"гравий", "gravel"}, {"хлеб", "bread"},
+            {"стрела", "arrow"}, {"стрелы", "arrow"},
+            {"факел", "torch"}, {"факелы", "torch"}
+        };
+        for (String[] alias : aliases) {
+            if (alias[0].equals(normalized)) {
+                Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation("minecraft", alias[1]));
+                if (item != null && item != net.minecraft.item.Items.AIR) return item;
+            }
+        }
+
+        String compactRequest = normalized.replace(" ", "").replace("_", "");
+        String pathRequest = normalized.replace(' ', '_');
+        Item partialMatch = null;
         for (Map.Entry<RegistryKey<Item>, Item> entry : ForgeRegistries.ITEMS.getEntries()) {
             Item item = entry.getValue();
-            String englishId = entry.getKey().location().getPath().replace('_', ' ');
-            String russianName = new ItemStack(item).getHoverName().getString().toLowerCase(Locale.ROOT);
-            if (englishId.equalsIgnoreCase(requested) || russianName.equalsIgnoreCase(requested)) return item;
+            String path = entry.getKey().location().getPath().toLowerCase(Locale.ROOT);
+            String englishId = path.replace('_', ' ');
+            String russianName = new ItemStack(item).getHoverName().getString()
+                    .toLowerCase(Locale.ROOT).replace('ё', 'е');
+            if (englishId.equals(normalized) || path.equals(pathRequest) || russianName.equals(normalized)) return item;
+            if (compactRequest.length() >= 4
+                    && (path.contains(compactRequest) || russianName.replace(" ", "").contains(compactRequest))) {
+                if (partialMatch == null) partialMatch = item;
+            }
         }
-        return null;
+        return partialMatch;
     }
 }
