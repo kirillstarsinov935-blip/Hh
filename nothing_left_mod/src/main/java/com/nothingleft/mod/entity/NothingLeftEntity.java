@@ -345,9 +345,16 @@ public class NothingLeftEntity extends MobEntity {
             if (miningTarget == null && miningCaveTarget != null) {
                 double caveDistance = this.distanceToSqr(miningCaveTarget.getX() + 0.5D,
                         miningCaveTarget.getY(), miningCaveTarget.getZ() + 0.5D);
-                if (caveDistance <= 4.0D || ++miningCaveTravelTicks >= 200) {
+                if (caveDistance <= 4.0D) {
                     miningCaveTarget = null;
                     miningCaveTravelTicks = 0;
+                    miningCaveCooldown = 0;
+                    this.getNavigation().stop();
+                    miningSearchTick = 39;
+                } else if (++miningCaveTravelTicks >= 200) {
+                    miningCaveTarget = null;
+                    miningCaveTravelTicks = 0;
+                    miningCaveCooldown = 600;
                     this.getNavigation().stop();
                     miningSearchTick = 39;
                 } else {
