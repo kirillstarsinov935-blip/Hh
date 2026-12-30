@@ -350,10 +350,11 @@ public final class NothingLeftCommand {
         if (entity.isWaitingForItem(player)) {
             Item item = findItem(command);
             if (item == null) return say(player, entity, "Я не нашёл такой предмет. Попробуй название по-русски или ID, например minecraft:diamond.");
-            ItemStack stack = new ItemStack(item, 1);
-            if (!player.addItem(stack)) player.drop(stack, false);
+            int given = entity.giveStoredItem(player, item);
             entity.finishItemRequest();
-            return say(player, entity, "Держи.");
+            return say(player, entity, given > 0
+                    ? "Держи. Отдал " + given + " шт. из своего инвентаря."
+                    : "У меня такого предмета сейчас нет.");
         }
 
         command = correctTypos(command);
@@ -363,9 +364,27 @@ public final class NothingLeftCommand {
             boolean moved = entity.depositStoredItemsToNearestChest(player);
             return say(player, entity, moved ? "Сложил ресурсы в ближайший сундук." : "Не нашёл подходящий сундук или в нём нет места.");
         }
+        if (command.startsWith("сложи ") && command.endsWith(" в сундук")) {
+            String requested = command.substring("сложи ".length(), command.length() - " в сундук".length()).trim();
+            Item item = findItem(requested);
+            if (item != null) {
+                boolean moved = entity.depositStoredItemsToNearestChest(player, item);
+                return say(player, entity, moved ? "Сложил " + requested + " в ближайший сундук."
+                        : "Не нашёл этот предмет в сумке или в сундуке нет места.");
+            }
+        }
         if (command.contains("отдай ресурсы") || command.equals("отдай все") || command.equals("отдай всё")) {
             entity.giveStoredItems(player);
             return say(player, entity, "Держи всё, что я собрал.");
+        }
+        if (command.startsWith("отдай ")) {
+            String requested = command.substring("отдай ".length()).trim();
+            Item item = findItem(requested);
+            if (item != null) {
+                int given = entity.giveStoredItem(player, item);
+                return say(player, entity, given > 0 ? "Держи " + given + " шт. " + requested + "."
+                        : "У меня такого предмета сейчас нет.");
+            }
         }
         if (command.equals("помоги мне") || command.equals("мне нужна помощь") || command.equals("помоги")) {
             return say(player, entity, "Что делаем? Напиши: «убивай мобов», «собирай дерево» или «добывай руду».");

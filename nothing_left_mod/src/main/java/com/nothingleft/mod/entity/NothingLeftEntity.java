@@ -16,6 +16,7 @@ import net.minecraft.block.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
+import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.NonNullList;
@@ -624,6 +625,10 @@ public class NothingLeftEntity extends MobEntity {
     }
 
     public boolean depositStoredItemsToNearestChest(PlayerEntity owner) {
+        return depositStoredItemsToNearestChest(owner, null);
+    }
+
+    public boolean depositStoredItemsToNearestChest(PlayerEntity owner, Item requestedItem) {
         BlockPos origin = owner.blockPosition();
         TileEntity nearest = null;
         double best = Double.MAX_VALUE;
@@ -646,7 +651,7 @@ public class NothingLeftEntity extends MobEntity {
         boolean moved = false;
         for (int i = 0; i < companionInventory.size(); i++) {
             ItemStack stored = companionInventory.get(i);
-            if (stored.isEmpty()) continue;
+            if (stored.isEmpty() || (requestedItem != null && stored.getItem() != requestedItem)) continue;
             ItemStack remaining = stored.copy();
             for (int j = 0; j < handler.getSlots() && !remaining.isEmpty(); j++) {
                 remaining = handler.insertItem(j, remaining, false);
@@ -655,6 +660,19 @@ public class NothingLeftEntity extends MobEntity {
             companionInventory.set(i, remaining);
         }
         return moved;
+    }
+
+    public int giveStoredItem(ServerPlayerEntity player, Item requestedItem) {
+        int given = 0;
+        for (int slot = 0; slot < companionInventory.size(); slot++) {
+            ItemStack stored = companionInventory.get(slot);
+            if (stored.isEmpty() || stored.getItem() != requestedItem) continue;
+            ItemStack offered = stored.copy();
+            given += offered.getCount();
+            if (!player.addItem(offered)) player.drop(offered, false);
+            companionInventory.set(slot, ItemStack.EMPTY);
+        }
+        return given;
     }
 
     public void giveStoredItems(ServerPlayerEntity player) {
