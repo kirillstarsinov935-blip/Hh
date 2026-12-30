@@ -98,7 +98,7 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
     private static void renderWhiteBow(MatrixStack stack, IRenderTypeBuffer buffers) {
         stack.pushPose();
         // Small white 3D ribbon bow, upper-left on the head.
-        stack.translate(-0.145D, 1.58D, -0.035D);
+        stack.translate(-0.145D, 1.68D, -0.035D);
         net.minecraft.util.math.vector.Matrix4f matrix = stack.last().pose();
         IVertexBuilder builder = buffers.getBuffer(net.minecraft.client.renderer.RenderType.lightning());
         drawBowWing(builder, matrix, -1.0F);
