@@ -1321,14 +1321,25 @@ public class NothingLeftEntity extends MobEntity {
     // as outdoors. Only inspect already-loaded blocks in a small radius.
     private boolean canSeeSkyThroughNearbyOpening(BlockPos origin) {
         if (this.level.canSeeSky(origin.above())) return true;
+        Vector3d eye = this.getEyePosition(1.0F);
         for (int dx = -3; dx <= 3; dx++) {
             for (int dy = -1; dy <= 2; dy++) {
                 for (int dz = -3; dz <= 3; dz++) {
                     if (Math.abs(dx) + Math.abs(dz) > 4) continue;
                     BlockPos candidate = origin.offset(dx, dy, dz);
                     if (!this.level.hasChunkAt(candidate) || !this.level.hasChunkAt(candidate.above())) continue;
-                    if (this.level.getBlockState(candidate).getCollisionShape(this.level, candidate).isEmpty()
-                            && this.level.canSeeSky(candidate.above())) return true;
+                    if (!this.level.getBlockState(candidate).getCollisionShape(this.level, candidate).isEmpty()
+                            || !this.level.canSeeSky(candidate.above())) continue;
+
+                    // A nearby patch of sky is not visible through a solid wall.
+                    // Require an unobstructed view from the companion's eyes to the opening.
+                    Vector3d opening = new Vector3d(candidate.getX() + 0.5D,
+                            candidate.getY() + 0.5D, candidate.getZ() + 0.5D);
+                    net.minecraft.util.math.RayTraceResult sight = this.level.clip(
+                            new net.minecraft.util.math.RayTraceContext(eye, opening,
+                                    net.minecraft.util.math.RayTraceContext.BlockMode.COLLIDER,
+                                    net.minecraft.util.math.RayTraceContext.FluidMode.NONE, this));
+                    if (sight.getType() == net.minecraft.util.math.RayTraceResult.Type.MISS) return true;
                 }
             }
         }
