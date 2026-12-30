@@ -994,8 +994,7 @@ public class NothingLeftEntity extends MobEntity {
         }
         long dayTime = this.level.getDayTime() % 24000L;
         boolean night = dayTime >= 13000L && dayTime < 23000L;
-        if (!nightNow || !this.level.canSeeSky(this.blockPosition().above())
-                || this.distanceToSqr(owner) > 64.0D || !followEnabled || guardEnabled
+        if (!nightNow || this.distanceToSqr(owner) > 64.0D || !followEnabled || guardEnabled
                 || woodGathering || miningEnabled || workPauseTicks > 0) return false;
         // A brief walk is less frequent than idle remarks and only selects a clear, supported spot.
         if (this.random.nextInt(1800) == 0) {
@@ -1008,6 +1007,7 @@ public class NothingLeftEntity extends MobEntity {
                 BlockPos head = feet.above();
                 BlockPos floor = feet.below();
                 if (!this.level.hasChunkAt(feet) || !this.level.hasChunkAt(head)) continue;
+                if (!this.level.canSeeSky(feet)) continue;
                 if (this.level.getBlockState(floor).getCollisionShape(this.level, floor).isEmpty()) continue;
                 if (!this.level.getBlockState(feet).getCollisionShape(this.level, feet).isEmpty()) continue;
                 if (!this.level.getBlockState(head).getCollisionShape(this.level, head).isEmpty()) continue;
@@ -1020,6 +1020,7 @@ public class NothingLeftEntity extends MobEntity {
                 return true;
             }
         }
+        if (!this.level.canSeeSky(this.blockPosition().above())) return false;
         if (this.random.nextInt(2400) != 0) return false;
         starGazeTicks = 80;
         this.getNavigation().stop();
