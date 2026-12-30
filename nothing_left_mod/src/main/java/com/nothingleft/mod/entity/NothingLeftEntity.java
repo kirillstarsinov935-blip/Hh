@@ -294,24 +294,66 @@ public class NothingLeftEntity extends MobEntity {
             miningProgress = 0;
             miningTravelTicks = 0;
             if (miningTarget == null && miningCaveCooldown <= 0) {
-                // Look for a nearby underground, walkable air pocket and pathfind into it.
-                // This gives the companion a simple cave-exploration step before scanning again.
-                double nearestCave = Double.MAX_VALUE;
+                // Score real nearby underground spaces: ore/stone density, connected tunnel
+                // length and descending passages. No fixed route is generated or assumed.
+                double bestCaveScore = Double.NEGATIVE_INFINITY;
                 BlockPos cave = null;
-                for (int dx = -16; dx <= 16; dx++) {
-                    for (int dy = -12; dy <= 4; dy++) {
-                        for (int dz = -16; dz <= 16; dz++) {
+                for (int dx = -16; dx <= 16; dx += 2) {
+                    for (int dy = -12; dy <= 4; dy += 2) {
+                        for (int dz = -16; dz <= 16; dz += 2) {
                             BlockPos feet = center.offset(dx, dy, dz);
                             BlockPos head = feet.above();
                             BlockPos floor = feet.below();
-                            if (!this.level.hasChunkAt(feet) || !this.level.hasChunkAt(head)) continue;
+                            if (!this.level.hasChunkAt(feet) || !this.level.hasChunkAt(head)
+                                    || !this.level.hasChunkAt(floor)) continue;
                             if (this.level.canSeeSky(feet)) continue;
-                            if (!this.level.getBlockState(feet).getCollisionShape(this.level, feet).isEmpty()) continue;
-                            if (!this.level.getBlockState(head).getCollisionShape(this.level, head).isEmpty()) continue;
-                            if (this.level.getBlockState(floor).getCollisionShape(this.level, floor).isEmpty()) continue;
+                            if (!this.level.getBlockState(feet).getCollisionShape(this.level, feet).isEmpty()
+                                    || !this.level.getBlockState(head).getCollisionShape(this.level, head).isEmpty()
+                                    || this.level.getBlockState(floor).getCollisionShape(this.level, floor).isEmpty()) continue;
+
+                            int oreNearby = 0;
+                            int stoneNearby = 0;
+                            for (int sx = -2; sx <= 2; sx++) {
+                                for (int sy = -1; sy <= 1; sy++) {
+                                    for (int sz = -2; sz <= 2; sz++) {
+                                        BlockPos sample = feet.offset(sx, sy, sz);
+                                        if (!this.level.hasChunkAt(sample)) continue;
+                                        net.minecraft.block.Block sampleBlock = this.level.getBlockState(sample).getBlock();
+                                        net.minecraft.util.ResourceLocation sampleKey = sampleBlock.getRegistryName();
+                                        if (sampleKey != null && sampleKey.getPath().endsWith("_ore")) oreNearby++;
+                                        else if (sampleBlock == Blocks.STONE || sampleBlock == Blocks.ANDESITE
+                                                || sampleBlock == Blocks.DIORITE || sampleBlock == Blocks.GRANITE) stoneNearby++;
+                                    }
+                                }
+                            }
+
+                            int tunnelLength = 0;
+                            int[][] directions = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+                            for (int[] direction : directions) {
+                                for (int step = 1; step <= 6; step++) {
+                                    BlockPos corridor = feet.offset(direction[0] * step, 0, direction[1] * step);
+                                    BlockPos corridorHead = corridor.above();
+                                    if (!this.level.hasChunkAt(corridor) || !this.level.hasChunkAt(corridorHead)
+                                            || !this.level.getBlockState(corridor).getCollisionShape(this.level, corridor).isEmpty()
+                                            || !this.level.getBlockState(corridorHead).getCollisionShape(this.level, corridorHead).isEmpty()
+                                            || this.level.getBlockState(corridor.below()).getCollisionShape(this.level, corridor.below()).isEmpty()) break;
+                                    tunnelLength++;
+                                }
+                            }
+
+                            int descending = 0;
+                            for (int step = 1; step <= 3; step++) {
+                                BlockPos lower = feet.offset(0, -step, 0);
+                                if (!this.level.hasChunkAt(lower) || this.level.canSeeSky(lower)
+                                        || !this.level.getBlockState(lower).getCollisionShape(this.level, lower).isEmpty()
+                                        || this.level.getBlockState(lower.below()).getCollisionShape(this.level, lower.below()).isEmpty()) break;
+                                descending++;
+                            }
                             double distance = this.distanceToSqr(feet.getX() + 0.5D, feet.getY(), feet.getZ() + 0.5D);
-                            if (distance > 16.0D && distance < nearestCave) {
-                                nearestCave = distance;
+                            double score = oreNearby * 9.0D + stoneNearby * 0.12D
+                                    + tunnelLength * 1.8D + descending * 2.5D - distance * 0.035D;
+                            if (distance > 16.0D && score > bestCaveScore) {
+                                bestCaveScore = score;
                                 cave = feet;
                             }
                         }
@@ -321,7 +363,7 @@ public class NothingLeftEntity extends MobEntity {
                     miningCaveTarget = cave.immutable();
                     miningCaveTravelTicks = 0;
                     miningCaveCooldown = 600;
-                    showSubtitle("Поищу пещеру поблизости.");
+                    showSubtitle("Нашёл подходящий подземный проход. Осмотрюсь там.");
                 }
             }
             if (miningTarget == null && miningCaveTarget != null) {
