@@ -421,7 +421,8 @@ public final class NothingLeftCommand {
             return say(player, entity, "Хорошо, прекращаю сбор.");
         }
         if (command.equals("поспи") || command.equals("иди спать") || command.equals("отдохни")) {
-            return say(player, entity, "Хорошо, как найду кровать ночью — отдохну.");
+            entity.requestSleep();
+            return say(player, entity, "Хорошо. Как наступит ночь и найду свободную кровать рядом, пойду спать.");
         }
 
         if (command.contains("иди нахуй") || command.contains("пошел нахуй")
