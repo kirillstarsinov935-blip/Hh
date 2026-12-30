@@ -365,7 +365,7 @@ public class NothingLeftEntity extends MobEntity {
             environment = "house";
         } else if (!this.level.canSeeSky(pos.above())) {
             environment = "cave";
-        } else if (this.level.getFluidState(pos).isWater()) {
+        } else if (this.level.getFluidState(pos).getType().is(net.minecraft.tags.FluidTags.WATER)) {
             environment = "water";
         } else if (hasNearbyLeaves(pos)) {
             environment = "forest";
@@ -452,7 +452,7 @@ public class NothingLeftEntity extends MobEntity {
                 for (int dy = -2; dy <= 3; dy++) {
                     for (int dz = -6; dz <= 6; dz++) {
                         net.minecraft.block.Block block = this.level.getBlockState(floor.offset(dx, dy, dz)).getBlock();
-                        if (block == net.minecraft.block.Blocks.BED) bed = true;
+                        if (block == net.minecraft.block.Blocks.WHITE_BED) bed = true;
                         if (block == net.minecraft.block.Blocks.CHEST || block == net.minecraft.block.Blocks.TRAPPED_CHEST) chest = true;
                     }
                 }
