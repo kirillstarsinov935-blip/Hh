@@ -302,16 +302,11 @@ public final class NothingLeftCommand {
             NothingLeftEntity.class, player.getBoundingBox().inflate(64.0D));
         NothingLeftEntity entity = nearby.stream()
             .min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
-        if (entity == null) {
-            player.sendMessage(new StringTextComponent("Nothing_left не найден рядом."), player.getUUID());
-        } else {
-            entity.setOwner(player);
-        }
+        if (entity != null) entity.setOwner(player);
         return entity;
     }
 
     private static int say(ServerPlayerEntity player, NothingLeftEntity entity, String line) {
-        player.sendMessage(new StringTextComponent("Nothing_left: " + line), player.getUUID());
         entity.showSubtitle(line);
         String moodLine = line.toLowerCase(Locale.ROOT);
         if (moodLine.contains("спасибо") || moodLine.contains("ценю") || moodLine.contains("рад")
@@ -327,18 +322,16 @@ public final class NothingLeftCommand {
         BlockPos pos = new BlockPos(source.getPosition());
         for (NothingLeftEntity existing : world.getEntitiesOfClass(
                 NothingLeftEntity.class, new AxisAlignedBB(pos).inflate(3.0D))) {
-            source.sendFailure(new StringTextComponent("Nothing_left уже находится рядом."));
             return 0;
         }
         NothingLeftEntity entity = NothingLeftMod.NOTHING_LEFT.create(world);
         if (entity == null) {
-            source.sendFailure(new StringTextComponent("Не удалось создать Nothing_left."));
             return 0;
         }
         entity.moveTo(source.getPosition().x, source.getPosition().y, source.getPosition().z,
             source.getRotation().y, 0.0F);
         world.addFreshEntity(entity);
-        source.sendSuccess(new StringTextComponent("Nothing_left появился рядом."), false);
+        entity.showSubtitle("Привет! Я появился рядом.");
         return 1;
     }
 
@@ -349,8 +342,6 @@ public final class NothingLeftCommand {
 
         String command = message.trim().toLowerCase(Locale.ROOT).replace('ё', 'е')
             .replaceAll("[!?.]+$", "").trim();
-        player.sendMessage(new StringTextComponent("Вы → Nothing_left: " + message), player.getUUID());
-
         if (entity.isWaitingForItem(player)) {
             Item item = findItem(command);
             if (item == null) return say(player, entity, "Я не нашёл такой предмет. Попробуй название по-русски или ID, например minecraft:diamond.");

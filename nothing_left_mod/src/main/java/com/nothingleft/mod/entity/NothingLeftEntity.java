@@ -353,7 +353,6 @@ public class NothingLeftEntity extends MobEntity {
             if (!player.addItem(offered) && !offered.isEmpty()) player.drop(offered, false);
         }
         showSubtitle("Я принёс тебе стекло, доски и булыжник. По две стака каждого!");
-        player.sendMessage(new StringTextComponent("Nothing_left: Я принёс 2 стака стекла, 2 стака досок и 2 стака булыжника."), player.getUUID());
     }
 
     private boolean tickMining(PlayerEntity owner) {
@@ -583,8 +582,6 @@ public class NothingLeftEntity extends MobEntity {
         }
         String line = "Инвентарь забит. Тебе отдать или в сундук сложить?";
         showSubtitle(line);
-        owner.sendMessage(new StringTextComponent("Nothing_left: " + line
-                + " Напиши «отдай ресурсы» или «сложи в сундук»."), owner.getUUID());
     }
 
     private boolean isMiningResource(net.minecraft.block.Block block) {
@@ -675,7 +672,6 @@ public class NothingLeftEntity extends MobEntity {
                 repaired.setDamageValue(0);
                 player.inventory.items.set(slot, repaired);
                 showSubtitle("Твой предмет почти сломался. Я его починил!");
-                player.sendMessage(new StringTextComponent("Nothing_left: Я починил " + repaired.getHoverName().getString() + "."), player.getUUID());
                 return;
             }
         }
@@ -687,7 +683,6 @@ public class NothingLeftEntity extends MobEntity {
                 repaired.setDamageValue(0);
                 player.inventory.armor.set(slot, repaired);
                 showSubtitle("Я починил твою броню!");
-                player.sendMessage(new StringTextComponent("Nothing_left: Я починил " + repaired.getHoverName().getString() + "."), player.getUUID());
                 return;
             }
         }
@@ -699,7 +694,6 @@ public class NothingLeftEntity extends MobEntity {
                 repaired.setDamageValue(0);
                 player.inventory.offhand.set(slot, repaired);
                 showSubtitle("Починил предмет у тебя во второй руке!");
-                player.sendMessage(new StringTextComponent("Nothing_left: Я починил " + repaired.getHoverName().getString() + "."), player.getUUID());
                 return;
             }
         }
@@ -1034,7 +1028,6 @@ public class NothingLeftEntity extends MobEntity {
             if (!this.level.isClientSide && player instanceof ServerPlayerEntity) {
                 if (!player.abilities.instabuild) player.getItemInHand(hand).shrink(1);
                 itemRequestPlayer = player.getUUID();
-                player.sendMessage(new StringTextComponent("Nothing_left: Выбери предмет. Напиши его название: /text алмаз"), player.getUUID());
                 showSubtitle("Выбери предмет!");
             }
             return ActionResultType.sidedSuccess(this.level.isClientSide);
@@ -1141,7 +1134,6 @@ public class NothingLeftEntity extends MobEntity {
                 this.getNavigation().stop();
                 changeMood(-2);
                 showSubtitle("Заебал ты меня уже заставлять... Прости. Дай минутку.");
-                owner.sendMessage(new StringTextComponent("Nothing_left: Я психанул и взял небольшую паузу. Скоро продолжу."), owner.getUUID());
             }
         }
         tickRepairEquipment(owner);
@@ -1225,7 +1217,6 @@ public class NothingLeftEntity extends MobEntity {
                 };
                 String remark = remarks[this.random.nextInt(remarks.length)];
                 this.showSubtitle(remark);
-                owner.sendMessage(new StringTextComponent("Nothing_left: " + remark), owner.getUUID());
             }
             double angle = this.random.nextDouble() * Math.PI * 2.0D;
             double radius = 2.0D + this.random.nextDouble() * 3.0D;
@@ -1415,7 +1406,6 @@ public class NothingLeftEntity extends MobEntity {
                 nightWalking = true;
                 manualWalk = false;
                 showSubtitle("Пойду немного осмотрюсь. Не теряй меня!");
-                owner.sendMessage(new StringTextComponent("Nothing_left: Пойду немного осмотрюсь. Не теряй меня!"), owner.getUUID());
                 this.getNavigation().moveTo(feet.getX() + 0.5D, feet.getY(), feet.getZ() + 0.5D, 0.65D);
                 return true;
             }
@@ -1425,7 +1415,6 @@ public class NothingLeftEntity extends MobEntity {
         starGazeTicks = 80;
         this.getNavigation().stop();
         showSubtitle("Ночь сегодня ясная... Красиво звёзды выглядят.");
-        owner.sendMessage(new StringTextComponent("Nothing_left: Ночь сегодня ясная... Красиво звёзды выглядят."), owner.getUUID());
         return true;
     }
 
@@ -1455,7 +1444,6 @@ public class NothingLeftEntity extends MobEntity {
             manualWalk = true;
             this.getNavigation().moveTo(feet.getX() + 0.5D, feet.getY(), feet.getZ() + 0.5D, 0.75D);
             showSubtitle("Я пошёл прогуляться. Скоро вернусь!");
-            owner.sendMessage(new StringTextComponent("Nothing_left: Я пошёл прогуляться. Скоро вернусь!"), owner.getUUID());
             return true;
         }
         return false;
@@ -1478,7 +1466,6 @@ public class NothingLeftEntity extends MobEntity {
             String houseLine = "Чё дом строишь? Давай я помогу";
             prepareHouseSupplies(owner);
             this.showSubtitle(houseLine);
-            owner.sendMessage(new StringTextComponent("Nothing_left: " + houseLine), owner.getUUID());
             return;
         }
         // Once the home supplies have been offered, keep the flag for this companion.
@@ -1520,7 +1507,6 @@ public class NothingLeftEntity extends MobEntity {
             default: remark = "Мы на открытом месте. Интересно, что найдём дальше?";
         }
         this.showSubtitle(remark);
-        owner.sendMessage(new StringTextComponent("Nothing_left: " + remark), owner.getUUID());
     }
 
     // Require a genuinely underground, roofed and enclosed space before calling it a cave.
@@ -1602,7 +1588,6 @@ public class NothingLeftEntity extends MobEntity {
             String line = "67";
             triggerSixSevenAnimation();
             this.showSubtitle(line);
-            owner.sendMessage(new StringTextComponent("Nothing_left: " + line), owner.getUUID());
             return;
         }
 
@@ -1612,21 +1597,18 @@ public class NothingLeftEntity extends MobEntity {
             String[] lines = {"Пока рублю деревья. Скоро будет запас брёвен.", "Дерево крепкое, но я справлюсь.", "Собираю древесину, чтобы потом не бегать за ней."};
             line = lines[this.random.nextInt(lines.length)];
             this.showSubtitle(line);
-            owner.sendMessage(new StringTextComponent("Nothing_left: " + line), owner.getUUID());
             return;
         }
         if (miningEnabled) {
             String[] lines = {"Проверяю жилы руды поблизости.", "В шахте надо смотреть по сторонам.", "Ищу что-нибудь полезное под землёй."};
             line = lines[this.random.nextInt(lines.length)];
             this.showSubtitle(line);
-            owner.sendMessage(new StringTextComponent("Nothing_left: " + line), owner.getUUID());
             return;
         }
         if (guardEnabled || protectionTicks > 0) {
             String[] lines = {"Я рядом, слежу за мобами.", "Пока охраняю тебя. Не расслабляйся.", "Если кто-то полезет — разберусь."};
             line = lines[this.random.nextInt(lines.length)];
             this.showSubtitle(line);
-            owner.sendMessage(new StringTextComponent("Nothing_left: " + line), owner.getUUID());
             return;
         }
         boolean skyVisibleNearby = canSeeSkyThroughNearbyOpening(pos);
@@ -1649,7 +1631,6 @@ public class NothingLeftEntity extends MobEntity {
             line = lines[this.random.nextInt(lines.length)];
         }
         this.showSubtitle(line);
-        owner.sendMessage(new StringTextComponent("Nothing_left: " + line), owner.getUUID());
     }
 
     // Recognize a player's home site: a contiguous 5x5 floor with a bed and chest

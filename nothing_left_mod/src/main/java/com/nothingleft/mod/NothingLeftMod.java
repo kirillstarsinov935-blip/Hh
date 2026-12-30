@@ -118,7 +118,7 @@ public class NothingLeftMod {
         if (world.addFreshEntity(entity)) {
             player.getPersistentData().putBoolean("NothingLeft_Welcomed", true);
             entity.showSubtitle("Привет!");
-            player.sendMessage(new StringTextComponent("Nothing_left: Привет!"), player.getUUID());
+
         }
     }
 
