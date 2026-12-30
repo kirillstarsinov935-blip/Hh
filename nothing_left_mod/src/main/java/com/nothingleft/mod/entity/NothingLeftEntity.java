@@ -81,6 +81,7 @@ public class NothingLeftEntity extends MobEntity {
     private BlockPos miningTarget;
     private int miningProgress;
     private int miningSearchTick;
+    private int miningNoOreNoticeCooldown;
     private int workPauseTicks;
     private int workMoodCheckTick;
     private boolean resumeWoodAfterPause;
@@ -277,7 +278,10 @@ public class NothingLeftEntity extends MobEntity {
             miningTarget = found;
             miningProgress = 0;
             if (miningTarget == null) {
-                showSubtitle("Поблизости не вижу руды. Осмотрюсь ещё раз.");
+                if (miningNoOreNoticeCooldown <= 0) {
+                    showSubtitle("Поблизости не вижу руды. Осмотрюсь ещё раз.");
+                    miningNoOreNoticeCooldown = 200;
+                }
                 return true;
             }
         }
@@ -287,7 +291,11 @@ public class NothingLeftEntity extends MobEntity {
             return true;
         }
         this.getNavigation().stop();
-        if (++miningProgress < 40) return true;
+        this.getLookControl().setLookAt(miningTarget.getX() + 0.5D, miningTarget.getY() + 0.5D,
+                miningTarget.getZ() + 0.5D, 20.0F, 20.0F);
+        miningProgress++;
+        if (miningProgress % 8 == 0) this.swing(Hand.MAIN_HAND);
+        if (miningProgress < 40) return true;
         BlockPos target = miningTarget;
         net.minecraft.block.BlockState state = this.level.getBlockState(target);
         TileEntity tile = this.level.getBlockEntity(target);
@@ -583,6 +591,7 @@ public class NothingLeftEntity extends MobEntity {
         keepCurrentChunkLoaded();
         tickDoorCloseBehind();
         if (sixSevenTicks > 0 && --sixSevenTicks == 0) this.entityData.set(SIX_SEVEN, false);
+        if (miningNoOreNoticeCooldown > 0) miningNoOreNoticeCooldown--;
         tryJumpOverObstacle();
         if (!subtitleText.isEmpty()) {
             subtitleTicks++;
