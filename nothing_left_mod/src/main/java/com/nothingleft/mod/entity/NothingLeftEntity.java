@@ -775,6 +775,10 @@ public class NothingLeftEntity extends MobEntity {
                 if (state.getBlock() instanceof net.minecraft.block.DoorBlock
                         && state.hasProperty(net.minecraft.block.DoorBlock.OPEN)
                         && state.getValue(net.minecraft.block.DoorBlock.OPEN)) {
+                    if (state.hasProperty(net.minecraft.block.DoorBlock.HALF)
+                            && state.getValue(net.minecraft.block.DoorBlock.HALF) == net.minecraft.block.DoubleBlockHalf.UPPER) {
+                        candidate = candidate.below();
+                    }
                     trackedOpenDoor = candidate.immutable();
                     doorCloseDelay = 0;
                     return;
