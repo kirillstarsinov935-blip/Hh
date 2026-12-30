@@ -1057,19 +1057,36 @@ public class NothingLeftEntity extends MobEntity {
     private void tickDoorCloseBehind() {
         BlockPos here = this.blockPosition();
         if (trackedOpenDoor == null) {
-            for (int dx = -1; dx <= 1; dx++) for (int dy = 0; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
-                BlockPos candidate = here.offset(dx, dy, dz);
-                net.minecraft.block.BlockState state = this.level.getBlockState(candidate);
-                if (state.getBlock() instanceof net.minecraft.block.DoorBlock
-                        && state.hasProperty(net.minecraft.block.DoorBlock.OPEN)
-                        && state.getValue(net.minecraft.block.DoorBlock.OPEN)) {
+            // Open a closed door only while actively navigating into it; this avoids
+            // opening nearby doors while the companion is standing idle.
+            if (!this.getNavigation().isDone()) {
+                for (int dx = -1; dx <= 1; dx++) for (int dy = 0; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
+                    BlockPos candidate = here.offset(dx, dy, dz);
+                    net.minecraft.block.BlockState state = this.level.getBlockState(candidate);
+                    if (!(state.getBlock() instanceof net.minecraft.block.DoorBlock)
+                            || !state.hasProperty(net.minecraft.block.DoorBlock.OPEN)) continue;
                     if (state.hasProperty(net.minecraft.block.DoorBlock.HALF)
                             && state.getValue(net.minecraft.block.DoorBlock.HALF) == net.minecraft.block.DoubleBlockHalf.UPPER) {
                         candidate = candidate.below();
+                        state = this.level.getBlockState(candidate);
                     }
-                    trackedOpenDoor = candidate.immutable();
-                    doorCloseDelay = 0;
-                    return;
+                    if (state.getValue(net.minecraft.block.DoorBlock.OPEN)) {
+                        trackedOpenDoor = candidate.immutable();
+                        doorCloseDelay = 0;
+                        return;
+                    }
+                    if (this.distanceToSqr(candidate.getX() + 0.5D, candidate.getY(), candidate.getZ() + 0.5D) <= 2.25D) {
+                        this.level.setBlock(candidate, state.setValue(net.minecraft.block.DoorBlock.OPEN, true), 10);
+                        BlockPos upperPos = candidate.above();
+                        net.minecraft.block.BlockState upper = this.level.getBlockState(upperPos);
+                        if (upper.getBlock() instanceof net.minecraft.block.DoorBlock
+                                && upper.hasProperty(net.minecraft.block.DoorBlock.OPEN)) {
+                            this.level.setBlock(upperPos, upper.setValue(net.minecraft.block.DoorBlock.OPEN, true), 10);
+                        }
+                        trackedOpenDoor = candidate.immutable();
+                        doorCloseDelay = 0;
+                        return;
+                    }
                 }
             }
             return;
