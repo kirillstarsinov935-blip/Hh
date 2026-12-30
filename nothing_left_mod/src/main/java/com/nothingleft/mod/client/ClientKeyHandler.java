@@ -3,11 +3,13 @@ package com.nothingleft.mod.client;
 import com.nothingleft.mod.NothingLeftMod;
 import com.nothingleft.mod.network.ShoulderReleasePacket;
 import com.nothingleft.mod.network.PettingPacket;
+import com.nothingleft.mod.network.PettingStrokePacket;
 import com.nothingleft.mod.entity.NothingLeftEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Hand;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
@@ -40,6 +42,13 @@ public final class ClientKeyHandler {
         petEntityId = -1;
         mainHandCooldown = 0;
         offHandCooldown = 0;
+    }
+
+    @SubscribeEvent
+    public static void onPettingClickInput(InputEvent.ClickInputEvent event) {
+        if (pettingMode && (event.isAttack() || event.isUseItem())) {
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent
@@ -92,12 +101,14 @@ public final class ClientKeyHandler {
                     if (GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_1) == GLFW.GLFW_PRESS) {
                         if (mainHandCooldown <= 0) {
                             minecraft.player.swing(Hand.OFF_HAND);
+                            PettingStrokePacket.send(petEntityId, Hand.OFF_HAND);
                             mainHandCooldown = 7;
                         }
                     }
                     if (GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_2) == GLFW.GLFW_PRESS) {
                         if (offHandCooldown <= 0) {
                             minecraft.player.swing(Hand.MAIN_HAND);
+                            PettingStrokePacket.send(petEntityId, Hand.MAIN_HAND);
                             offHandCooldown = 7;
                         }
                     }
