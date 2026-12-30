@@ -384,7 +384,8 @@ public class NothingLeftEntity extends MobEntity {
             ItemStack log = new ItemStack(this.level.getBlockState(target).getBlock().asItem());
             if (log.isEmpty() || !storeItem(log)) {
                 woodGathering = false;
-                showSubtitle("Инвентарь забит. Забери мои ресурсы.");
+                showSubtitle("Инвентарь забит. Тебе отдать или в сундук сложить?");
+                owner.sendMessage(new StringTextComponent("Nothing_left: Инвентарь забит. Напиши «отдай ресурсы» или «сложи в сундук»."), owner.getUUID());
                 return;
             }
             this.level.destroyBlock(target, false);
