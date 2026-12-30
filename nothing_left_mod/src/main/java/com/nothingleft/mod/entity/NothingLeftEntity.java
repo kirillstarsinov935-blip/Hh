@@ -606,7 +606,9 @@ public class NothingLeftEntity extends MobEntity {
         BlockPos target = miningTarget;
         net.minecraft.block.BlockState state = this.level.getBlockState(target);
         TileEntity tile = this.level.getBlockEntity(target);
-        List<ItemStack> drops = net.minecraft.block.Block.getDrops(state, (ServerWorld) this.level, target, tile, this, new ItemStack(Items.IRON_PICKAXE));
+        // The companion uses an effectively unbreakable creative-grade diamond pickaxe.
+        // It is a virtual tool: it is never consumed or damaged.
+        List<ItemStack> drops = net.minecraft.block.Block.getDrops(state, (ServerWorld) this.level, target, tile, this, new ItemStack(Items.DIAMOND_PICKAXE));
         boolean storedAll = storeItemsAtomically(drops.toArray(new ItemStack[0]));
         if (!storedAll) {
             this.level.destroyBlockProgress(this.getId(), target, -1);
@@ -1075,8 +1077,14 @@ public class NothingLeftEntity extends MobEntity {
         if (woodBreakProgress < 40) return;
 
         BlockPos broken = woodTarget;
-        ItemStack log = new ItemStack(this.level.getBlockState(broken).getBlock().asItem());
-        if (log.isEmpty() || !storeItem(log)) {
+        net.minecraft.block.BlockState logState = this.level.getBlockState(broken);
+        TileEntity logTile = this.level.getBlockEntity(broken);
+        // Use the actual loot table with a virtual diamond axe, matching normal
+        // axe harvesting. The tool has infinite durability because it is never
+        // placed in a real inventory slot or damaged.
+        List<ItemStack> logDrops = net.minecraft.block.Block.getDrops(
+                logState, (ServerWorld) this.level, broken, logTile, this, new ItemStack(Items.DIAMOND_AXE));
+        if (logDrops.isEmpty() || !storeItemsAtomically(logDrops.toArray(new ItemStack[0]))) {
             this.level.destroyBlockProgress(this.getId(), broken, -1);
             handleFullInventory(owner);
             return;
