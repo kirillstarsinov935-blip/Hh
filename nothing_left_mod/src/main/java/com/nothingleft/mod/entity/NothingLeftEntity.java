@@ -1361,7 +1361,6 @@ public class NothingLeftEntity extends MobEntity {
         this.setDeltaMovement(Vector3d.ZERO);
         this.hasImpulse = true;
         this.playSound(NothingLeftMod.SOUND_TELEPORT.get(), 0.45F, 1.0F);
-        showSubtitle("Я застрял в яме. Выбрался наверх!");
     }
 
     private BlockPos findSafeSurfacePosition(BlockPos center) {
