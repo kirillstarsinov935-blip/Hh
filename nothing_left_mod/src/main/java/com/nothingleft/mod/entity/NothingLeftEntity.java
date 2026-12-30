@@ -55,6 +55,8 @@ public class NothingLeftEntity extends MobEntity {
     private int protectionTicks;
     private int protectionScanTick;
     private int guardScanTick;
+    private MobEntity guardTarget;
+    private int guardAttackCooldown;
     private int forcedChunkX = Integer.MIN_VALUE;
     private int forcedChunkZ = Integer.MIN_VALUE;
     private boolean followEnabled = true;
@@ -500,6 +502,8 @@ public class NothingLeftEntity extends MobEntity {
         resumeWoodAfterPause = false;
         resumeMiningAfterPause = false;
         guardEnabled = false;
+        guardTarget = null;
+        guardAttackCooldown = 0;
         protectionTicks = 0;
         this.getNavigation().stop();
     }
@@ -912,21 +916,37 @@ public class NothingLeftEntity extends MobEntity {
             if (protectionTicks == 0) this.setGuardEnabled(false);
         }
         if (guardEnabled && protectionTicks <= 0) {
-            // Guard the owner, not the companion's current position. Scan a wide area
-            // periodically so hostile mobs near the player are handled even at a distance.
-            if (++guardScanTick >= 5) {
+            // Fight nearby hostile mobs with normal movement and attacks instead of
+            // damaging every mob in a huge radius instantly.
+            if (guardAttackCooldown > 0) guardAttackCooldown--;
+            if (++guardScanTick >= 5 || guardTarget == null || !guardTarget.isAlive()) {
                 guardScanTick = 0;
                 List<MobEntity> threats = this.level.getEntitiesOfClass(MobEntity.class,
-                    owner.getBoundingBox().inflate(100.0D),
+                    owner.getBoundingBox().inflate(24.0D),
                     mob -> mob.isAlive() && mob instanceof IMob);
-                for (MobEntity threat : threats) {
-                    threat.setLastHurtByMob(this);
-                    threat.hurt(DamageSource.mobAttack(this), Math.max(1000.0F, threat.getHealth() + 100.0F));
-                }
-                if (!threats.isEmpty()) this.swing(Hand.MAIN_HAND);
+                guardTarget = threats.stream()
+                    .min(Comparator.comparingDouble(mob -> this.distanceToSqr(mob)))
+                    .orElse(null);
             }
-            this.getNavigation().stop();
-            this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
+            if (guardTarget != null && guardTarget.isAlive()) {
+                this.setTarget(guardTarget);
+                guardTarget.setLastHurtByMob(this);
+                double threatDistance = this.distanceToSqr(guardTarget);
+                if (threatDistance <= 4.0D) {
+                    this.getNavigation().stop();
+                    if (guardAttackCooldown <= 0) {
+                        this.swing(Hand.MAIN_HAND);
+                        this.doHurtTarget(guardTarget);
+                        guardAttackCooldown = 20;
+                    }
+                } else {
+                    this.getNavigation().moveTo(guardTarget, 1.05D);
+                }
+            } else {
+                this.setTarget(null);
+                this.getNavigation().stop();
+                this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
+            }
             return;
         }
         if (!followEnabled) {
