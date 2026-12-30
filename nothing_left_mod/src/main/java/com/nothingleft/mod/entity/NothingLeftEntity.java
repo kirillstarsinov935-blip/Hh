@@ -112,7 +112,6 @@ public class NothingLeftEntity extends MobEntity {
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
         this.setPersistenceRequired();
-        this.getNavigation().setCanOpenDoors(true);
         this.setCanPickUpLoot(false);
         this.setInvulnerable(true);
     }
@@ -693,7 +692,12 @@ public class NothingLeftEntity extends MobEntity {
                     if (block != Blocks.CHEST && block != Blocks.TRAPPED_CHEST) continue;
                     TileEntity tile = this.level.getBlockEntity(pos);
                     if (tile == null) continue;
-                    double distance = pos.distToCenterSqr(owner.getX(), owner.getY(), owner.getZ());
+                    double chestX = pos.getX() + 0.5D;
+                    double chestY = pos.getY() + 0.5D;
+                    double chestZ = pos.getZ() + 0.5D;
+                    double distance = (chestX - owner.getX()) * (chestX - owner.getX())
+                            + (chestY - owner.getY()) * (chestY - owner.getY())
+                            + (chestZ - owner.getZ()) * (chestZ - owner.getZ());
                     if (distance < best) { best = distance; nearest = tile; }
                 }
             }
@@ -1066,7 +1070,7 @@ public class NothingLeftEntity extends MobEntity {
                     if (!(state.getBlock() instanceof net.minecraft.block.DoorBlock)
                             || !state.hasProperty(net.minecraft.block.DoorBlock.OPEN)) continue;
                     if (state.hasProperty(net.minecraft.block.DoorBlock.HALF)
-                            && state.getValue(net.minecraft.block.DoorBlock.HALF) == net.minecraft.block.DoubleBlockHalf.UPPER) {
+                            && state.getValue(net.minecraft.block.DoorBlock.HALF) == net.minecraft.state.properties.DoubleBlockHalf.UPPER) {
                         candidate = candidate.below();
                         state = this.level.getBlockState(candidate);
                     }
