@@ -155,8 +155,11 @@ public class NothingLeftEntity extends MobEntity {
         this.protectionTicks = 200;
         // Damage-triggered protection is temporary; do not turn permanent guard mode on.
         if (!guardEnabled) {
-            resumeWoodAfterPause = woodGathering;
-            resumeMiningAfterPause = miningEnabled;
+            // Preserve a previously paused job when several hits extend protection.
+            if (woodGathering || miningEnabled) {
+                resumeWoodAfterPause = woodGathering;
+                resumeMiningAfterPause = miningEnabled;
+            }
             woodGathering = false;
             miningEnabled = false;
             woodTarget = null;
