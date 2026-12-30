@@ -31,15 +31,33 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
                        MatrixStack stack, IRenderTypeBuffer buffers, int packedLight) {
         if (ClientKeyHandler.isOnShoulder(entity)) return;
         stack.pushPose();
-        // Keep the same front-facing behavior as the old sprite renderer.
+        // While asleep, align the sprite with the bed instead of facing the camera.
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.player != null) {
+        float faceYaw = entity.getYRot();
+        if (!entity.isSleeping() && mc.player != null) {
             double dx = mc.player.getX() - entity.getX();
             double dz = mc.player.getZ() - entity.getZ();
-            float faceYaw = (float)(Math.atan2(dz, dx) * (180.0D / Math.PI)) - 90.0F;
-            stack.mulPose(Vector3f.YP.rotationDegrees(180.0F - faceYaw));
+            faceYaw = (float)(Math.atan2(dz, dx) * (180.0D / Math.PI)) - 90.0F;
+        } else if (entity.isSleeping()) {
+            net.minecraft.block.BlockState bedState = entity.level.getBlockState(entity.blockPosition());
+            if (bedState.getBlock() instanceof net.minecraft.block.BedBlock
+                    && bedState.hasProperty(net.minecraft.block.BedBlock.FACING)) {
+                faceYaw = bedState.getValue(net.minecraft.block.BedBlock.FACING).toYRot();
+            }
         }
-        float movement = (float)Math.min(1.0D, Math.sqrt(entity.getDeltaMovement().x * entity.getDeltaMovement().x + entity.getDeltaMovement().z * entity.getDeltaMovement().z) * 8.0D);
+        stack.mulPose(Vector3f.YP.rotationDegrees(180.0F - faceYaw));
+
+        if (entity.isSleeping()) {
+            // The artwork is a standing 1.8-block sprite. Scale it to bed length,
+            // rotate it onto the mattress, and lower it to mattress height.
+            stack.translate(0.0D, -0.10D, 0.0D);
+            stack.scale(0.52F, 0.52F, 0.52F);
+            stack.translate(0.0D, 0.9D, 0.0D);
+            stack.mulPose(Vector3f.XP.rotationDegrees(90.0F));
+            stack.translate(0.0D, -0.9D, 0.0D);
+        }
+        float movement = entity.isSleeping() ? 0.0F
+            : (float)Math.min(1.0D, Math.sqrt(entity.getDeltaMovement().x * entity.getDeltaMovement().x + entity.getDeltaMovement().z * entity.getDeltaMovement().z) * 8.0D);
         model.setupAnim(entity, entity.tickCount * 0.6F, movement,
             entity.tickCount + partialTicks, 0.0F, 0.0F);
         model.renderToBuffer(stack, buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(TEXTURE)),

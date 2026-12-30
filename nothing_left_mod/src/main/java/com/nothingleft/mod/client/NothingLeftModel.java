@@ -19,6 +19,14 @@ public class NothingLeftModel extends net.minecraft.client.renderer.entity.model
     @Override
     public void setupAnim(NothingLeftEntity entity, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
+        // While sleeping the sprite must stay perfectly still; the renderer lays it flat on the bed.
+        if (entity.isSleeping()) {
+            bob = 0.0F;
+            sway = 0.0F;
+            tilt = 0.0F;
+            return;
+        }
+
         float walk = MathHelper.clamp(limbSwingAmount, 0.0F, 1.0F);
         float phase = limbSwing * 0.3331F;
         bob = Math.abs(MathHelper.cos(phase * 2.0F)) * 0.035F * walk;

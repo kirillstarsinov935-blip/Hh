@@ -752,7 +752,16 @@ public class NothingLeftEntity extends MobEntity {
             for (int dy = -2; dy <= 2; dy++) {
                 for (int dz = -radius; dz <= radius; dz++) {
                     BlockPos pos = center.offset(dx, dy, dz);
-                    if (this.level.getBlockState(pos).is(BlockTags.BEDS)) return pos;
+                    net.minecraft.block.BlockState state = this.level.getBlockState(pos);
+                    if (state.is(BlockTags.BEDS) && state.getBlock() instanceof net.minecraft.block.BedBlock) {
+                        net.minecraft.block.BedBlock bed = (net.minecraft.block.BedBlock) state.getBlock();
+                        BlockPos head = state.getValue(net.minecraft.block.BedBlock.PART)
+                                == net.minecraft.state.properties.BedPart.FOOT
+                            ? pos.relative(state.getValue(net.minecraft.block.BedBlock.FACING))
+                            : pos;
+                        if (this.level.hasChunkAt(head)
+                                && this.level.getBlockState(head).is(BlockTags.BEDS)) return head;
+                    }
                 }
             }
         }
