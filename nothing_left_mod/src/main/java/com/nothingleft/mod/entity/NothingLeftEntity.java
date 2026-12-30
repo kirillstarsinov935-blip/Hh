@@ -1102,8 +1102,20 @@ public class NothingLeftEntity extends MobEntity {
 
         BlockPos pos = owner.blockPosition();
         boolean house = isInsideHouse(pos);
-        String environment = "";
 
+        // House assistance is independent from ambient weather/dialogue cooldowns:
+        // detecting a new home must not be blocked by rain, thunder, or a repeated remark.
+        if (house && !houseHelpOffered) {
+            houseHelpOffered = true;
+            String houseLine = "Чё дом строишь? Давай я помогу";
+            prepareHouseSupplies(owner);
+            this.showSubtitle(houseLine);
+            owner.sendMessage(new StringTextComponent("Nothing_left: " + houseLine), owner.getUUID());
+            return;
+        }
+        if (!house) houseHelpOffered = false;
+
+        String environment = "";
         if (this.level.isThundering()) {
             environment = "thunder";
         } else if (this.level.isRaining()) {
@@ -1124,16 +1136,6 @@ public class NothingLeftEntity extends MobEntity {
         if (environment.equals(lastEnvironment) || environmentCooldown > 0) return;
         lastEnvironment = environment;
         environmentCooldown = 600;
-
-        if (house && !houseHelpOffered) {
-            houseHelpOffered = true;
-            String houseLine = "Чё дом строишь? Давай я помогу";
-            prepareHouseSupplies(owner);
-            this.showSubtitle(houseLine);
-            owner.sendMessage(new StringTextComponent("Nothing_left: " + houseLine), owner.getUUID());
-            return;
-        }
-        if (!house) houseHelpOffered = false;
 
         String remark;
         switch (environment) {
