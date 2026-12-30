@@ -89,6 +89,7 @@ public class NothingLeftEntity extends MobEntity {
     private boolean nightWalkReturning;
     private int sleepTicks;
     private boolean companionSleeping;
+    private boolean sleepRequested;
     private int repairScanTick;
     private boolean miningEnabled;
     private BlockPos miningTarget;
@@ -178,6 +179,7 @@ public class NothingLeftEntity extends MobEntity {
         tag.putBoolean("MiningEnabled", miningEnabled);
         tag.putInt("TiredTicks", tiredTicks);
         tag.putLong("TiredMillis", tiredMillis);
+        tag.putBoolean("SleepRequested", sleepRequested);
         long[] visitedCaves = new long[visitedCavePositions.size()];
         int visitedIndex = 0;
         for (Long packed : visitedCavePositions) visitedCaves[visitedIndex++] = packed;
@@ -216,6 +218,7 @@ public class NothingLeftEntity extends MobEntity {
         miningSearchTick = 0;
         tiredTicks = tag.contains("TiredTicks") ? Math.max(0, tag.getInt("TiredTicks")) : 0;
         tiredMillis = tag.contains("TiredMillis") ? Math.max(0L, tag.getLong("TiredMillis")) : tiredTicks * 50L;
+        sleepRequested = tag.getBoolean("SleepRequested");
         lastFatigueMillis = System.currentTimeMillis();
         visitedCavePositions.clear();
         for (long packed : tag.getLongArray("VisitedCavePositions")) visitedCavePositions.add(packed);
@@ -628,6 +631,8 @@ public class NothingLeftEntity extends MobEntity {
         }
     }
 
+    public void requestSleep() { sleepRequested = true; }
+
     private void tickCompanionSleep(PlayerEntity owner) {
         long now = System.currentTimeMillis();
         if (lastFatigueMillis <= 0L) lastFatigueMillis = now;
@@ -652,6 +657,7 @@ public class NothingLeftEntity extends MobEntity {
                 this.teleportTo(bed.getX() + 0.5D, bed.getY(), bed.getZ() + 0.5D);
                 this.startSleeping(bed);
                 companionSleeping = true;
+                sleepRequested = false;
                 sleepTicks = 0;
                 tiredTicks = 0;
                 tiredMillis = 0L;
@@ -660,7 +666,8 @@ public class NothingLeftEntity extends MobEntity {
             return;
         }
         boolean earlyRest = night && tiredMillis >= 300000L && this.random.nextInt(18000) == 0;
-        if (night && (tiredMillis >= 1800000L || earlyRest) && this.distanceToSqr(owner) <= 64.0D) {
+        if (night && (sleepRequested || tiredMillis >= 1800000L || earlyRest)
+                && this.distanceToSqr(owner) <= 64.0D) {
             BlockPos bed = findNearbyBed(this.blockPosition(), 8);
             if (bed != null) {
                 this.startSleeping(bed);
