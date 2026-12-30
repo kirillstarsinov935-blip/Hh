@@ -19,7 +19,7 @@ public class NothingLeftMenuScreen extends Screen {
     private TextFieldWidget searchField;
     private List<String> filtered = new ArrayList<>();
     private int page;
-    private static final int PAGE_SIZE = 14;
+    private static final int PAGE_SIZE = 20;
     private final List<Button> phraseButtons = new ArrayList<>();
     private Button previousButton;
     private Button nextButton;
@@ -43,13 +43,13 @@ public class NothingLeftMenuScreen extends Screen {
         this.addButton(this.searchField);
 
         int gap = 6;
-        int buttonWidth = (this.width - margin * 2 - gap) / 2;
+        int buttonWidth = (this.width - margin * 2 - gap * 3) / 4;
         int top = 104;
         int rowHeight = 22;
         for (int i = 0; i < PAGE_SIZE; i++) {
             final int slot = i;
-            int x = margin + (i % 2) * (buttonWidth + gap);
-            int y = top + (i / 2) * rowHeight;
+            int x = margin + (i % 4) * (buttonWidth + gap);
+            int y = top + (i / 4) * rowHeight;
             Button button = new Button(x, y, buttonWidth, 19, new StringTextComponent(""),
                     b -> sendCommand(getPhraseForSlot(slot)));
             phraseButtons.add(this.addButton(button));
