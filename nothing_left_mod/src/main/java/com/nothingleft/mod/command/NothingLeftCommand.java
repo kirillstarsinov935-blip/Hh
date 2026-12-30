@@ -371,12 +371,21 @@ public final class NothingLeftCommand {
             return say(player, entity, "Что делаем? Напиши: «защищай меня», «собирай дерево» или «добывай руду».");
         }
         if (command.contains("собирай ресурсы") || command.contains("собирай дерево")) {
+            entity.setMiningEnabled(false);
             entity.setWoodGathering(true);
-            return say(player, entity, "Ладно, буду понемногу собирать древесину поблизости.");
+            return say(player, entity, "Ладно, переключился на постепенный сбор древесины поблизости.");
         }
         if (command.contains("добывай руду") || command.contains("пойдем в шахту") || command.contains("пойдём в шахту") || command.contains("копай руду")) {
+            entity.setWoodGathering(false);
             entity.setMiningEnabled(true);
-            return say(player, entity, "Понял. Буду искать ближайшую руду и постепенно добывать её.");
+            return say(player, entity, "Понял. Переключился на поиск ближайшей руды и постепенную добычу.");
+        }
+        if (command.equals("стоп") || command.equals("останови работу") || command.equals("прекрати работу")) {
+            entity.setWoodGathering(false);
+            entity.setMiningEnabled(false);
+            entity.setGuardEnabled(false);
+            entity.setFollowing(false);
+            return say(player, entity, "Остановился. Работу и защиту выключил.");
         }
         if (command.contains("хватит копать")) {
             entity.setMiningEnabled(false);
@@ -558,7 +567,7 @@ public final class NothingLeftCommand {
         if (command.contains("груст") || command.contains("страшно") || command.contains("не бойся")) return say(player, entity, "Я рядом. Давай разберёмся вместе.");
         if (command.contains("ура") || command.contains("класс") || command.contains("ого") || command.contains("ахах") || command.contains("хаха")) return say(player, entity, "Ха-ха! Вот это настроение!");
         if (command.contains("алмаз") || command.contains("деревн") || command.contains("шахт") || command.contains("копать") || command.contains("еда")) return say(player, entity, "Звучит как план! Я пойду рядом и помогу чем смогу.");
-        if (command.contains("построй") || command.contains("поставь блок") || command.contains("собирай ресурсы")) return say(player, entity, "Пока я не умею строить и собирать предметы. Могу следовать за тобой и защищать.");
+        if (command.contains("построй") || command.contains("поставь блок")) return say(player, entity, "Пока я не умею самостоятельно строить и ставить блоки. Зато могу добывать дерево и руду, хранить ресурсы и защищать тебя.");
         String[] fallback = {
             "Не расслышал. Повтори, пожалуйста.",
             "У меня со слухом проблемы. Что?",
