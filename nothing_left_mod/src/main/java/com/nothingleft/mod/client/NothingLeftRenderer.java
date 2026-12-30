@@ -45,16 +45,19 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
                 faceYaw = bedState.getValue(net.minecraft.block.BedBlock.FACING).toYRot();
             }
         }
-        stack.mulPose(Vector3f.YP.rotationDegrees(180.0F - faceYaw));
+        // For a sleeping sprite, its top edge is the head. Point that edge
+        // toward the BED HEAD direction (the previous 180-degree offset put
+        // the feet at the pillow).
+        stack.mulPose(Vector3f.YP.rotationDegrees(entity.isSleeping() ? -faceYaw : 180.0F - faceYaw));
 
         if (entity.isSleeping()) {
-            // The artwork is a standing 1.8-block sprite. Scale it to bed length,
-            // rotate it onto the mattress, and lower it to mattress height.
-            stack.translate(0.0D, -0.10D, 0.0D);
-            stack.scale(0.52F, 0.52F, 0.52F);
-            stack.translate(0.0D, 0.9D, 0.0D);
+            // Keep the full character close to its normal size. The old 0.52
+            // scale reduced a 1.8-block sprite to less than one block.
+            // Rotate around the feet edge and place the whole sprite directly
+            // on the mattress surface instead of floating above it.
+            stack.translate(0.0D, 0.5625D, 0.0D);
+            stack.scale(0.90F, 0.90F, 0.90F);
             stack.mulPose(Vector3f.XP.rotationDegrees(90.0F));
-            stack.translate(0.0D, -0.9D, 0.0D);
         }
         float movement = entity.isSleeping() ? 0.0F
             : (float)Math.min(1.0D, Math.sqrt(entity.getDeltaMovement().x * entity.getDeltaMovement().x + entity.getDeltaMovement().z * entity.getDeltaMovement().z) * 8.0D);
