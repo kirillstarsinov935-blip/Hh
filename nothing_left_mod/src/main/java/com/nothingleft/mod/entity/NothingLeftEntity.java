@@ -127,7 +127,7 @@ public class NothingLeftEntity extends MobEntity {
     public static AttributeModifierMap.MutableAttribute createAttributes() {
         return MobEntity.createMobAttributes()
             .add(Attributes.MAX_HEALTH, 20.0D)
-            .add(Attributes.MOVEMENT_SPEED, 0.28D)
+            .add(Attributes.MOVEMENT_SPEED, 0.38D)
             .add(Attributes.FOLLOW_RANGE, 32.0D)
             .add(Attributes.ATTACK_DAMAGE, 6.0D);
     }
@@ -1179,7 +1179,7 @@ public class NothingLeftEntity extends MobEntity {
                         guardAttackCooldown = 20;
                     }
                 } else {
-                    this.getNavigation().moveTo(guardTarget, 1.05D);
+                    navigateAroundObstacles(guardTarget.getX(), guardTarget.getY(), guardTarget.getZ(), 1.35D);
                 }
             } else {
                 this.setTarget(null);
@@ -1198,14 +1198,14 @@ public class NothingLeftEntity extends MobEntity {
         // If the player walks away, stop the idle routine and catch up.
         if (distance > 36.0D) {
             this.wandering = false;
-            if (distance > 400.0D) {
+            if (distance > 2304.0D) {
                 Vector3d look = owner.getLookAngle();
                 this.teleportTo(owner.getX() - look.x * 2.5D, owner.getY(), owner.getZ() - look.z * 2.5D);
                 this.playSound(NothingLeftMod.SOUND_TELEPORT.get(), 0.55F, 1.0F);
                 this.getNavigation().stop();
                 this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
             } else {
-                navigateAroundObstacles(owner.getX(), owner.getY(), owner.getZ(), 1.0D);
+                navigateAroundObstacles(owner.getX(), owner.getY(), owner.getZ(), 1.2D);
             }
             return;
         }
@@ -1246,7 +1246,7 @@ public class NothingLeftEntity extends MobEntity {
                 navigateAroundObstacles(wanderX, wanderY, wanderZ, 0.65D);
             }
         } else if (distance > 2.25D) {
-            navigateAroundObstacles(owner.getX(), owner.getY(), owner.getZ(), owner.isSprinting() ? 1.35D : 0.85D);
+            navigateAroundObstacles(owner.getX(), owner.getY(), owner.getZ(), owner.isSprinting() ? 1.5D : 1.1D);
         } else {
             this.getNavigation().stop();
             this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
@@ -1261,7 +1261,7 @@ public class NothingLeftEntity extends MobEntity {
     private void navigateAroundObstacles(double x, double y, double z, double speed) {
         if (this.getNavigation().isDone() || navigationRefreshTick <= 0) {
             this.getNavigation().moveTo(x, y, z, speed);
-            navigationRefreshTick = 10;
+            navigationRefreshTick = 5;
         }
     }
 
