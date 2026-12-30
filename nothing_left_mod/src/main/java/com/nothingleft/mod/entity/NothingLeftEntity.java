@@ -1003,17 +1003,37 @@ public class NothingLeftEntity extends MobEntity {
                     || workPauseTicks > 0 || this.distanceToSqr(owner) > 100.0D
                     || nightWalkTarget == null) {
                 nightWalking = false;
+                nightWalkReturning = false;
                 nightWalkTarget = null;
+                nightWalkOrigin = null;
+                nightWalkTicks = 0;
                 this.getNavigation().stop();
                 return false;
             }
-            if (this.distanceToSqr(nightWalkTarget.getX() + 0.5D, nightWalkTarget.getY(),
-                    nightWalkTarget.getZ() + 0.5D) <= 2.25D || ++nightWalkTicks > 160) {
+            double targetDistance = this.distanceToSqr(nightWalkTarget.getX() + 0.5D,
+                    nightWalkTarget.getY(), nightWalkTarget.getZ() + 0.5D);
+            if (!nightWalkReturning && (targetDistance <= 2.25D || ++nightWalkTicks > 160)) {
+                nightWalkReturning = true;
+                nightWalkTarget = nightWalkOrigin;
+                nightWalkTicks = 0;
+                if (nightWalkTarget == null) {
+                    nightWalking = false;
+                    this.getNavigation().stop();
+                    showSubtitle("Прогулялся немного. Я вернулся.");
+                    return false;
+                }
+                showSubtitle("Пора возвращаться.");
+                targetDistance = this.distanceToSqr(nightWalkTarget.getX() + 0.5D,
+                        nightWalkTarget.getY(), nightWalkTarget.getZ() + 0.5D);
+            }
+            if (nightWalkReturning && (targetDistance <= 2.25D || ++nightWalkTicks > 200)) {
                 nightWalking = false;
+                nightWalkReturning = false;
                 nightWalkTarget = null;
+                nightWalkOrigin = null;
                 nightWalkTicks = 0;
                 this.getNavigation().stop();
-                showSubtitle("Прогулялся немного. Пойдём обратно.");
+                showSubtitle("Прогулялся немного. Я вернулся.");
                 return false;
             }
             this.getNavigation().moveTo(nightWalkTarget.getX() + 0.5D, nightWalkTarget.getY(),
@@ -1053,8 +1073,10 @@ public class NothingLeftEntity extends MobEntity {
                 if (this.level.getBlockState(floor).getCollisionShape(this.level, floor).isEmpty()) continue;
                 if (!this.level.getBlockState(feet).getCollisionShape(this.level, feet).isEmpty()) continue;
                 if (!this.level.getBlockState(head).getCollisionShape(this.level, head).isEmpty()) continue;
+                nightWalkOrigin = this.blockPosition().immutable();
                 nightWalkTarget = feet.immutable();
                 nightWalkTicks = 0;
+                nightWalkReturning = false;
                 nightWalking = true;
                 showSubtitle("Немного прогуляюсь рядом, скоро вернусь.");
                 owner.sendMessage(new StringTextComponent("Nothing_left: Немного прогуляюсь рядом, скоро вернусь."), owner.getUUID());
