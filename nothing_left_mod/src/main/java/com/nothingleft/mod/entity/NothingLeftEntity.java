@@ -274,9 +274,9 @@ public class NothingLeftEntity extends MobEntity {
             // Search around the companion rather than only around the owner, including
             // deeper nearby cave levels; never force-load chunks during the scan.
             BlockPos center = this.blockPosition();
-            for (int dx = -12; dx <= 12; dx++) {
-                for (int dy = -10; dy <= 6; dy++) {
-                    for (int dz = -12; dz <= 12; dz++) {
+            for (int dx = -16; dx <= 16; dx++) {
+                for (int dy = -16; dy <= 8; dy++) {
+                    for (int dz = -16; dz <= 16; dz++) {
                         BlockPos pos = center.offset(dx, dy, dz);
                         if (!this.level.hasChunkAt(pos)) continue;
                         net.minecraft.block.Block block = this.level.getBlockState(pos).getBlock();
@@ -335,6 +335,7 @@ public class NothingLeftEntity extends MobEntity {
                 miningTarget.getZ() + 0.5D, 20.0F, 20.0F);
         miningProgress++;
         if (miningProgress % 8 == 0) this.swing(Hand.MAIN_HAND);
+        this.level.destroyBlockProgress(this.getId(), miningTarget, Math.min(9, miningProgress * 10 / 40));
         if (miningProgress < 40) return true;
         BlockPos target = miningTarget;
         net.minecraft.block.BlockState state = this.level.getBlockState(target);
@@ -347,6 +348,7 @@ public class NothingLeftEntity extends MobEntity {
             owner.sendMessage(new StringTextComponent("Nothing_left: Инвентарь забит. Напиши «отдай ресурсы» или «сложи в сундук»."), owner.getUUID());
             return true;
         }
+        this.level.destroyBlockProgress(this.getId(), target, -1);
         this.level.destroyBlock(target, false);
         miningTarget = null;
         miningProgress = 0;
@@ -617,7 +619,8 @@ public class NothingLeftEntity extends MobEntity {
         woodTravelTicks = 0;
         this.getNavigation().stop();
         this.swing(Hand.MAIN_HAND);
-        if (++woodBreakProgress < 40) return;
+        this.level.destroyBlockProgress(this.getId(), woodTarget, Math.min(9, woodBreakProgress * 10 / 40));
+        if (woodBreakProgress < 40) return;
         ItemStack log = new ItemStack(this.level.getBlockState(woodTarget).getBlock().asItem());
         if (log.isEmpty() || !storeItem(log)) {
             woodGathering = false;
@@ -627,6 +630,7 @@ public class NothingLeftEntity extends MobEntity {
                 owner.getUUID());
             return;
         }
+        this.level.destroyBlockProgress(this.getId(), woodTarget, -1);
         this.level.destroyBlock(woodTarget, false);
         woodTarget = null;
         woodBreakProgress = 0;
