@@ -388,46 +388,33 @@ public final class NothingLeftCommand {
 
     private static List<String> buildAllTextSuggestions() {
         LinkedHashSet<String> phrases = new LinkedHashSet<>(TEXT_SUGGESTIONS);
-        phrases.addAll(COMMAND_ALIASES.keySet());
-        // Additional natural variants are generated from supported intents, not random filler.
-        String[] extraPrefixes = {"", "пожалуйста, ", "слушай, ", "эй, ", "ну-ка ", "давай "};
-        String[] extraSuffixes = {"", " пожалуйста", " сейчас", " если можешь"};
+        // Keep the original phrases and add only phrases that resolve to a supported command.
+        for (String phrase : TEXT_SUGGESTIONS) COMMAND_ALIASES.putIfAbsent(phrase, phrase);
+        String[] prefixes = {"", "пожалуйста, ", "слушай, ", "эй, ", "ну-ка ", "давай "};
+        String[] suffixes = {"", " пожалуйста", " сейчас", " если можешь", " хорошо"};
         for (String phrase : COMMAND_ALIASES.keySet()) {
-            for (String prefix : extraPrefixes) {
-                for (String suffix : extraSuffixes) {
-                    String variant = (prefix + phrase + suffix).trim();
-                    if (variant.length() <= 80) phrases.add(variant);
-                    if (phrases.size() >= 1000) break;
-                }
-                if (phrases.size() >= 1000) break;
-            }
             if (phrases.size() >= 1000) break;
+            phrases.add(phrase);
         }
-        // If duplicate overlaps leave the list short, extend only with supported action word orders.
-        String[][] expansions = {
-            {"иди за мной", "за мной иди", "пожалуйста иди за мной", "мне нужно чтобы ты шёл за мной"},
-            {"вернись ко мне", "ко мне возвращайся", "подойди поближе", "иди обратно ко мне"},
-            {"остановись", "перестань идти", "останься на месте", "стой и жди"},
-            {"добудь дерево", "собирай древесину", "наруби мне дерева", "поищи брёвна"},
-            {"добывай руду", "ищи руду", "копай полезные ресурсы", "поищи алмазы в пещере"},
-            {"защищай меня", "охраняй территорию", "атакуй монстров рядом", "защити меня от мобов"},
-            {"пойдём гулять", "исследуй мир со мной", "составь компанию на прогулке", "пойдём осмотрим окрестности"},
-            {"поспи", "отправляйся спать", "найди место для сна", "пора отдохнуть"},
-            {"инвентарь", "покажи содержимое сумки", "сколько у тебя вещей", "что лежит в рюкзаке"},
-            {"отдай ресурсы", "передай мне всё собранное", "отдай накопленные вещи", "выдай все ресурсы"}
-        };
         int round = 0;
-        while (phrases.size() < 1000 && round < 200) {
-            for (String[] group : expansions) {
-                for (String base : group) {
-                    String phrase = base + (round == 0 ? "" : " " + round);
-                    if (phrase.length() <= 80) phrases.add(phrase);
+        while (phrases.size() < 1000 && round < 100) {
+            List<String> snapshot = new ArrayList<>(COMMAND_ALIASES.keySet());
+            for (String base : snapshot) {
+                for (String prefix : prefixes) {
+                    for (String suffix : suffixes) {
+                        String variant = (prefix + base + suffix).trim();
+                        if (variant.length() > 80) continue;
+                        COMMAND_ALIASES.putIfAbsent(variant, COMMAND_ALIASES.get(base));
+                        phrases.add(variant);
+                        if (phrases.size() >= 1000) break;
+                    }
                     if (phrases.size() >= 1000) break;
                 }
                 if (phrases.size() >= 1000) break;
             }
             round++;
         }
+        if (phrases.size() != 1000) throw new IllegalStateException("Expected exactly 1000 NTL phrases, got " + phrases.size());
         return new ArrayList<>(phrases);
     }
 
@@ -437,7 +424,7 @@ public final class NothingLeftCommand {
 
         dispatcher.register(Commands.literal("text")
             .then(Commands.argument("message", StringArgumentType.greedyString())
-                .suggests((ctx, builder) -> ISuggestionProvider.suggest(TEXT_SUGGESTIONS, builder))
+                .suggests((ctx, builder) -> ISuggestionProvider.suggest(ALL_TEXT_SUGGESTIONS, builder))
                 .executes(ctx -> sendText(ctx.getSource(),
                     StringArgumentType.getString(ctx, "message")))));
     }

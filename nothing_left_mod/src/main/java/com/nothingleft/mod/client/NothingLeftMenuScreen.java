@@ -50,7 +50,7 @@ public class NothingLeftMenuScreen extends Screen {
             final int slot = i;
             int x = margin + (i % 2) * (buttonWidth + gap);
             int y = top + (i / 2) * rowHeight;
-            Button button = new Button(x, y, buttonWidth, 19, StringTextComponent.EMPTY,
+            Button button = new Button(x, y, buttonWidth, 19, new StringTextComponent(""),
                     b -> sendCommand(getPhraseForSlot(slot)));
             phraseButtons.add(this.addButton(button));
         }
