@@ -88,6 +88,9 @@ public class NothingLeftEntity extends MobEntity {
     private int miningTravelTicks;
     private int miningSearchTick;
     private int miningNoOreNoticeCooldown;
+    private BlockPos miningCaveTarget;
+    private int miningCaveTravelTicks;
+    private int miningCaveCooldown;
     private int workPauseTicks;
     private int workMoodCheckTick;
     private boolean resumeWoodAfterPause;
@@ -308,6 +311,51 @@ public class NothingLeftEntity extends MobEntity {
             miningTarget = found;
             miningProgress = 0;
             miningTravelTicks = 0;
+            if (miningTarget == null && miningCaveCooldown <= 0) {
+                // Look for a nearby underground, walkable air pocket and pathfind into it.
+                // This gives the companion a simple cave-exploration step before scanning again.
+                double nearestCave = Double.MAX_VALUE;
+                BlockPos cave = null;
+                for (int dx = -16; dx <= 16; dx++) {
+                    for (int dy = -12; dy <= 4; dy++) {
+                        for (int dz = -16; dz <= 16; dz++) {
+                            BlockPos feet = center.offset(dx, dy, dz);
+                            BlockPos head = feet.above();
+                            BlockPos floor = feet.below();
+                            if (!this.level.hasChunkAt(feet) || !this.level.hasChunkAt(head)) continue;
+                            if (this.level.canSeeSky(feet)) continue;
+                            if (!this.level.getBlockState(feet).getCollisionShape(this.level, feet).isEmpty()) continue;
+                            if (!this.level.getBlockState(head).getCollisionShape(this.level, head).isEmpty()) continue;
+                            if (this.level.getBlockState(floor).getCollisionShape(this.level, floor).isEmpty()) continue;
+                            double distance = this.distanceToSqr(feet.getX() + 0.5D, feet.getY(), feet.getZ() + 0.5D);
+                            if (distance > 16.0D && distance < nearestCave) {
+                                nearestCave = distance;
+                                cave = feet;
+                            }
+                        }
+                    }
+                }
+                if (cave != null) {
+                    miningCaveTarget = cave.immutable();
+                    miningCaveTravelTicks = 0;
+                    miningCaveCooldown = 600;
+                    showSubtitle("Поищу пещеру поблизости.");
+                }
+            }
+            if (miningTarget == null && miningCaveTarget != null) {
+                double caveDistance = this.distanceToSqr(miningCaveTarget.getX() + 0.5D,
+                        miningCaveTarget.getY(), miningCaveTarget.getZ() + 0.5D);
+                if (caveDistance <= 4.0D || ++miningCaveTravelTicks >= 200) {
+                    miningCaveTarget = null;
+                    miningCaveTravelTicks = 0;
+                    this.getNavigation().stop();
+                    miningSearchTick = 39;
+                } else {
+                    this.getNavigation().moveTo(miningCaveTarget.getX() + 0.5D,
+                            miningCaveTarget.getY(), miningCaveTarget.getZ() + 0.5D, 0.8D);
+                }
+                return true;
+            }
             if (miningTarget == null) {
                 if (miningNoOreNoticeCooldown <= 0) {
                     showSubtitle("Поблизости не вижу руды. Осмотрюсь ещё раз.");
@@ -382,6 +430,8 @@ public class NothingLeftEntity extends MobEntity {
     public void setMiningEnabled(boolean enabled) {
         miningEnabled = enabled;
         miningTarget = null;
+        miningCaveTarget = null;
+        miningCaveTravelTicks = 0;
         miningProgress = 0;
         miningTravelTicks = 0;
         miningSearchTick = 0;
@@ -677,6 +727,7 @@ public class NothingLeftEntity extends MobEntity {
         tickDoorCloseBehind();
         if (sixSevenTicks > 0 && --sixSevenTicks == 0) this.entityData.set(SIX_SEVEN, false);
         if (miningNoOreNoticeCooldown > 0) miningNoOreNoticeCooldown--;
+        if (miningCaveCooldown > 0) miningCaveCooldown--;
         tryJumpOverObstacle();
         if (!subtitleText.isEmpty()) {
             subtitleTicks++;
