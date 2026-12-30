@@ -81,6 +81,7 @@ public class NothingLeftEntity extends MobEntity {
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
         this.setPersistenceRequired();
+        this.getNavigation().setCanOpenDoors(true);
         this.setCanPickUpLoot(false);
         this.setInvulnerable(true);
     }
@@ -342,7 +343,8 @@ public class NothingLeftEntity extends MobEntity {
             }
             return;
         }
-        if (night && tiredTicks >= 36000 && this.distanceToSqr(owner) <= 64.0D) {
+        boolean earlyRest = night && tiredTicks >= 6000 && this.random.nextInt(18000) == 0;
+        if (night && (tiredTicks >= 36000 || earlyRest) && this.distanceToSqr(owner) <= 64.0D) {
             BlockPos bed = findNearbyBed(this.blockPosition(), 8);
             if (bed != null) {
                 this.startSleeping(bed);
