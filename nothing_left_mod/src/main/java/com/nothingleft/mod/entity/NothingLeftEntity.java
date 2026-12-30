@@ -81,6 +81,8 @@ public class NothingLeftEntity extends MobEntity {
     private BlockPos miningTarget;
     private int miningProgress;
     private int miningSearchTick;
+    private int workPauseTicks;
+    private int workMoodCheckTick;
 
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
@@ -573,9 +575,27 @@ public class NothingLeftEntity extends MobEntity {
         }
         observeEnvironment(owner);
         tickAmbientDialogue(owner);
-        tickWoodGathering(owner);
+        if (workPauseTicks > 0) {
+            workPauseTicks--;
+            if (workPauseTicks == 0) showSubtitle("Ладно, передохнул. Продолжим.");
+        } else {
+            tickWoodGathering(owner);
+        }
         tickCompanionSleep(owner);
+        if (++workMoodCheckTick >= 1200) {
+            workMoodCheckTick = 0;
+            if (mood <= 20 && this.random.nextInt(4) == 0 && (woodGathering || miningEnabled)) {
+                workPauseTicks = 1200;
+                woodGathering = false;
+                miningEnabled = false;
+                this.getNavigation().stop();
+                changeMood(-2);
+                showSubtitle("Заебался немного... Дай передохнуть, потом продолжу.");
+                owner.sendMessage(new StringTextComponent("Nothing_left: Я устал и взял небольшую паузу."), owner.getUUID());
+            }
+        }
         tickRepairEquipment(owner);
+        if (workPauseTicks > 0) return;
         if (tickMining(owner)) return;
         if (protectionTicks > 0) {
             protectionTicks--;
