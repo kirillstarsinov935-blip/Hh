@@ -116,6 +116,9 @@ public class NothingLeftEntity extends MobEntity {
     private BlockPos trackedOpenDoor;
     private int doorCloseDelay;
     private int navigationRefreshTick;
+    private Vector3d lastStuckCheckPosition;
+    private int stuckCheckTicks;
+    private int stuckTicks;
 
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
@@ -1107,7 +1110,8 @@ public class NothingLeftEntity extends MobEntity {
         }
         followUpdateTick++;
         PlayerEntity owner = ownerPlayer == null ? this.level.getNearestPlayer(this, 4096.0D) : this.level.getPlayerByUUID(ownerPlayer);
-        if (owner != null && owner.isAlive() && !owner.isSpectator()) {
+        if (owner != null && owner.isAlive() && !owner.isSpectator()
+                && this.getNavigation().isDone()) {
             // Keep the entity's real yaw/head/body rotation aligned with the player.
             double dx = owner.getX() - this.getX();
             double dz = owner.getZ() - this.getZ();

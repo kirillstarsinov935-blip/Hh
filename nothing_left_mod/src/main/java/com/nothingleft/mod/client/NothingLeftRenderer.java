@@ -82,8 +82,11 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
         if (tool.isEmpty()) return;
         stack.pushPose();
         // Keep the item visible beside the sprite's hand without adding body animation.
-        stack.translate(0.245D, 0.84D, -0.045D);
-        stack.mulPose(Vector3f.ZP.rotationDegrees(-18.0F));
+        float itemPhase = entity.tickCount * 0.28F;
+        float itemBob = (float)Math.sin(itemPhase) * 0.012F;
+        float itemTilt = (float)Math.sin(itemPhase) * 5.0F;
+        stack.translate(0.245D, 0.84D + itemBob, -0.045D);
+        stack.mulPose(Vector3f.ZP.rotationDegrees(-18.0F + itemTilt));
         stack.scale(0.52F, 0.52F, 0.52F);
         net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(
                 tool,
