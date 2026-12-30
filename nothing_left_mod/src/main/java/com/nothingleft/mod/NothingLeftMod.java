@@ -2,6 +2,10 @@ package com.nothingleft.mod;
 
 import com.nothingleft.mod.command.NothingLeftCommand;
 import com.nothingleft.mod.entity.NothingLeftEntity;
+import com.nothingleft.mod.network.ShoulderReleasePacket;
+import net.minecraftforge.fml.network.NetworkRegistry;
+import net.minecraftforge.fml.network.simple.SimpleChannel;
+import java.util.Optional;
 import net.minecraft.entity.EntityClassification;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ai.attributes.GlobalEntityTypeAttributes;
@@ -29,6 +33,10 @@ import net.minecraft.util.math.vector.Vector3d;
 @Mod(NothingLeftMod.MODID)
 public class NothingLeftMod {
     public static final String MODID = "nothingleft";
+    private static final String PROTOCOL_VERSION = "1";
+    public static final SimpleChannel NETWORK = NetworkRegistry.newSimpleChannel(
+        new ResourceLocation(MODID, "main"), () -> PROTOCOL_VERSION,
+        PROTOCOL_VERSION::equals, PROTOCOL_VERSION::equals);
     public static EntityType<NothingLeftEntity> NOTHING_LEFT;
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, MODID);
     public static final RegistryObject<SoundEvent> SOUND_TELEPORT = registerSound("teleport");
@@ -66,8 +74,11 @@ public class NothingLeftMod {
 
     @SubscribeEvent
     public void commonSetup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() ->
-            GlobalEntityTypeAttributes.put(NOTHING_LEFT, NothingLeftEntity.createAttributes().build()));
+        event.enqueueWork(() -> {
+            GlobalEntityTypeAttributes.put(NOTHING_LEFT, NothingLeftEntity.createAttributes().build());
+            NETWORK.registerMessage(0, ShoulderReleasePacket.class, ShoulderReleasePacket::encode,
+                ShoulderReleasePacket::decode, ShoulderReleasePacket::handle);
+        });
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
