@@ -458,7 +458,8 @@ public class NothingLeftEntity extends MobEntity {
                     for (int dy = -3; dy <= 3; dy++) {
                         for (int dz = -5; dz <= 5; dz++) {
                             BlockPos pos = center.offset(dx, dy, dz);
-                            if (!this.level.hasChunkAt(pos)) continue;
+                            // Do not mine the floor directly beneath the companion.
+                            if (pos.getY() < center.getY() || !this.level.hasChunkAt(pos)) continue;
                             net.minecraft.block.Block block = this.level.getBlockState(pos).getBlock();
                             if (block != Blocks.STONE && block != Blocks.ANDESITE
                                     && block != Blocks.DIORITE && block != Blocks.GRANITE) continue;
