@@ -1,6 +1,7 @@
 package com.nothingleft.mod.client;
 
 import com.nothingleft.mod.NothingLeftMod;
+import com.nothingleft.mod.network.ShoulderReleasePacket;
 import com.nothingleft.mod.entity.NothingLeftEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
@@ -12,7 +13,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
-/** Client-only shoulder toggle. No entity interaction or server packet is sent. */
+/** Client-side shoulder visual toggle with server-authoritative release positioning. */
 @Mod.EventBusSubscriber(modid = NothingLeftMod.MODID, value = Dist.CLIENT)
 public final class ClientKeyHandler {
     private static UUID shoulderEntity;
@@ -38,7 +39,11 @@ public final class ClientKeyHandler {
         if (minecraft.player == null || minecraft.level == null || minecraft.screen != null) return;
 
         if (shoulderEntity != null) {
+            UUID releasedEntity = shoulderEntity;
             shoulderEntity = null;
+            // The visual shoulder state is client-only, but the real entity must be
+            // moved by the server or it will remain at its original pickup position.
+            ShoulderReleasePacket.send(releasedEntity);
             return;
         }
 
