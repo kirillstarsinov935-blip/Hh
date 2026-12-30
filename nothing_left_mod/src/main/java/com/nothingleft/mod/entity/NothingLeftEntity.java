@@ -127,8 +127,8 @@ public class NothingLeftEntity extends MobEntity {
     public static AttributeModifierMap.MutableAttribute createAttributes() {
         return MobEntity.createMobAttributes()
             .add(Attributes.MAX_HEALTH, 20.0D)
-            .add(Attributes.MOVEMENT_SPEED, 0.38D)
-            .add(Attributes.FOLLOW_RANGE, 32.0D)
+            .add(Attributes.MOVEMENT_SPEED, 0.48D)
+            .add(Attributes.FOLLOW_RANGE, 64.0D)
             .add(Attributes.ATTACK_DAMAGE, 6.0D);
     }
 
@@ -1158,7 +1158,7 @@ public class NothingLeftEntity extends MobEntity {
             if (++guardScanTick >= 5 || guardTarget == null || !guardTarget.isAlive()) {
                 guardScanTick = 0;
                 List<MobEntity> threats = this.level.getEntitiesOfClass(MobEntity.class,
-                    owner.getBoundingBox().inflate(24.0D),
+                    owner.getBoundingBox().inflate(40.0D),
                     mob -> mob.isAlive() && mob instanceof IMob);
                 guardTarget = threats.stream()
                     .min(Comparator.comparingDouble(mob -> this.distanceToSqr(mob)))
@@ -1179,7 +1179,7 @@ public class NothingLeftEntity extends MobEntity {
                         guardAttackCooldown = 20;
                     }
                 } else {
-                    navigateAroundObstacles(guardTarget.getX(), guardTarget.getY(), guardTarget.getZ(), 1.35D);
+                    navigateAroundObstacles(guardTarget.getX(), guardTarget.getY(), guardTarget.getZ(), 1.75D);
                 }
             } else {
                 this.setTarget(null);
@@ -1205,7 +1205,7 @@ public class NothingLeftEntity extends MobEntity {
                 this.getNavigation().stop();
                 this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
             } else {
-                navigateAroundObstacles(owner.getX(), owner.getY(), owner.getZ(), 1.2D);
+                navigateAroundObstacles(owner.getX(), owner.getY(), owner.getZ(), 1.6D);
             }
             return;
         }
@@ -1246,7 +1246,7 @@ public class NothingLeftEntity extends MobEntity {
                 navigateAroundObstacles(wanderX, wanderY, wanderZ, 0.65D);
             }
         } else if (distance > 2.25D) {
-            navigateAroundObstacles(owner.getX(), owner.getY(), owner.getZ(), owner.isSprinting() ? 1.5D : 1.1D);
+            navigateAroundObstacles(owner.getX(), owner.getY(), owner.getZ(), owner.isSprinting() ? 1.9D : 1.55D);
         } else {
             this.getNavigation().stop();
             this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
