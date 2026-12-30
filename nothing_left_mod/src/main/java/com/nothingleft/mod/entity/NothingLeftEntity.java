@@ -80,6 +80,7 @@ public class NothingLeftEntity extends MobEntity {
     private int woodBreakProgress;
     private int woodTravelTicks;
     private final Set<Long> unreachableWoodTargets = new HashSet<>();
+    private boolean woodNoTreeNoticeShown;
     private int tiredTicks;
     private long tiredMillis;
     private long lastFatigueMillis;
@@ -314,7 +315,15 @@ public class NothingLeftEntity extends MobEntity {
     }
     public boolean isGuardEnabled() { return guardEnabled; }
 
-    public void setWoodGathering(boolean enabled) { woodGathering = enabled; woodGatherTick = 0; woodTarget = null; woodBreakProgress = 0; woodTravelTicks = 0; }
+    public void setWoodGathering(boolean enabled) {
+        woodGathering = enabled;
+        woodGatherTick = 0;
+        woodTarget = null;
+        woodBreakProgress = 0;
+        woodTravelTicks = 0;
+        woodNoTreeNoticeShown = false;
+        if (enabled) unreachableWoodTargets.clear();
+    }
 
     private void prepareHouseSupplies(PlayerEntity owner) {
         if (!(owner instanceof ServerPlayerEntity)) return;
@@ -870,7 +879,7 @@ public class NothingLeftEntity extends MobEntity {
             BlockPos origin = owner.blockPosition();
             BlockPos found = null;
             double best = Double.MAX_VALUE;
-            for (int dx = -8; dx <= 8; dx++) for (int dy = -3; dy <= 5; dy++) for (int dz = -8; dz <= 8; dz++) {
+            for (int dx = -16; dx <= 16; dx++) for (int dy = -5; dy <= 8; dy++) for (int dz = -16; dz <= 16; dz++) {
                 BlockPos candidate = origin.offset(dx, dy, dz);
                 if (!this.level.hasChunkAt(candidate) || unreachableWoodTargets.contains(candidate.asLong())
                         || !this.level.getBlockState(candidate).is(BlockTags.LOGS)) continue;
@@ -880,7 +889,14 @@ public class NothingLeftEntity extends MobEntity {
             woodTarget = found;
             woodBreakProgress = 0;
             woodTravelTicks = 0;
-            if (woodTarget == null) return;
+            if (woodTarget == null) {
+                if (!woodNoTreeNoticeShown) {
+                    showSubtitle("Поблизости нет деревьев. Поищу ещё, когда появятся.");
+                    woodNoTreeNoticeShown = true;
+                }
+                return;
+            }
+            woodNoTreeNoticeShown = false;
         }
         double distance = this.distanceToSqr(woodTarget.getX() + 0.5D, woodTarget.getY(), woodTarget.getZ() + 0.5D);
         if (distance > 4.0D) {
@@ -893,7 +909,10 @@ public class NothingLeftEntity extends MobEntity {
                 woodBreakProgress = 0;
                 woodTravelTicks = 0;
                 this.getNavigation().stop();
-                showSubtitle("До этого дерева не добраться. Поищу другое.");
+                if (!woodNoTreeNoticeShown) {
+                    showSubtitle("До дерева не добраться. Поищу другое.");
+                    woodNoTreeNoticeShown = true;
+                }
             } else {
                 this.getNavigation().moveTo(woodTarget.getX() + 0.5D, woodTarget.getY(), woodTarget.getZ() + 0.5D, 0.8D);
             }
