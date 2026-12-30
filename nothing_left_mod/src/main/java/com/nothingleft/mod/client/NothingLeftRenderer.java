@@ -33,7 +33,7 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
         stack.pushPose();
         // While asleep, align the sprite with the bed instead of facing the camera.
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        float faceYaw = entity.getYRot();
+        float faceYaw = entity.yRot;
         if (!entity.isSleeping() && mc.player != null) {
             double dx = mc.player.getX() - entity.getX();
             double dz = mc.player.getZ() - entity.getZ();

@@ -1402,7 +1402,7 @@ public class NothingLeftEntity extends MobEntity {
             environment = "rain";
         } else if (house) {
             environment = "house";
-        } else if (!canSeeSkyThroughNearbyOpening(pos) && pos.getY() < 50) {
+        } else if (isActuallyInsideCave(pos)) {
             environment = "cave";
         } else if (!canSeeSkyThroughNearbyOpening(pos)) {
             environment = "house";
@@ -1434,6 +1434,31 @@ public class NothingLeftEntity extends MobEntity {
         owner.sendMessage(new StringTextComponent("Nothing_left: " + remark), owner.getUUID());
     }
 
+    // Require a genuinely underground, roofed and enclosed space before calling it a cave.
+    private boolean isActuallyInsideCave(BlockPos origin) {
+        if (!this.level.hasChunkAt(origin)) return false;
+        int surfaceY = this.level.getHeight(net.minecraft.world.gen.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, origin.getX(), origin.getZ());
+        if (origin.getY() > surfaceY - 4) return false;
+        int roofBlocks = 0;
+        for (int dy = 1; dy <= 5; dy++) {
+            BlockPos above = origin.above(dy);
+            if (!this.level.hasChunkAt(above)) return false;
+            if (!this.level.getBlockState(above).getCollisionShape(this.level, above).isEmpty()) roofBlocks++;
+        }
+        if (roofBlocks < 3) return false;
+        int openCells = 0;
+        int solidSides = 0;
+        int[][] sides = {{1,0,0},{-1,0,0},{0,0,1},{0,0,-1}};
+        for (int[] side : sides) {
+            BlockPos adjacent = origin.offset(side[0], side[1], side[2]);
+            if (!this.level.hasChunkAt(adjacent)) continue;
+            if (this.level.getBlockState(adjacent).getCollisionShape(this.level, adjacent).isEmpty()) openCells++;
+            else solidSides++;
+        }
+        BlockPos head = origin.above();
+        if (!this.level.hasChunkAt(head) || !this.level.getBlockState(origin).getCollisionShape(this.level, origin).isEmpty() || !this.level.getBlockState(head).getCollisionShape(this.level, head).isEmpty()) return false;
+        return openCells >= 1 && solidSides >= 2;
+    }
     // Detect actual outside sight through open doors and transparent windows.
     // The test only considers loaded blocks and ray-traces from the companion's eyes,
     // so a nearby opening hidden behind a solid wall is not mistaken for a view.
@@ -1495,7 +1520,7 @@ public class NothingLeftEntity extends MobEntity {
         BlockPos pos = this.blockPosition();
         String line;
         boolean skyVisibleNearby = canSeeSkyThroughNearbyOpening(pos);
-        if (!skyVisibleNearby && pos.getY() < 50) {
+        if (!skyVisibleNearby && isActuallyInsideCave(pos)) {
             String[] lines = {"Тут под землёй совсем не видно неба.", "Интересно, что мы найдём глубже?", "В шахте время как будто теряется.", "Смотри под ноги, тут легко заблудиться."};
             line = lines[this.random.nextInt(lines.length)];
         } else if (!skyVisibleNearby) {
