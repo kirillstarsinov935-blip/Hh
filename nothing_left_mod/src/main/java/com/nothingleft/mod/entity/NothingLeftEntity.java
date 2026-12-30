@@ -228,7 +228,12 @@ public class NothingLeftEntity extends MobEntity {
             new ItemStack(Blocks.OAK_PLANKS, 64), new ItemStack(Blocks.OAK_PLANKS, 64),
             new ItemStack(Blocks.COBBLESTONE, 64), new ItemStack(Blocks.COBBLESTONE, 64)
         };
-        for (ItemStack stack : supplies) storeItem(stack);
+        if (!storeItemsAtomically(supplies)) {
+            houseHelpOffered = false;
+            showSubtitle("Я хочу принести материалы, но мой инвентарь занят. Освободи немного места.");
+            owner.sendMessage(new StringTextComponent("Nothing_left: Не могу подготовить все материалы — освободи место в моём инвентаре."), owner.getUUID());
+            return;
+        }
         if (owner instanceof ServerPlayerEntity) {
             giveStoredItems((ServerPlayerEntity) owner);
             showSubtitle("Я принёс тебе стекло, доски и булыжник. По две стака каждого!");
@@ -274,10 +279,7 @@ public class NothingLeftEntity extends MobEntity {
         net.minecraft.block.BlockState state = this.level.getBlockState(target);
         TileEntity tile = this.level.getBlockEntity(target);
         List<ItemStack> drops = net.minecraft.block.Block.getDrops(state, (ServerWorld) this.level, target, tile, this, new ItemStack(Items.IRON_PICKAXE));
-        boolean storedAll = true;
-        for (ItemStack drop : drops) {
-            if (!storeItem(drop)) { storedAll = false; break; }
-        }
+        boolean storedAll = storeItemsAtomically(drops.toArray(new ItemStack[0]));
         if (!storedAll) {
             miningEnabled = false;
             showSubtitle("Мой инвентарь заполнен. Забери добычу.");
@@ -435,39 +437,45 @@ public class NothingLeftEntity extends MobEntity {
     }
 
     private boolean storeItem(ItemStack incoming) {
-        if (incoming == null || incoming.isEmpty()) return true;
-        int capacity = 0;
-        int maxStack = incoming.getMaxStackSize();
-        for (ItemStack stored : companionInventory) {
-            if (stored.isEmpty()) {
-                capacity += maxStack;
-            } else if (ItemStack.isSame(stored, incoming) && ItemStack.tagMatches(stored, incoming)) {
-                capacity += Math.max(0, stored.getMaxStackSize() - stored.getCount());
-            }
-        }
-        if (capacity < incoming.getCount()) return false;
+        return storeItemsAtomically(new ItemStack[] { incoming });
+    }
 
-        ItemStack remaining = incoming.copy();
-        for (ItemStack stored : companionInventory) {
-            if (remaining.isEmpty()) break;
-            if (!stored.isEmpty() && ItemStack.isSame(stored, remaining) && ItemStack.tagMatches(stored, remaining)) {
-                int moved = Math.min(remaining.getCount(), stored.getMaxStackSize() - stored.getCount());
-                if (moved > 0) {
-                    stored.grow(moved);
+    // Work on a copy first: either every stack fits, or the real inventory stays untouched.
+    private boolean storeItemsAtomically(ItemStack[] incomingItems) {
+        NonNullList<ItemStack> working = NonNullList.withSize(companionInventory.size(), ItemStack.EMPTY);
+        for (int slot = 0; slot < companionInventory.size(); slot++) {
+            working.set(slot, companionInventory.get(slot).copy());
+        }
+        for (ItemStack incoming : incomingItems) {
+            if (incoming == null || incoming.isEmpty()) continue;
+            int maxStack = incoming.getMaxStackSize();
+            ItemStack remaining = incoming.copy();
+
+            for (ItemStack stored : working) {
+                if (remaining.isEmpty()) break;
+                if (!stored.isEmpty() && ItemStack.isSame(stored, remaining) && ItemStack.tagMatches(stored, remaining)) {
+                    int moved = Math.min(remaining.getCount(), stored.getMaxStackSize() - stored.getCount());
+                    if (moved > 0) {
+                        stored.grow(moved);
+                        remaining.shrink(moved);
+                    }
+                }
+            }
+            for (int slot = 0; slot < working.size() && !remaining.isEmpty(); slot++) {
+                if (working.get(slot).isEmpty()) {
+                    int moved = Math.min(remaining.getCount(), maxStack);
+                    ItemStack placed = remaining.copy();
+                    placed.setCount(moved);
+                    working.set(slot, placed);
                     remaining.shrink(moved);
                 }
             }
+            if (!remaining.isEmpty()) return false;
         }
-        for (int slot = 0; slot < companionInventory.size() && !remaining.isEmpty(); slot++) {
-            if (companionInventory.get(slot).isEmpty()) {
-                int moved = Math.min(remaining.getCount(), maxStack);
-                ItemStack placed = remaining.copy();
-                placed.setCount(moved);
-                companionInventory.set(slot, placed);
-                remaining.shrink(moved);
-            }
+        for (int slot = 0; slot < companionInventory.size(); slot++) {
+            companionInventory.set(slot, working.get(slot));
         }
-        return remaining.isEmpty();
+        return true;
     }
 
     private void tickWoodGathering(PlayerEntity owner) {
