@@ -367,6 +367,9 @@ public final class NothingLeftCommand {
             entity.giveStoredItems(player);
             return say(player, entity, "Держи всё, что я собрал.");
         }
+        if (command.equals("помоги мне") || command.equals("мне нужна помощь") || command.equals("помоги")) {
+            return say(player, entity, "Что делаем? Напиши: «защищай меня», «собирай дерево» или «добывай руду».");
+        }
         if (command.contains("собирай ресурсы") || command.contains("собирай дерево")) {
             entity.setWoodGathering(true);
             return say(player, entity, "Ладно, буду понемногу собирать древесину поблизости.");

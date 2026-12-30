@@ -71,6 +71,8 @@ public class NothingLeftEntity extends MobEntity {
     private final NonNullList<ItemStack> companionInventory = NonNullList.withSize(27, ItemStack.EMPTY);
     private boolean woodGathering;
     private int woodGatherTick;
+    private BlockPos woodTarget;
+    private int woodBreakProgress;
     private int tiredTicks;
     private int sleepTicks;
     private boolean companionSleeping;
@@ -214,7 +216,7 @@ public class NothingLeftEntity extends MobEntity {
     public void setGuardEnabled(boolean enabled) { this.guardEnabled = enabled; }
     public boolean isGuardEnabled() { return guardEnabled; }
 
-    public void setWoodGathering(boolean enabled) { woodGathering = enabled; woodGatherTick = 0; }
+    public void setWoodGathering(boolean enabled) { woodGathering = enabled; woodGatherTick = 0; woodTarget = null; woodBreakProgress = 0; }
 
     private void prepareHouseSupplies(PlayerEntity owner) {
         ItemStack[] supplies = {
@@ -449,23 +451,44 @@ public class NothingLeftEntity extends MobEntity {
     }
 
     private void tickWoodGathering(PlayerEntity owner) {
-        if (!woodGathering || ++woodGatherTick < 80 || this.distanceToSqr(owner) > 100.0D) return;
-        woodGatherTick = 0;
-        BlockPos origin = owner.blockPosition();
-        for (int dx = -5; dx <= 5; dx++) for (int dy = -2; dy <= 4; dy++) for (int dz = -5; dz <= 5; dz++) {
-            BlockPos target = origin.offset(dx, dy, dz);
-            if (!this.level.getBlockState(target).is(BlockTags.LOGS)) continue;
-            ItemStack log = new ItemStack(this.level.getBlockState(target).getBlock().asItem());
-            if (log.isEmpty() || !storeItem(log)) {
-                woodGathering = false;
-                showSubtitle("Инвентарь забит. Тебе отдать или в сундук сложить?");
-                owner.sendMessage(new StringTextComponent("Nothing_left: Инвентарь забит. Напиши «отдай ресурсы» или «сложи в сундук»."), owner.getUUID());
-                return;
+        if (!woodGathering || this.distanceToSqr(owner) > 400.0D) return;
+        if (woodTarget == null || !this.level.getBlockState(woodTarget).is(BlockTags.LOGS)) {
+            if (++woodGatherTick < 40) return;
+            woodGatherTick = 0;
+            BlockPos origin = owner.blockPosition();
+            BlockPos found = null;
+            double best = Double.MAX_VALUE;
+            for (int dx = -8; dx <= 8; dx++) for (int dy = -3; dy <= 5; dy++) for (int dz = -8; dz <= 8; dz++) {
+                BlockPos candidate = origin.offset(dx, dy, dz);
+                if (!this.level.getBlockState(candidate).is(BlockTags.LOGS)) continue;
+                double distance = this.distanceToSqr(candidate.getX() + 0.5D, candidate.getY(), candidate.getZ() + 0.5D);
+                if (distance < best) { best = distance; found = candidate; }
             }
-            this.level.destroyBlock(target, false);
-            showSubtitle("Я нашёл древесину и положил её в свой инвентарь.");
+            woodTarget = found;
+            woodBreakProgress = 0;
+            if (woodTarget == null) return;
+        }
+        double distance = this.distanceToSqr(woodTarget.getX() + 0.5D, woodTarget.getY(), woodTarget.getZ() + 0.5D);
+        if (distance > 4.0D) {
+            this.getNavigation().moveTo(woodTarget.getX() + 0.5D, woodTarget.getY(), woodTarget.getZ() + 0.5D, 0.8D);
             return;
         }
+        this.getNavigation().stop();
+        this.swing(Hand.MAIN_HAND);
+        if (++woodBreakProgress < 40) return;
+        ItemStack log = new ItemStack(this.level.getBlockState(woodTarget).getBlock().asItem());
+        if (log.isEmpty() || !storeItem(log)) {
+            woodGathering = false;
+            woodTarget = null;
+            showSubtitle("Инвентарь забит. Тебе отдать или в сундук сложить?");
+            owner.sendMessage(new StringTextComponent("Nothing_left: Инвентарь забит. Напиши «отдай ресурсы» или «сложи в сундук»."),
+                owner.getUUID());
+            return;
+        }
+        this.level.destroyBlock(woodTarget, false);
+        woodTarget = null;
+        woodBreakProgress = 0;
+        showSubtitle("Срубил одно бревно и положил к себе.");
     }
 
     public boolean isWaitingForItem(PlayerEntity player) {
