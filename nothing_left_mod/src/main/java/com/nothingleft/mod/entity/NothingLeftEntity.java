@@ -53,6 +53,9 @@ public class NothingLeftEntity extends MobEntity {
     private int subtitleIndex;
     private int subtitleTicks;
     private int subtitleHold;
+    private int environmentScanTick;
+    private int environmentCooldown;
+    private String lastEnvironment = "";
 
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
@@ -241,6 +244,7 @@ public class NothingLeftEntity extends MobEntity {
             this.getNavigation().stop();
             return;
         }
+        observeEnvironment(owner);
         if (protectionTicks > 0) {
             protectionTicks--;
             if (++protectionScanTick >= 5) {
@@ -337,6 +341,91 @@ public class NothingLeftEntity extends MobEntity {
         }
     }
 
+
+
+    // Periodically inspect the owner's surroundings and react only when the detected
+    // environment changes. This keeps dialogue from repeating every few seconds.
+    private void observeEnvironment(PlayerEntity owner) {
+        if (environmentCooldown > 0) environmentCooldown--;
+        if (++environmentScanTick < 100) return;
+        environmentScanTick = 0;
+
+        BlockPos pos = owner.blockPosition();
+        boolean house = isInsideHouse(pos);
+        String environment = "";
+
+        if (this.level.isThundering()) {
+            environment = "thunder";
+        } else if (this.level.isRaining()) {
+            environment = "rain";
+        } else if (house) {
+            environment = "house";
+        } else if (!this.level.canSeeSky(pos.above())) {
+            environment = "cave";
+        } else if (this.level.getFluidState(pos).isWater()) {
+            environment = "water";
+        } else if (hasNearbyLeaves(pos)) {
+            environment = "forest";
+        } else {
+            long time = this.level.getDayTime() % 24000L;
+            environment = (time >= 13000L && time < 23000L) ? "night" : "outdoors";
+        }
+
+        if (environment.equals(lastEnvironment) || environmentCooldown > 0) return;
+        lastEnvironment = environment;
+        environmentCooldown = 600;
+
+        String remark;
+        switch (environment) {
+            case "thunder": remark = "Гроза начинается... Лучше переждать её в укрытии."; break;
+            case "rain": remark = "Дождь пошёл. Может, найдём место под крышей?"; break;
+            case "house": remark = "О, похоже, это чей-то дом! Тут есть крыша и стены. Уютно."; break;
+            case "cave": remark = "Мы в пещере. Тут темно, давай будем осторожны."; break;
+            case "water": remark = "Вода! Надеюсь, здесь не слишком глубоко."; break;
+            case "forest": remark = "Смотри, вокруг деревья. Похоже, мы в лесу."; break;
+            case "night": remark = "Уже ночь. В темноте могут появиться опасные мобы."; break;
+            default: remark = "Мы на открытом месте. Интересно, что найдём дальше?";
+        }
+        this.showSubtitle(remark);
+        owner.sendMessage(new StringTextComponent("Nothing_left: " + remark), owner.getUUID());
+    }
+
+    private boolean isInsideHouse(BlockPos pos) {
+        BlockPos roofPos = pos.above(2);
+        if (this.level.getBlockState(roofPos).getCollisionShape(this.level, roofPos).isEmpty()) return false;
+
+        int walls = 0;
+        BlockPos[] wallPositions = new BlockPos[] {
+            pos.north(), pos.south(), pos.east(), pos.west(),
+            pos.north().above(), pos.south().above(), pos.east().above(), pos.west().above()
+        };
+        for (BlockPos wallPos : wallPositions) {
+            if (!this.level.getBlockState(wallPos).getCollisionShape(this.level, wallPos).isEmpty()) walls++;
+        }
+        if (walls < 2) return false;
+
+        // A roof plus multiple walls is the main signal; familiar home blocks
+        // strengthen the result without requiring a specific house design.
+        int homeBlocks = 0;
+        for (BlockPos check : BlockPos.betweenClosed(pos.offset(-4, -1, -4), pos.offset(4, 3, 4))) {
+            net.minecraft.block.Block block = this.level.getBlockState(check).getBlock();
+            if (block == net.minecraft.block.Blocks.BED
+                    || block == net.minecraft.block.Blocks.CRAFTING_TABLE
+                    || block == net.minecraft.block.Blocks.CHEST
+                    || block == net.minecraft.block.Blocks.FURNACE
+                    || block == net.minecraft.block.Blocks.BARREL) {
+                homeBlocks++;
+            }
+        }
+        return walls >= 3 || homeBlocks > 0;
+    }
+
+    private boolean hasNearbyLeaves(BlockPos center) {
+        for (BlockPos check : BlockPos.betweenClosed(center.offset(-5, -2, -5), center.offset(5, 5, 5))) {
+            if (this.level.getBlockState(check).is(net.minecraft.tags.BlockTags.LEAVES)) return true;
+        }
+        return false;
+    }
 
     private void tryJumpOverObstacle() {
         if (!this.isOnGround() || this.isPassenger()) return;
