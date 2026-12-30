@@ -73,24 +73,24 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
 
     private static void renderWorkTool(NothingLeftEntity entity, MatrixStack stack,
                                        IRenderTypeBuffer buffers, int packedLight) {
-        net.minecraft.item.ItemStack tool = net.minecraft.item.ItemStack.EMPTY;
-        if (entity.isMiningTaskActive()) {
-            tool = new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_PICKAXE);
-        } else if (entity.isWoodTaskActive()) {
-            tool = new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_AXE);
-        }
+        int mode = entity.getHeldToolMode();
+        net.minecraft.item.ItemStack tool = mode == 2
+                ? new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_PICKAXE)
+                : mode == 1 ? new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_AXE)
+                : net.minecraft.item.ItemStack.EMPTY;
         if (tool.isEmpty()) return;
         stack.pushPose();
-        // Keep the item visible beside the sprite's hand without adding body animation.
+        // The character is a flat sprite, so render the tool in the same front
+        // plane as the hand. GUI transform keeps the item facing the viewer
+        // instead of turning it edge-on with a 3D player-arm transform.
         float itemPhase = entity.tickCount * 0.28F;
-        float itemBob = (float)Math.sin(itemPhase) * 0.012F;
-        float itemTilt = (float)Math.sin(itemPhase) * 5.0F;
-        stack.translate(0.245D, 0.84D + itemBob, -0.045D);
-        stack.mulPose(Vector3f.ZP.rotationDegrees(-18.0F + itemTilt));
-        stack.scale(0.52F, 0.52F, 0.52F);
+        float itemBob = (float)Math.sin(itemPhase) * 0.008F;
+        stack.translate(0.225D, 0.80D + itemBob, -0.075D);
+        stack.mulPose(Vector3f.ZP.rotationDegrees(-28.0F));
+        stack.scale(0.46F, 0.46F, 0.46F);
         net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(
                 tool,
-                net.minecraft.client.renderer.model.ItemCameraTransforms.TransformType.THIRD_PERSON_RIGHT_HAND,
+                net.minecraft.client.renderer.model.ItemCameraTransforms.TransformType.GUI,
                 packedLight, OverlayTexture.NO_OVERLAY, stack, buffers);
         stack.popPose();
     }

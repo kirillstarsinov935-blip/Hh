@@ -44,6 +44,7 @@ public class NothingLeftEntity extends MobEntity {
     private static final DataParameter<Integer> FATIGUE = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.INT);
     private static final DataParameter<Boolean> SIX_SEVEN = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.BOOLEAN);
     private static final DataParameter<Boolean> PETTING = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.BOOLEAN);
+    private static final DataParameter<Integer> HELD_TOOL_MODE = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.INT);
     private UUID pettingPlayer;
     private int mood = 50;
     private int sixSevenTicks;
@@ -146,6 +147,7 @@ public class NothingLeftEntity extends MobEntity {
         this.entityData.define(FATIGUE, 0);
         this.entityData.define(SIX_SEVEN, false);
         this.entityData.define(PETTING, false);
+        this.entityData.define(HELD_TOOL_MODE, 0);
     }
 
     public String getSubtitleText() { return this.entityData.get(SUBTITLE); }
@@ -153,6 +155,7 @@ public class NothingLeftEntity extends MobEntity {
     public int getFatiguePercent() { return this.entityData.get(FATIGUE); }
     public boolean isMiningTaskActive() { return miningEnabled; }
     public boolean isWoodTaskActive() { return woodGathering; }
+    public int getHeldToolMode() { return this.entityData.get(HELD_TOOL_MODE); }
     public int getInventoryUsedSlots() {
         int used = 0;
         for (ItemStack stack : companionInventory) if (!stack.isEmpty()) used++;
@@ -981,13 +984,42 @@ public class NothingLeftEntity extends MobEntity {
             BlockPos origin = owner.blockPosition();
             BlockPos found = null;
             double best = Double.MAX_VALUE;
-            for (int dx = -100; dx <= 100; dx++) for (int dy = -5; dy <= 8; dy++) for (int dz = -100; dz <= 100; dz++) {
-                if (dx * dx + dz * dz > 10000) continue;
-                BlockPos candidate = origin.offset(dx, dy, dz);
-                if (!this.level.hasChunkAt(candidate) || unreachableWoodTargets.contains(candidate.asLong())
-                        || !this.level.getBlockState(candidate).is(BlockTags.LOGS)) continue;
-                double distance = this.distanceToSqr(candidate.getX() + 0.5D, candidate.getY(), candidate.getZ() + 0.5D);
-                if (distance < best) { best = distance; found = candidate; }
+            // Find the BASE of a tree, not whichever log happens to be closest.
+            // This lets the companion walk to the trunk and chop upward through
+            // a vertical column of up to eight log blocks, even when the crown
+            // is several blocks above its head.
+            for (int dx = -32; dx <= 32; dx++) {
+                for (int dy = -8; dy <= 16; dy++) {
+                    for (int dz = -32; dz <= 32; dz++) {
+                        if (dx * dx + dz * dz > 1024) continue;
+                        BlockPos candidate = origin.offset(dx, dy, dz);
+                        if (!this.level.hasChunkAt(candidate)
+                                || !this.level.getBlockState(candidate).is(BlockTags.LOGS)) continue;
+                        BlockPos base = candidate;
+                        for (int down = 1; down < 8; down++) {
+                            BlockPos below = base.below();
+                            if (!this.level.hasChunkAt(below)
+                                    || !this.level.getBlockState(below).is(BlockTags.LOGS)) break;
+                            base = below;
+                        }
+                        if (unreachableWoodTargets.contains(base.asLong())) continue;
+                        int columnHeight = 0;
+                        for (int up = 0; up < 8; up++) {
+                            BlockPos logPos = base.above(up);
+                            if (!this.level.hasChunkAt(logPos)
+                                    || !this.level.getBlockState(logPos).is(BlockTags.LOGS)) break;
+                            columnHeight++;
+                        }
+                        if (columnHeight == 0) continue;
+                        double horizontal = (base.getX() + 0.5D - this.getX()) * (base.getX() + 0.5D - this.getX())
+                                + (base.getZ() + 0.5D - this.getZ()) * (base.getZ() + 0.5D - this.getZ());
+                        double score = horizontal + Math.abs(base.getY() - this.getY()) * 0.15D;
+                        if (score < best) {
+                            best = score;
+                            found = base.immutable();
+                        }
+                    }
+                }
             }
             woodTarget = found;
             woodBreakProgress = 0;
@@ -1006,8 +1038,12 @@ public class NothingLeftEntity extends MobEntity {
             }
         }
         if (woodDialogueCooldown > 0) woodDialogueCooldown--;
-        double distance = this.distanceToSqr(woodTarget.getX() + 0.5D, woodTarget.getY(), woodTarget.getZ() + 0.5D);
-        if (distance > 4.0D) {
+        // Approach the trunk horizontally. Do not ask pathfinding to climb to
+        // the upper log that is currently being chopped.
+        double dx = woodTarget.getX() + 0.5D - this.getX();
+        double dz = woodTarget.getZ() + 0.5D - this.getZ();
+        double horizontalDistanceSqr = dx * dx + dz * dz;
+        if (horizontalDistanceSqr > 4.0D) {
             if (++woodTravelTicks >= 200) {
                 unreachableWoodTargets.add(woodTarget.asLong());
                 while (unreachableWoodTargets.size() > 128) {
@@ -1022,28 +1058,42 @@ public class NothingLeftEntity extends MobEntity {
                     woodNoTreeNoticeShown = true;
                 }
             } else {
-                this.getNavigation().moveTo(woodTarget.getX() + 0.5D, woodTarget.getY(), woodTarget.getZ() + 0.5D, 0.8D);
+                this.getNavigation().moveTo(woodTarget.getX() + 0.5D, this.getY(),
+                        woodTarget.getZ() + 0.5D, 0.8D);
             }
             return;
         }
         woodTravelTicks = 0;
         this.getNavigation().stop();
-        this.swing(Hand.MAIN_HAND);
-        // Advance the chopping animation every tick; without this increment the
-        // companion would stand at the tree forever and never collect the log.
+        this.getLookControl().setLookAt(woodTarget.getX() + 0.5D, woodTarget.getY() + 0.5D,
+                woodTarget.getZ() + 0.5D, 20.0F, 20.0F);
+        if (woodBreakProgress % 8 == 0) this.swing(Hand.MAIN_HAND);
         woodBreakProgress++;
         this.level.destroyBlockProgress(this.getId(), woodTarget, Math.min(9, woodBreakProgress * 10 / 40));
         if (woodBreakProgress < 40) return;
-        ItemStack log = new ItemStack(this.level.getBlockState(woodTarget).getBlock().asItem());
+
+        BlockPos broken = woodTarget;
+        ItemStack log = new ItemStack(this.level.getBlockState(broken).getBlock().asItem());
         if (log.isEmpty() || !storeItem(log)) {
-            this.level.destroyBlockProgress(this.getId(), woodTarget, -1);
+            this.level.destroyBlockProgress(this.getId(), broken, -1);
             handleFullInventory(owner);
             return;
         }
-        this.level.destroyBlockProgress(this.getId(), woodTarget, -1);
-        this.level.destroyBlock(woodTarget, false);
-        if (woodDialogueCooldown <= 0) { showSubtitle("Готово, бревно у меня. Ищу следующее дерево."); woodDialogueCooldown = 1200; }
-        woodTarget = null;
+        this.level.destroyBlockProgress(this.getId(), broken, -1);
+        this.level.destroyBlock(broken, false);
+        BlockPos nextLog = broken.above();
+        // Continue up the same trunk, but never climb higher than eight blocks
+        // from the original base. The next log is selected only after the
+        // previous one has actually been collected and removed.
+        if (this.level.hasChunkAt(nextLog) && this.level.getBlockState(nextLog).is(BlockTags.LOGS)) {
+            woodTarget = nextLog;
+        } else {
+            if (woodDialogueCooldown <= 0) {
+                showSubtitle("Готово, бревно у меня. Ищу следующее дерево.");
+                woodDialogueCooldown = 1200;
+            }
+            woodTarget = null;
+        }
         woodBreakProgress = 0;
     }
 
@@ -1104,6 +1154,7 @@ public class NothingLeftEntity extends MobEntity {
         super.tick();
         if (this.level.isClientSide) return;
         keepCurrentChunkLoaded();
+        this.entityData.set(HELD_TOOL_MODE, miningEnabled ? 2 : (woodGathering ? 1 : 0));
         tickDoorCloseBehind();
         if (sixSevenTicks > 0 && --sixSevenTicks == 0) this.entityData.set(SIX_SEVEN, false);
         if (miningNoOreNoticeCooldown > 0) miningNoOreNoticeCooldown--;
