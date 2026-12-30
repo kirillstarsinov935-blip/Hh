@@ -441,9 +441,8 @@ public class NothingLeftEntity extends MobEntity {
         List<ItemStack> drops = net.minecraft.block.Block.getDrops(state, (ServerWorld) this.level, target, tile, this, new ItemStack(Items.IRON_PICKAXE));
         boolean storedAll = storeItemsAtomically(drops.toArray(new ItemStack[0]));
         if (!storedAll) {
-            miningEnabled = false;
-            showSubtitle("Мой инвентарь заполнен. Забери добычу.");
-            owner.sendMessage(new StringTextComponent("Nothing_left: Инвентарь забит. Напиши «отдай ресурсы» или «сложи в сундук»."), owner.getUUID());
+            this.level.destroyBlockProgress(this.getId(), target, -1);
+            handleFullInventory(owner);
             return true;
         }
         this.level.destroyBlockProgress(this.getId(), target, -1);
@@ -452,6 +451,29 @@ public class NothingLeftEntity extends MobEntity {
         miningProgress = 0;
         showSubtitle("Добыл руду и положил её в свой инвентарь.");
         return true;
+    }
+
+    // When the 27-slot inventory is full, stop both jobs and bring the companion
+    // back to the owner so the player can choose to receive the items or use a chest.
+    private void handleFullInventory(PlayerEntity owner) {
+        woodGathering = false;
+        miningEnabled = false;
+        woodTarget = null;
+        miningTarget = null;
+        woodBreakProgress = 0;
+        miningProgress = 0;
+        woodTravelTicks = 0;
+        miningTravelTicks = 0;
+        this.getNavigation().stop();
+        if (owner instanceof ServerPlayerEntity) {
+            Vector3d look = owner.getLookAngle();
+            this.teleportTo(owner.getX() - look.x * 2.5D, owner.getY(), owner.getZ() - look.z * 2.5D);
+            this.playSound(NothingLeftMod.SOUND_TELEPORT.get(), 0.55F, 1.0F);
+        }
+        String line = "Инвентарь забит. Тебе отдать или в сундук сложить?";
+        showSubtitle(line);
+        owner.sendMessage(new StringTextComponent("Nothing_left: " + line
+                + " Напиши «отдай ресурсы» или «сложи в сундук»."), owner.getUUID());
     }
 
     private boolean isMiningResource(net.minecraft.block.Block block) {
@@ -723,11 +745,8 @@ public class NothingLeftEntity extends MobEntity {
         if (woodBreakProgress < 40) return;
         ItemStack log = new ItemStack(this.level.getBlockState(woodTarget).getBlock().asItem());
         if (log.isEmpty() || !storeItem(log)) {
-            woodGathering = false;
-            woodTarget = null;
-            showSubtitle("Инвентарь забит. Тебе отдать или в сундук сложить?");
-            owner.sendMessage(new StringTextComponent("Nothing_left: Инвентарь забит. Напиши «отдай ресурсы» или «сложи в сундук»."),
-                owner.getUUID());
+            this.level.destroyBlockProgress(this.getId(), woodTarget, -1);
+            handleFullInventory(owner);
             return;
         }
         this.level.destroyBlockProgress(this.getId(), woodTarget, -1);
