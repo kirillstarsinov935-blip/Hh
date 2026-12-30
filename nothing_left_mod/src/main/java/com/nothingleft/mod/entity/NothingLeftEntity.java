@@ -203,6 +203,7 @@ public class NothingLeftEntity extends MobEntity {
         tag.putInt("TiredTicks", tiredTicks);
         tag.putLong("TiredMillis", tiredMillis);
         tag.putBoolean("SleepRequested", sleepRequested);
+        tag.putBoolean("HouseHelpOffered", houseHelpOffered);
         long[] visitedCaves = new long[visitedCavePositions.size()];
         int visitedIndex = 0;
         for (Long packed : visitedCavePositions) visitedCaves[visitedIndex++] = packed;
@@ -242,6 +243,7 @@ public class NothingLeftEntity extends MobEntity {
         tiredTicks = tag.contains("TiredTicks") ? Math.max(0, tag.getInt("TiredTicks")) : 0;
         tiredMillis = tag.contains("TiredMillis") ? Math.max(0L, tag.getLong("TiredMillis")) : tiredTicks * 50L;
         sleepRequested = tag.getBoolean("SleepRequested");
+        houseHelpOffered = tag.getBoolean("HouseHelpOffered");
         lastFatigueMillis = System.currentTimeMillis();
         visitedCavePositions.clear();
         for (long packed : tag.getLongArray("VisitedCavePositions")) visitedCavePositions.add(packed);
@@ -1168,7 +1170,10 @@ public class NothingLeftEntity extends MobEntity {
                     this.getNavigation().stop();
                     if (guardAttackCooldown <= 0) {
                         this.swing(Hand.MAIN_HAND);
-                        this.doHurtTarget(guardTarget);
+                        // NTL is intentionally overpowered against hostile mobs: one hit kills.
+                        // Use the normal mob damage source so kill credit and loot attribution remain intact.
+                        guardTarget.hurt(DamageSource.mobAttack(this),
+                                Math.max(100.0F, guardTarget.getMaxHealth() * 100.0F));
                         guardAttackCooldown = 20;
                     }
                 } else {
@@ -1464,7 +1469,8 @@ public class NothingLeftEntity extends MobEntity {
             owner.sendMessage(new StringTextComponent("Nothing_left: " + houseLine), owner.getUUID());
             return;
         }
-        if (!house) houseHelpOffered = false;
+        // Once the home supplies have been offered, keep the flag for this companion.
+        // Leaving the house, dying, or returning must not grant a second bundle.
 
         String environment = "";
         if (this.level.isThundering()) {
