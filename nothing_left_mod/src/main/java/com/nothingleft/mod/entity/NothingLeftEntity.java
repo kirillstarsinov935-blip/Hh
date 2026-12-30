@@ -928,6 +928,10 @@ public class NothingLeftEntity extends MobEntity {
         observeEnvironment(owner);
         tickAmbientDialogue(owner);
         if (tickNightStargazing(owner)) return;
+        // Update fatigue and sleep before any work tick. If sleep starts now, the
+        // companion must not chop or mine for one extra tick while already in bed.
+        tickCompanionSleep(owner);
+        if (companionSleeping) return;
         if (workPauseTicks > 0) {
             workPauseTicks--;
             if (workPauseTicks == 0) {
@@ -940,8 +944,6 @@ public class NothingLeftEntity extends MobEntity {
         } else {
             tickWoodGathering(owner);
         }
-        tickCompanionSleep(owner);
-        if (companionSleeping) return;
         if (++workMoodCheckTick >= 1200) {
             workMoodCheckTick = 0;
             if (mood <= 20 && this.random.nextInt(4) == 0 && (woodGathering || miningEnabled)) {
