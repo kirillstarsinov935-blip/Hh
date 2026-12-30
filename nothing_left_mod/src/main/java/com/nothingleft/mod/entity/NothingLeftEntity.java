@@ -407,22 +407,30 @@ public class NothingLeftEntity extends MobEntity {
         // A roof plus multiple walls is the main signal; familiar home blocks
         // strengthen the result without requiring a specific house design.
         int homeBlocks = 0;
-        for (BlockPos check : BlockPos.betweenClosed(pos.offset(-4, -1, -4), pos.offset(4, 3, 4))) {
-            net.minecraft.block.Block block = this.level.getBlockState(check).getBlock();
-            if (block == net.minecraft.block.Blocks.BED
-                    || block == net.minecraft.block.Blocks.CRAFTING_TABLE
-                    || block == net.minecraft.block.Blocks.CHEST
-                    || block == net.minecraft.block.Blocks.FURNACE
-                    || block == net.minecraft.block.Blocks.BARREL) {
-                homeBlocks++;
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dy = -1; dy <= 3; dy++) {
+                for (int dz = -4; dz <= 4; dz++) {
+                    net.minecraft.block.Block block = this.level.getBlockState(pos.offset(dx, dy, dz)).getBlock();
+                    if (block == net.minecraft.block.Blocks.BED
+                            || block == net.minecraft.block.Blocks.CRAFTING_TABLE
+                            || block == net.minecraft.block.Blocks.CHEST
+                            || block == net.minecraft.block.Blocks.FURNACE
+                            || block == net.minecraft.block.Blocks.BARREL) {
+                        homeBlocks++;
+                    }
+                }
             }
         }
         return walls >= 3 || homeBlocks > 0;
     }
 
     private boolean hasNearbyLeaves(BlockPos center) {
-        for (BlockPos check : BlockPos.betweenClosed(center.offset(-5, -2, -5), center.offset(5, 5, 5))) {
-            if (this.level.getBlockState(check).is(net.minecraft.tags.BlockTags.LEAVES)) return true;
+        for (int dx = -5; dx <= 5; dx++) {
+            for (int dy = -2; dy <= 5; dy++) {
+                for (int dz = -5; dz <= 5; dz++) {
+                    if (this.level.getBlockState(center.offset(dx, dy, dz)).is(net.minecraft.tags.BlockTags.LEAVES)) return true;
+                }
+            }
         }
         return false;
     }
