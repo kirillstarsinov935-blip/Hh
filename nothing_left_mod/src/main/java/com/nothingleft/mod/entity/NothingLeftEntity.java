@@ -335,10 +335,12 @@ public class NothingLeftEntity extends MobEntity {
                                 for (int step = 1; step <= 6; step++) {
                                     BlockPos corridor = feet.offset(direction[0] * step, 0, direction[1] * step);
                                     BlockPos corridorHead = corridor.above();
+                                    BlockPos corridorFloor = corridor.below();
                                     if (!this.level.hasChunkAt(corridor) || !this.level.hasChunkAt(corridorHead)
+                                            || !this.level.hasChunkAt(corridorFloor)
                                             || !this.level.getBlockState(corridor).getCollisionShape(this.level, corridor).isEmpty()
                                             || !this.level.getBlockState(corridorHead).getCollisionShape(this.level, corridorHead).isEmpty()
-                                            || this.level.getBlockState(corridor.below()).getCollisionShape(this.level, corridor.below()).isEmpty()) break;
+                                            || this.level.getBlockState(corridorFloor).getCollisionShape(this.level, corridorFloor).isEmpty()) break;
                                     tunnelLength++;
                                 }
                             }
@@ -346,9 +348,11 @@ public class NothingLeftEntity extends MobEntity {
                             int descending = 0;
                             for (int step = 1; step <= 3; step++) {
                                 BlockPos lower = feet.offset(0, -step, 0);
-                                if (!this.level.hasChunkAt(lower) || this.level.canSeeSky(lower)
+                                BlockPos lowerFloor = lower.below();
+                                if (!this.level.hasChunkAt(lower) || !this.level.hasChunkAt(lowerFloor)
+                                        || this.level.canSeeSky(lower)
                                         || !this.level.getBlockState(lower).getCollisionShape(this.level, lower).isEmpty()
-                                        || this.level.getBlockState(lower.below()).getCollisionShape(this.level, lower.below()).isEmpty()) break;
+                                        || this.level.getBlockState(lowerFloor).getCollisionShape(this.level, lowerFloor).isEmpty()) break;
                                 descending++;
                             }
                             double distance = this.distanceToSqr(feet.getX() + 0.5D, feet.getY(), feet.getZ() + 0.5D);
@@ -716,7 +720,7 @@ public class NothingLeftEntity extends MobEntity {
             double best = Double.MAX_VALUE;
             for (int dx = -8; dx <= 8; dx++) for (int dy = -3; dy <= 5; dy++) for (int dz = -8; dz <= 8; dz++) {
                 BlockPos candidate = origin.offset(dx, dy, dz);
-                if (!this.level.getBlockState(candidate).is(BlockTags.LOGS)) continue;
+                if (!this.level.hasChunkAt(candidate) || !this.level.getBlockState(candidate).is(BlockTags.LOGS)) continue;
                 double distance = this.distanceToSqr(candidate.getX() + 0.5D, candidate.getY(), candidate.getZ() + 0.5D);
                 if (distance < best) { best = distance; found = candidate; }
             }
@@ -741,6 +745,9 @@ public class NothingLeftEntity extends MobEntity {
         woodTravelTicks = 0;
         this.getNavigation().stop();
         this.swing(Hand.MAIN_HAND);
+        // Advance the chopping animation every tick; without this increment the
+        // companion would stand at the tree forever and never collect the log.
+        woodBreakProgress++;
         this.level.destroyBlockProgress(this.getId(), woodTarget, Math.min(9, woodBreakProgress * 10 / 40));
         if (woodBreakProgress < 40) return;
         ItemStack log = new ItemStack(this.level.getBlockState(woodTarget).getBlock().asItem());
