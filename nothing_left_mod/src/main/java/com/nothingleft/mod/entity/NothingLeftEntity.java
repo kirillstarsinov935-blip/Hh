@@ -87,6 +87,8 @@ public class NothingLeftEntity extends MobEntity {
     private boolean resumeMiningAfterPause;
     private int starGazeCooldown;
     private int starGazeTicks;
+    private BlockPos trackedOpenDoor;
+    private int doorCloseDelay;
 
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
@@ -575,6 +577,7 @@ public class NothingLeftEntity extends MobEntity {
         super.tick();
         if (this.level.isClientSide) return;
         keepCurrentChunkLoaded();
+        tickDoorCloseBehind();
         if (sixSevenTicks > 0 && --sixSevenTicks == 0) this.entityData.set(SIX_SEVEN, false);
         tryJumpOverObstacle();
         if (!subtitleText.isEmpty()) {
@@ -748,6 +751,46 @@ public class NothingLeftEntity extends MobEntity {
     }
 
 
+
+    // Close a door the companion passed through, but only if it was already open nearby.
+    private void tickDoorCloseBehind() {
+        BlockPos here = this.blockPosition();
+        if (trackedOpenDoor == null) {
+            for (int dx = -1; dx <= 1; dx++) for (int dy = 0; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
+                BlockPos candidate = here.offset(dx, dy, dz);
+                net.minecraft.block.BlockState state = this.level.getBlockState(candidate);
+                if (state.getBlock() instanceof net.minecraft.block.DoorBlock
+                        && state.hasProperty(net.minecraft.block.DoorBlock.OPEN)
+                        && state.getValue(net.minecraft.block.DoorBlock.OPEN)) {
+                    trackedOpenDoor = candidate.immutable();
+                    doorCloseDelay = 0;
+                    return;
+                }
+            }
+            return;
+        }
+        if (this.distanceToSqr(trackedOpenDoor.getX() + 0.5D, trackedOpenDoor.getY() + 0.5D,
+                trackedOpenDoor.getZ() + 0.5D) > 9.0D) {
+            if (++doorCloseDelay >= 10) {
+                net.minecraft.block.BlockState state = this.level.getBlockState(trackedOpenDoor);
+                if (state.getBlock() instanceof net.minecraft.block.DoorBlock
+                        && state.hasProperty(net.minecraft.block.DoorBlock.OPEN)
+                        && state.getValue(net.minecraft.block.DoorBlock.OPEN)) {
+                    this.level.setBlock(trackedOpenDoor, state.setValue(net.minecraft.block.DoorBlock.OPEN, false), 10);
+                    BlockPos otherHalf = trackedOpenDoor.above();
+                    net.minecraft.block.BlockState upper = this.level.getBlockState(otherHalf);
+                    if (upper.getBlock() instanceof net.minecraft.block.DoorBlock
+                            && upper.hasProperty(net.minecraft.block.DoorBlock.OPEN)) {
+                        this.level.setBlock(otherHalf, upper.setValue(net.minecraft.block.DoorBlock.OPEN, false), 10);
+                    }
+                }
+                trackedOpenDoor = null;
+                doorCloseDelay = 0;
+            }
+        } else {
+            doorCloseDelay = 0;
+        }
+    }
 
     // Occasionally pauses outside at night and looks toward the sky.
     private boolean tickNightStargazing(PlayerEntity owner) {
