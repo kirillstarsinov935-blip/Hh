@@ -69,6 +69,7 @@ public class NothingLeftEntity extends MobEntity {
     private int tiredTicks;
     private int sleepTicks;
     private boolean companionSleeping;
+    private int repairScanTick;
 
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
@@ -213,6 +214,36 @@ public class NothingLeftEntity extends MobEntity {
             giveStoredItems((ServerPlayerEntity) owner);
             showSubtitle("Я принёс тебе стекло, доски и булыжник. По две стака каждого!");
             owner.sendMessage(new StringTextComponent("Nothing_left: Я принёс 2 стака стекла, 2 стака досок и 2 стака булыжника."), owner.getUUID());
+        }
+    }
+
+    private void tickRepairEquipment(PlayerEntity owner) {
+        if (!(owner instanceof ServerPlayerEntity) || ++repairScanTick < 100) return;
+        repairScanTick = 0;
+        ServerPlayerEntity player = (ServerPlayerEntity) owner;
+        for (int slot = 0; slot < player.inventory.items.size(); slot++) {
+            ItemStack current = player.inventory.items.get(slot);
+            if (!current.isEmpty() && current.isDamageableItem()
+                    && current.getMaxDamage() - current.getDamageValue() <= 5) {
+                ItemStack repaired = current.copy();
+                repaired.setDamageValue(0);
+                player.inventory.items.set(slot, repaired);
+                showSubtitle("Твой предмет почти сломался. Я его починил!");
+                player.sendMessage(new StringTextComponent("Nothing_left: Я починил " + repaired.getHoverName().getString() + "."), player.getUUID());
+                return;
+            }
+        }
+        for (int slot = 0; slot < player.inventory.armor.size(); slot++) {
+            ItemStack current = player.inventory.armor.get(slot);
+            if (!current.isEmpty() && current.isDamageableItem()
+                    && current.getMaxDamage() - current.getDamageValue() <= 5) {
+                ItemStack repaired = current.copy();
+                repaired.setDamageValue(0);
+                player.inventory.armor.set(slot, repaired);
+                showSubtitle("Я починил твою броню!");
+                player.sendMessage(new StringTextComponent("Nothing_left: Я починил " + repaired.getHoverName().getString() + "."), player.getUUID());
+                return;
+            }
         }
     }
 
@@ -408,6 +439,7 @@ public class NothingLeftEntity extends MobEntity {
         tickAmbientDialogue(owner);
         tickWoodGathering(owner);
         tickCompanionSleep(owner);
+        tickRepairEquipment(owner);
         if (protectionTicks > 0) {
             protectionTicks--;
             if (++protectionScanTick >= 5) {

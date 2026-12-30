@@ -250,6 +250,9 @@ public final class NothingLeftCommand {
         "поспи",
         "иди спать",
         "отдохни",
+        "почини предметы",
+        "почини инструменты",
+        "помоги мне",
         "жди команду",
         "собираемся",
         "готов?",
@@ -422,7 +425,7 @@ public final class NothingLeftCommand {
         if (command.equals("остановись") || command.equals("стой") || command.equals("останься здесь") || command.equals("жди здесь")) {
             entity.setFollowing(false); return say(player, entity, "Остановился.");
         }
-        if (command.equals("помоги мне") || command.equals("защищай меня")
+        if (command.equals("защищай меня")
                 || command.equals("защити меня") || command.equals("охраняй меня")
                 || command.equals("нападай на мобов") || command.equals("убей мобов")
                 || command.equals("убивай мобов") || command.equals("убей всех мобов")
@@ -536,7 +539,25 @@ public final class NothingLeftCommand {
         if (command.contains("ура") || command.contains("класс") || command.contains("ого") || command.contains("ахах") || command.contains("хаха")) return say(player, entity, "Ха-ха! Вот это настроение!");
         if (command.contains("алмаз") || command.contains("деревн") || command.contains("шахт") || command.contains("копать") || command.contains("еда")) return say(player, entity, "Звучит как план! Я пойду рядом и помогу чем смогу.");
         if (command.contains("построй") || command.contains("поставь блок") || command.contains("собирай ресурсы")) return say(player, entity, "Пока я не умею строить и собирать предметы. Могу следовать за тобой и защищать.");
-        return say(player, entity, "Я тебя услышал! Пока не умею выполнить именно это, но можешь попросить меня следовать за тобой, остановиться, прыгнуть или защищать тебя.");
+        String[] fallback = {
+            "Не расслышал. Повтори, пожалуйста.",
+            "У меня со слухом проблемы. Что?",
+            "Не знаю, о чём ты говоришь.",
+            "Подожди, я не понял.",
+            "Можешь сказать по-другому?",
+            "Я задумался и прослушал.",
+            "Хм... не понял команду.",
+            "Повтори ещё раз, только помедленнее.",
+            "Это что-то новое для меня.",
+            "Я пока не знаю, как на это ответить.",
+            "Секунду, я пытаюсь понять.",
+            "Не уверен, что правильно тебя понял.",
+            "Можешь объяснить проще?",
+            "Кажется, я отвлёкся.",
+            "Я услышал слова, но не уловил смысл.",
+            "Не понял. Давай попробуем ещё раз."
+        };
+        return say(player, entity, fallback[player.getRandom().nextInt(fallback.length)]);
     }
 
     private static String correctTypos(String input) {
