@@ -39,8 +39,9 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
             stack.mulPose(Vector3f.YP.rotationDegrees(180.0F - faceYaw));
         }
         stack.scale(0.055F, -0.055F, 0.055F);
-        model.setupAnim(entity, entity.walkAnimation.position(partialTicks),
-            entity.walkAnimation.speed(partialTicks), entity.tickCount + partialTicks, 0.0F, 0.0F);
+        float movement = (float)Math.min(1.0D, entity.getDeltaMovement().horizontalDistance() * 8.0D);
+        model.setupAnim(entity, entity.tickCount * 0.6F, movement,
+            entity.tickCount + partialTicks, 0.0F, 0.0F);
         model.renderToBuffer(stack, buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(TEXTURE)),
             packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
         stack.popPose();
@@ -48,12 +49,29 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
     }
 
     public static void renderOnShoulder(MatrixStack stack, IRenderTypeBuffer buffers, int packedLight) {
-        // Shoulder rendering stays as the familiar compact sprite.
         stack.pushPose();
         stack.translate(0.0D, 1.72D, 0.0D);
         net.minecraft.entity.Entity camera = net.minecraft.client.Minecraft.getInstance().getCameraEntity();
         if (camera != null) stack.mulPose(Vector3f.YP.rotationDegrees(180.0F - camera.yRot));
-        stack.scale(0.18F, 0.38F, 1.0F);
+        drawShoulderSprite(stack, buffers, packedLight);
         stack.popPose();
+    }
+
+    private static void drawShoulderSprite(MatrixStack stack, IRenderTypeBuffer buffers, int packedLight) {
+        net.minecraft.client.renderer.IVertexBuilder builder = buffers.getBuffer(
+            net.minecraft.client.renderer.RenderType.entityCutoutNoCull(TEXTURE));
+        net.minecraft.util.math.vector.Matrix4f matrix = stack.last().pose();
+        vertex(builder, matrix, -0.18F, 0.0F, 0.0F, 0.0F, 1.0F, packedLight);
+        vertex(builder, matrix, 0.18F, 0.0F, 0.0F, 1.0F, 1.0F, packedLight);
+        vertex(builder, matrix, 0.18F, 0.38F, 0.0F, 1.0F, 0.0F, packedLight);
+        vertex(builder, matrix, -0.18F, 0.38F, 0.0F, 0.0F, 0.0F, packedLight);
+    }
+
+    private static void vertex(net.minecraft.client.renderer.IVertexBuilder builder,
+            net.minecraft.util.math.vector.Matrix4f matrix, float x, float y, float z,
+            float u, float v, int light) {
+        builder.vertex(matrix, x, y, z).color(255, 255, 255, 255).uv(u, v)
+            .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
+            .normal(0.0F, 0.0F, 1.0F).endVertex();
     }
 }
