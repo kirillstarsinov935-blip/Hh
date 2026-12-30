@@ -101,9 +101,17 @@ public class NothingLeftMod {
 
         // One companion per multiplayer server, shared by every player and dimension.
         // Check loaded entities in every dimension before creating a new one.
-        if (spawnedThisSession || player.getServer().getAllLevels().stream()
-                .anyMatch(serverWorld -> serverWorld.getEntities().getAll().stream()
-                    .anyMatch(existing -> existing instanceof NothingLeftEntity && existing.isAlive()))) {
+        boolean companionAlreadyExists = spawnedThisSession;
+        if (!companionAlreadyExists && player.getServer() != null) {
+            for (ServerWorld serverWorld : player.getServer().getAllLevels()) {
+                if (serverWorld.getEntities().getAll()
+                        .anyMatch(existing -> existing instanceof NothingLeftEntity && existing.isAlive())) {
+                    companionAlreadyExists = true;
+                    break;
+                }
+            }
+        }
+        if (companionAlreadyExists) {
             spawnedThisSession = true;
             player.getPersistentData().putBoolean("NothingLeft_Welcomed", true);
             return;
