@@ -245,7 +245,16 @@ public class NothingLeftEntity extends MobEntity {
         if (!enabled) { this.getNavigation().stop(); this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D); }
     }
     public boolean isFollowing() { return followEnabled; }
-    public void setGuardEnabled(boolean enabled) { this.guardEnabled = enabled; }
+    public void setGuardEnabled(boolean enabled) {
+        this.guardEnabled = enabled;
+        if (!enabled) {
+            guardTarget = null;
+            guardAttackCooldown = 0;
+            protectionTicks = 0;
+            this.setTarget(null);
+            this.getNavigation().stop();
+        }
+    }
     public boolean isGuardEnabled() { return guardEnabled; }
 
     public void setWoodGathering(boolean enabled) { woodGathering = enabled; woodGatherTick = 0; woodTarget = null; woodBreakProgress = 0; woodTravelTicks = 0; }
