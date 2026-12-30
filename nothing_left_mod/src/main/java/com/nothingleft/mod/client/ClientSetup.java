@@ -14,12 +14,15 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 public class ClientSetup {
     public static final KeyBinding MOUNT_KEY = new KeyBinding(
         "key.nothingleft.mount", GLFW.GLFW_KEY_G, "key.categories.zzz_nothingleft");
+    public static final KeyBinding MENU_KEY = new KeyBinding(
+        "key.nothingleft.menu", GLFW.GLFW_KEY_R, "key.categories.zzz_nothingleft");
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             RenderingRegistry.registerEntityRenderingHandler(
                 NothingLeftMod.NOTHING_LEFT, NothingLeftRenderer::new);
             ClientRegistry.registerKeyBinding(MOUNT_KEY);
+            ClientRegistry.registerKeyBinding(MENU_KEY);
         });
     }
 }

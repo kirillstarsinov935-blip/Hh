@@ -41,6 +41,7 @@ import java.util.Set;
 public class NothingLeftEntity extends MobEntity {
     private static final DataParameter<String> SUBTITLE = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.STRING);
     private static final DataParameter<Integer> MOOD = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.INT);
+    private static final DataParameter<Integer> FATIGUE = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.INT);
     private static final DataParameter<Boolean> SIX_SEVEN = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.BOOLEAN);
     private int mood = 50;
     private int sixSevenTicks;
@@ -110,6 +111,8 @@ public class NothingLeftEntity extends MobEntity {
     private int starGazeCooldown;
     private int starGazeTicks;
     private boolean nightWalking;
+    private boolean manualWalk;
+    private int woodDialogueCooldown;
     private BlockPos trackedOpenDoor;
     private int doorCloseDelay;
 
@@ -134,11 +137,13 @@ public class NothingLeftEntity extends MobEntity {
         super.defineSynchedData();
         this.entityData.define(SUBTITLE, "");
         this.entityData.define(MOOD, 50);
+        this.entityData.define(FATIGUE, 0);
         this.entityData.define(SIX_SEVEN, false);
     }
 
     public String getSubtitleText() { return this.entityData.get(SUBTITLE); }
     public int getMood() { return this.entityData.get(MOOD); }
+    public int getFatiguePercent() { return this.entityData.get(FATIGUE); }
     public boolean isSixSevenAnimation() { return this.entityData.get(SIX_SEVEN); }
     private void triggerSixSevenAnimation() { sixSevenTicks = 40; this.entityData.set(SIX_SEVEN, true); }
     public void changeMood(int amount) {
@@ -706,10 +711,15 @@ public class NothingLeftEntity extends MobEntity {
         lastFatigueMillis = now;
         if (!companionSleeping) tiredMillis += elapsed;
         tiredTicks = (int)Math.min(Integer.MAX_VALUE, tiredMillis / 50L);
+        this.entityData.set(FATIGUE, (int)Math.max(0L, Math.min(100L, tiredMillis * 100L / 1800000L)));
         long time = this.level.getDayTime() % 24000L;
         boolean night = time >= 12500L && time < 23500L;
         if (companionSleeping) {
             sleepTicks++;
+            this.getNavigation().stop();
+            this.setTarget(null);
+            this.setDeltaMovement(Vector3d.ZERO);
+            clearSubtitleSilently();
             if (!night || sleepTicks >= 8000) {
                 this.stopSleeping();
                 companionSleeping = false;
@@ -721,13 +731,17 @@ public class NothingLeftEntity extends MobEntity {
             BlockPos bed = findNearbyBed(owner.blockPosition(), 5);
             if (bed != null && this.distanceToSqr(owner) <= 64.0D) {
                 this.teleportTo(bed.getX() + 0.5D, bed.getY(), bed.getZ() + 0.5D);
+                stopAllWork();
+                nightWalking = false;
+                manualWalk = false;
+                starGazeTicks = 0;
                 this.startSleeping(bed);
                 companionSleeping = true;
                 sleepRequested = false;
                 sleepTicks = 0;
                 tiredTicks = 0;
                 tiredMillis = 0L;
-                showSubtitle("Ладно, тоже посплю рядом.");
+                clearSubtitleSilently();
             }
             return;
         }
@@ -736,13 +750,17 @@ public class NothingLeftEntity extends MobEntity {
                 && this.distanceToSqr(owner) <= 64.0D) {
             BlockPos bed = findNearbyBed(this.blockPosition(), 8);
             if (bed != null) {
+                stopAllWork();
+                nightWalking = false;
+                manualWalk = false;
+                starGazeTicks = 0;
                 this.startSleeping(bed);
                 companionSleeping = true;
                 sleepRequested = false;
                 sleepTicks = 0;
                 tiredTicks = 0;
                 tiredMillis = 0L;
-                showSubtitle("Я устал. Пойду немного посплю.");
+                clearSubtitleSilently();
             }
         }
     }
@@ -932,7 +950,12 @@ public class NothingLeftEntity extends MobEntity {
                 return;
             }
             woodNoTreeNoticeShown = false;
+            if (woodDialogueCooldown <= 0) {
+                showSubtitle("Нашёл дерево. Сейчас срублю.");
+                woodDialogueCooldown = 1200;
+            }
         }
+        if (woodDialogueCooldown > 0) woodDialogueCooldown--;
         double distance = this.distanceToSqr(woodTarget.getX() + 0.5D, woodTarget.getY(), woodTarget.getZ() + 0.5D);
         if (distance > 4.0D) {
             if (++woodTravelTicks >= 200) {
@@ -969,6 +992,7 @@ public class NothingLeftEntity extends MobEntity {
         }
         this.level.destroyBlockProgress(this.getId(), woodTarget, -1);
         this.level.destroyBlock(woodTarget, false);
+        if (woodDialogueCooldown <= 0) { showSubtitle("Готово, бревно у меня. Ищу следующее дерево."); woodDialogueCooldown = 1200; }
         woodTarget = null;
         woodBreakProgress = 0;
     }
@@ -982,8 +1006,16 @@ public class NothingLeftEntity extends MobEntity {
     }
     public void finishItemRequest() { itemRequestPlayer = null; }
 
+    private void clearSubtitleSilently() {
+        subtitleText = "";
+        subtitleIndex = 0;
+        subtitleTicks = 0;
+        subtitleHold = 0;
+        this.entityData.set(SUBTITLE, "");
+    }
+
     public void showSubtitle(String text) {
-        if (text == null || text.isEmpty()) return;
+        if (companionSleeping || text == null || text.isEmpty()) return;
         this.subtitleText = text;
         this.entityData.set(SUBTITLE, "");
         this.subtitleIndex = 0;
@@ -1060,13 +1092,16 @@ public class NothingLeftEntity extends MobEntity {
             this.getNavigation().stop();
             return;
         }
+        // Sleep has priority over all other behavior and dialogue.
+        if (companionSleeping) {
+            tickCompanionSleep(owner);
+            if (companionSleeping) return;
+        }
+        tickCompanionSleep(owner);
+        if (companionSleeping) return;
         observeEnvironment(owner);
         tickAmbientDialogue(owner);
         if (tickNightStargazing(owner)) return;
-        // Update fatigue and sleep before any work tick. If sleep starts now, the
-        // companion must not chop or mine for one extra tick while already in bed.
-        tickCompanionSleep(owner);
-        if (companionSleeping) return;
         // Resume interrupted gathering after short, damage-triggered protection ends.
         if (!guardEnabled && protectionTicks <= 0
                 && (resumeWoodAfterPause || resumeMiningAfterPause)) {
@@ -1279,10 +1314,11 @@ public class NothingLeftEntity extends MobEntity {
         long currentTime = this.level.getDayTime() % 24000L;
         boolean nightNow = currentTime >= 13000L && currentTime < 23000L;
         if (nightWalking) {
-            if (!nightNow || !followEnabled || guardEnabled || woodGathering || miningEnabled
-                    || workPauseTicks > 0 || this.distanceToSqr(owner) > 100.0D
+            if ((!manualWalk && !nightNow) || !followEnabled || guardEnabled || woodGathering || miningEnabled
+                    || workPauseTicks > 0 || this.distanceToSqr(owner) > 1600.0D
                     || nightWalkTarget == null) {
                 nightWalking = false;
+                manualWalk = false;
                 nightWalkReturning = false;
                 nightWalkTarget = null;
                 nightWalkOrigin = null;
@@ -1292,12 +1328,13 @@ public class NothingLeftEntity extends MobEntity {
             }
             double targetDistance = this.distanceToSqr(nightWalkTarget.getX() + 0.5D,
                     nightWalkTarget.getY(), nightWalkTarget.getZ() + 0.5D);
-            if (!nightWalkReturning && (targetDistance <= 2.25D || ++nightWalkTicks > 160)) {
+            if (!nightWalkReturning && (targetDistance <= 2.25D || ++nightWalkTicks > 1200)) {
                 nightWalkReturning = true;
                 nightWalkTarget = nightWalkOrigin;
                 nightWalkTicks = 0;
                 if (nightWalkTarget == null) {
                     nightWalking = false;
+                    manualWalk = false;
                     this.getNavigation().stop();
                     showSubtitle("Прогулялся немного. Я вернулся.");
                     return false;
@@ -1306,8 +1343,9 @@ public class NothingLeftEntity extends MobEntity {
                 targetDistance = this.distanceToSqr(nightWalkTarget.getX() + 0.5D,
                         nightWalkTarget.getY(), nightWalkTarget.getZ() + 0.5D);
             }
-            if (nightWalkReturning && (targetDistance <= 2.25D || ++nightWalkTicks > 200)) {
+            if (nightWalkReturning && (targetDistance <= 2.25D || ++nightWalkTicks > 800)) {
                 nightWalking = false;
+                manualWalk = false;
                 nightWalkReturning = false;
                 nightWalkTarget = null;
                 nightWalkOrigin = null;
@@ -1341,10 +1379,10 @@ public class NothingLeftEntity extends MobEntity {
         // A brief walk is less frequent than idle remarks and only selects a clear, supported spot.
         if (this.random.nextInt(1800) == 0) {
             BlockPos origin = this.blockPosition();
-            for (int attempt = 0; attempt < 12; attempt++) {
-                int dx = this.random.nextInt(9) - 4;
-                int dz = this.random.nextInt(9) - 4;
-                if (Math.abs(dx) + Math.abs(dz) < 3) continue;
+            for (int attempt = 0; attempt < 36; attempt++) {
+                int dx = this.random.nextInt(29) - 14;
+                int dz = this.random.nextInt(29) - 14;
+                if (Math.abs(dx) + Math.abs(dz) < 10) continue;
                 BlockPos feet = origin.offset(dx, this.random.nextInt(3) - 1, dz);
                 BlockPos head = feet.above();
                 BlockPos floor = feet.below();
@@ -1358,8 +1396,9 @@ public class NothingLeftEntity extends MobEntity {
                 nightWalkTicks = 0;
                 nightWalkReturning = false;
                 nightWalking = true;
-                showSubtitle("Немного прогуляюсь рядом, скоро вернусь.");
-                owner.sendMessage(new StringTextComponent("Nothing_left: Немного прогуляюсь рядом, скоро вернусь."), owner.getUUID());
+                manualWalk = false;
+                showSubtitle("Пойду немного осмотрюсь. Не теряй меня!");
+                owner.sendMessage(new StringTextComponent("Nothing_left: Пойду немного осмотрюсь. Не теряй меня!"), owner.getUUID());
                 this.getNavigation().moveTo(feet.getX() + 0.5D, feet.getY(), feet.getZ() + 0.5D, 0.65D);
                 return true;
             }
@@ -1371,6 +1410,38 @@ public class NothingLeftEntity extends MobEntity {
         showSubtitle("Ночь сегодня ясная... Красиво звёзды выглядят.");
         owner.sendMessage(new StringTextComponent("Nothing_left: Ночь сегодня ясная... Красиво звёзды выглядят."), owner.getUUID());
         return true;
+    }
+
+
+    /** Starts a walk to a safe point well away from the owner, then returns. */
+    public boolean requestWalk(PlayerEntity owner) {
+        if (this.level.isClientSide || owner == null || !owner.isAlive() || companionSleeping
+                || guardEnabled || woodGathering || miningEnabled || workPauseTicks > 0) return false;
+        BlockPos origin = this.blockPosition();
+        for (int attempt = 0; attempt < 64; attempt++) {
+            int dx = this.random.nextInt(33) - 16;
+            int dz = this.random.nextInt(33) - 16;
+            if (Math.abs(dx) + Math.abs(dz) < 18) continue;
+            BlockPos feet = owner.blockPosition().offset(dx, 0, dz);
+            BlockPos head = feet.above();
+            BlockPos floor = feet.below();
+            if (!this.level.hasChunkAt(feet) || !this.level.hasChunkAt(head) || !this.level.hasChunkAt(floor)) continue;
+            if (this.level.getBlockState(floor).getCollisionShape(this.level, floor).isEmpty()) continue;
+            if (!this.level.getBlockState(feet).getCollisionShape(this.level, feet).isEmpty()) continue;
+            if (!this.level.getBlockState(head).getCollisionShape(this.level, head).isEmpty()) continue;
+            if (feet.distSqr(owner.blockPosition()) < 196.0D) continue;
+            nightWalkOrigin = origin.immutable();
+            nightWalkTarget = feet.immutable();
+            nightWalkTicks = 0;
+            nightWalkReturning = false;
+            nightWalking = true;
+            manualWalk = true;
+            this.getNavigation().moveTo(feet.getX() + 0.5D, feet.getY(), feet.getZ() + 0.5D, 0.75D);
+            showSubtitle("Я пошёл прогуляться. Скоро вернусь!");
+            owner.sendMessage(new StringTextComponent("Nothing_left: Я пошёл прогуляться. Скоро вернусь!"), owner.getUUID());
+            return true;
+        }
+        return false;
     }
 
     // Periodically inspect the owner's surroundings and react only when the detected
@@ -1519,6 +1590,27 @@ public class NothingLeftEntity extends MobEntity {
 
         BlockPos pos = this.blockPosition();
         String line;
+        if (woodGathering) {
+            String[] lines = {"Пока рублю деревья. Скоро будет запас брёвен.", "Дерево крепкое, но я справлюсь.", "Собираю древесину, чтобы потом не бегать за ней."};
+            line = lines[this.random.nextInt(lines.length)];
+            this.showSubtitle(line);
+            owner.sendMessage(new StringTextComponent("Nothing_left: " + line), owner.getUUID());
+            return;
+        }
+        if (miningEnabled) {
+            String[] lines = {"Проверяю жилы руды поблизости.", "В шахте надо смотреть по сторонам.", "Ищу что-нибудь полезное под землёй."};
+            line = lines[this.random.nextInt(lines.length)];
+            this.showSubtitle(line);
+            owner.sendMessage(new StringTextComponent("Nothing_left: " + line), owner.getUUID());
+            return;
+        }
+        if (guardEnabled || protectionTicks > 0) {
+            String[] lines = {"Я рядом, слежу за мобами.", "Пока охраняю тебя. Не расслабляйся.", "Если кто-то полезет — разберусь."};
+            line = lines[this.random.nextInt(lines.length)];
+            this.showSubtitle(line);
+            owner.sendMessage(new StringTextComponent("Nothing_left: " + line), owner.getUUID());
+            return;
+        }
         boolean skyVisibleNearby = canSeeSkyThroughNearbyOpening(pos);
         if (!skyVisibleNearby && isActuallyInsideCave(pos)) {
             String[] lines = {"Тут под землёй совсем не видно неба.", "Интересно, что мы найдём глубже?", "В шахте время как будто теряется.", "Смотри под ноги, тут легко заблудиться."};

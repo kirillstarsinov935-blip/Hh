@@ -34,9 +34,18 @@ public final class ClientKeyHandler {
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !ClientSetup.MOUNT_KEY.consumeClick()) return;
+        if (event.phase != TickEvent.Phase.END) return;
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.level == null || minecraft.screen != null) return;
+        if (minecraft.player == null || minecraft.level == null || minecraft.screen != null) {
+            ClientSetup.MENU_KEY.consumeClick();
+            ClientSetup.MOUNT_KEY.consumeClick();
+            return;
+        }
+        if (ClientSetup.MENU_KEY.consumeClick()) {
+            minecraft.setScreen(new NothingLeftMenuScreen());
+            return;
+        }
+        if (!ClientSetup.MOUNT_KEY.consumeClick()) return;
 
         if (shoulderEntity != null) {
             UUID releasedEntity = shoulderEntity;

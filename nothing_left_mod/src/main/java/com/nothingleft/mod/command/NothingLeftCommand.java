@@ -362,6 +362,10 @@ public final class NothingLeftCommand {
         }
 
         command = correctTypos(command);
+        if (command.startsWith("а давай займемся се") || command.startsWith("давай займемся се")
+                || command.startsWith("а давай займёмся се") || command.startsWith("давай займёмся се")) {
+            return say(player, entity, "ТЫ ЧЁ БЛЕН Я МАЛЬЧИК ВООБЩЕ ТА БЕБЕБЕ");
+        }
 
         if (command.equals("инвентарь") || command.contains("покажи инвентарь")) return say(player, entity, "У меня в сумке: " + entity.getInventorySummary());
         if (command.contains("сложи в сундук") || command.contains("отнеси в сундук")) {
@@ -396,9 +400,10 @@ public final class NothingLeftCommand {
             }
         }
         if (command.equals("помоги мне") || command.equals("мне нужна помощь") || command.equals("помоги")) {
-            return say(player, entity, "Что делаем? Напиши: «убивай мобов», «собирай дерево» или «добывай руду».");
+            return say(player, entity, "Что делаем? Напиши: «убивай мобов», «собирай дерево», «добывай руду» или «пойдём гулять».");
         }
-        if (command.contains("собирай ресурсы") || command.contains("собирай дерево") || command.contains("иди за дерев")
+        if (command.contains("собирай ресурсы") || command.contains("собирай дерево") || command.contains("добудь дерево")
+                || command.contains("добывай дерево") || command.contains("собери дерево") || command.contains("иди за дерев")
                 || command.contains("сходи за дерев") || command.contains("сруби дерев") || command.contains("добывай дерев")
                 || command.contains("собирай древесин")) {
             entity.setMiningEnabled(false);
@@ -409,6 +414,14 @@ public final class NothingLeftCommand {
             entity.setWoodGathering(false);
             entity.setMiningEnabled(true);
             return say(player, entity, "Понял. Переключился на поиск ближайшей руды и постепенную добычу.");
+        }
+        if (command.contains("пойдём гулять") || command.contains("пойдем гулять")
+                || command.contains("прогуляйся") || command.contains("иди погуляй")) {
+            entity.stopAllWork();
+            entity.setFollowing(true);
+            return say(player, entity, entity.requestWalk(player)
+                    ? "Хорошо, немного прогуляюсь и вернусь."
+                    : "Сейчас не могу найти безопасное место для прогулки.");
         }
         if (command.equals("вернись ко мне") || command.equals("вернись") || command.equals("ко мне")
                 || command.equals("беги за мной") || command.equals("догоняй меня")) {
