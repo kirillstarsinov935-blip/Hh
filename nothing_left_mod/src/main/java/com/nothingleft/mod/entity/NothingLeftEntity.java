@@ -801,6 +801,20 @@ public class NothingLeftEntity extends MobEntity {
         return moved;
     }
 
+    private void stopGatheringAfterDelivery() {
+        woodGathering = false;
+        miningEnabled = false;
+        woodTarget = null;
+        miningTarget = null;
+        miningCaveTarget = null;
+        woodBreakProgress = 0;
+        miningProgress = 0;
+        woodTravelTicks = 0;
+        miningTravelTicks = 0;
+        miningCaveTravelTicks = 0;
+        this.getNavigation().stop();
+    }
+
     public int giveStoredItem(ServerPlayerEntity player, Item requestedItem) {
         int given = 0;
         for (int slot = 0; slot < companionInventory.size(); slot++) {
@@ -811,18 +825,22 @@ public class NothingLeftEntity extends MobEntity {
             if (!player.addItem(offered)) player.drop(offered, false);
             companionInventory.set(slot, ItemStack.EMPTY);
         }
+        if (given > 0) stopGatheringAfterDelivery();
         return given;
     }
 
     public void giveStoredItems(ServerPlayerEntity player) {
+        boolean delivered = false;
         for (int slot = 0; slot < companionInventory.size(); slot++) {
             ItemStack stack = companionInventory.get(slot);
             if (!stack.isEmpty()) {
                 ItemStack offered = stack.copy();
                 if (!player.addItem(offered)) player.drop(offered, false);
                 companionInventory.set(slot, ItemStack.EMPTY);
+                delivered = true;
             }
         }
+        if (delivered) stopGatheringAfterDelivery();
     }
 
     private boolean storeItem(ItemStack incoming) {
