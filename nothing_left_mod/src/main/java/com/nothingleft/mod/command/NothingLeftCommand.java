@@ -448,16 +448,6 @@ public final class NothingLeftCommand {
             entity.changeMood(3);
         }
 
-        if (command.contains("иди нахуй") || command.contains("пошел нахуй") || command.contains("пошла нахуй") || command.contains("отвали нахуй")) {
-            entity.setAngryAt(player);
-            return say(player, entity, "ЧТО?! Я больше не хочу тебе помогать!");
-        }
-        if (command.contains("прости") || command.contains("извини") || command.contains("давай мириться")) {
-            if (entity.isAngryAt(player)) {
-                entity.forgivePlayer(player);
-                return say(player, entity, "Ладно... Я прощаю тебя. Давай начнём сначала.");
-            }
-        }
         if (command.contains("возьми меня на плечи") || command.contains("на плечи")
                 || command.contains("покатай меня") || command.contains("посади меня на плечи")) {
             return say(player, entity, "Нажми назначенную клавишу посадки: я появлюсь у тебя на голове только на твоём экране.");
