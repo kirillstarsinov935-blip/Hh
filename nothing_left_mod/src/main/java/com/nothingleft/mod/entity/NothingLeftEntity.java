@@ -1381,30 +1381,45 @@ public class NothingLeftEntity extends MobEntity {
         owner.sendMessage(new StringTextComponent("Nothing_left: " + remark), owner.getUUID());
     }
 
-    // Check nearby openings as well as the block directly above. This lets a window
-    // or open doorway provide a genuine view of the sky without treating sealed rooms
-    // as outdoors. Only inspect already-loaded blocks in a small radius.
+    // Detect actual outside sight through open doors and transparent windows.
+    // The test only considers loaded blocks and ray-traces from the companion's eyes,
+    // so a nearby opening hidden behind a solid wall is not mistaken for a view.
     private boolean canSeeSkyThroughNearbyOpening(BlockPos origin) {
         if (this.level.canSeeSky(origin.above())) return true;
         Vector3d eye = this.getEyePosition(1.0F);
+        int[][] directions = {
+            {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, -1, 0}
+        };
         for (int dx = -3; dx <= 3; dx++) {
             for (int dy = -1; dy <= 2; dy++) {
                 for (int dz = -3; dz <= 3; dz++) {
                     if (Math.abs(dx) + Math.abs(dz) > 4) continue;
                     BlockPos candidate = origin.offset(dx, dy, dz);
-                    if (!this.level.hasChunkAt(candidate) || !this.level.hasChunkAt(candidate.above())) continue;
-                    if (!this.level.getBlockState(candidate).getCollisionShape(this.level, candidate).isEmpty()
-                            || !this.level.canSeeSky(candidate.above())) continue;
+                    if (!this.level.hasChunkAt(candidate)) continue;
+                    net.minecraft.block.BlockState candidateState = this.level.getBlockState(candidate);
+                    boolean openCell = candidateState.getCollisionShape(this.level, candidate).isEmpty();
+                    boolean transparent = !candidateState.isSolidRender(this.level, candidate);
+                    if (!openCell && !transparent) continue;
 
-                    // A nearby patch of sky is not visible through a solid wall.
-                    // Require an unobstructed view from the companion's eyes to the opening.
-                    Vector3d opening = new Vector3d(candidate.getX() + 0.5D,
-                            candidate.getY() + 0.5D, candidate.getZ() + 0.5D);
-                    net.minecraft.util.math.RayTraceResult sight = this.level.clip(
-                            new net.minecraft.util.math.RayTraceContext(eye, opening,
-                                    net.minecraft.util.math.RayTraceContext.BlockMode.COLLIDER,
-                                    net.minecraft.util.math.RayTraceContext.FluidMode.NONE, this));
-                    if (sight.getType() == net.minecraft.util.math.RayTraceResult.Type.MISS) return true;
+                    for (int[] direction : directions) {
+                        BlockPos outside = candidate.offset(direction[0], direction[1], direction[2]);
+                        if (!this.level.hasChunkAt(outside)
+                                || !this.level.getBlockState(outside).getCollisionShape(this.level, outside).isEmpty()
+                                || !this.level.canSeeSky(outside)) continue;
+
+                        Vector3d target = new Vector3d(outside.getX() + 0.5D,
+                                outside.getY() + 0.5D, outside.getZ() + 0.5D);
+                        net.minecraft.util.math.RayTraceResult sight = this.level.clip(
+                                new net.minecraft.util.math.RayTraceContext(eye, target,
+                                        net.minecraft.util.math.RayTraceContext.BlockMode.COLLIDER,
+                                        net.minecraft.util.math.RayTraceContext.FluidMode.NONE, this));
+                        if (sight.getType() == net.minecraft.util.math.RayTraceResult.Type.MISS) return true;
+                        if (!openCell && sight.getType() == net.minecraft.util.math.RayTraceResult.Type.BLOCK
+                                && sight instanceof net.minecraft.util.math.BlockRayTraceResult
+                                && ((net.minecraft.util.math.BlockRayTraceResult) sight).getBlockPos().equals(candidate)) {
+                            return true;
+                        }
+                    }
                 }
             }
         }
