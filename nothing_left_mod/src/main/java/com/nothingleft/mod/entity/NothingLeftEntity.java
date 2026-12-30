@@ -54,6 +54,7 @@ public class NothingLeftEntity extends MobEntity {
     private int subtitleTicks;
     private int subtitleHold;
     private int environmentScanTick;
+    private int ambientDialogueTick;
     private int environmentCooldown;
     private String lastEnvironment = "";
     private boolean houseHelpOffered;
@@ -246,6 +247,7 @@ public class NothingLeftEntity extends MobEntity {
             return;
         }
         observeEnvironment(owner);
+        tickAmbientDialogue(owner);
         if (protectionTicks > 0) {
             protectionTicks--;
             if (++protectionScanTick >= 5) {
@@ -398,6 +400,37 @@ public class NothingLeftEntity extends MobEntity {
         }
         this.showSubtitle(remark);
         owner.sendMessage(new StringTextComponent("Nothing_left: " + remark), owner.getUUID());
+    }
+
+    // One ambient line about every five real in-game minutes (6000 ticks).
+    // The 67 catchphrase has a 15% chance on each ambient roll.
+    private void tickAmbientDialogue(PlayerEntity owner) {
+        if (++ambientDialogueTick < 6000) return;
+        ambientDialogueTick = 0;
+        if (this.random.nextFloat() < 0.15F) {
+            String line = "67";
+            this.showSubtitle(line);
+            owner.sendMessage(new StringTextComponent("Nothing_left: " + line), owner.getUUID());
+            return;
+        }
+
+        BlockPos pos = this.blockPosition();
+        String line;
+        if (!this.level.canSeeSky(pos.above())) {
+            String[] lines = {"Тут под землёй совсем не видно неба.", "Интересно, что мы найдём глубже?", "В шахте время как будто теряется.", "Смотри под ноги, тут легко заблудиться."};
+            line = lines[this.random.nextInt(lines.length)];
+        } else if (this.level.isRaining()) {
+            String[] lines = {"Дождь всё ещё идёт.", "Пахнет дождём. Хорошо, что мы не под грозой.", "Надеюсь, скоро распогодится."};
+            line = lines[this.random.nextInt(lines.length)];
+        } else if (this.level.getDayTime() % 24000L >= 13000L && this.level.getDayTime() % 24000L < 23000L) {
+            String[] lines = {"На улице уже темнеет.", "Ночь сегодня тихая.", "Надо бы не забыть про факелы."};
+            line = lines[this.random.nextInt(lines.length)];
+        } else {
+            String[] lines = {"Интересно, что будет дальше.", "Хорошо бы немного осмотреться.", "Сегодня неплохой день.", "Куда теперь направимся?"};
+            line = lines[this.random.nextInt(lines.length)];
+        }
+        this.showSubtitle(line);
+        owner.sendMessage(new StringTextComponent("Nothing_left: " + line), owner.getUUID());
     }
 
     // A home site is a 5x5 (or larger) solid platform with both a bed and a chest nearby.
