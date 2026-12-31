@@ -1101,40 +1101,57 @@ public class NothingLeftEntity extends MobEntity {
         List<ItemEntity> nearbyItems = this.level.getEntitiesOfClass(ItemEntity.class,
                 this.getBoundingBox().inflate(1.5D), item -> item.isAlive() && item.getThrower() != null
                         && ownerPlayer.equals(item.getThrower()));
+        ItemStack reactionStack = ItemStack.EMPTY;
         for (ItemEntity item : nearbyItems) {
             ItemStack stack = item.getItem();
             if (stack.isEmpty()) continue;
-            reactToOfferedItem(stack);
             // Store atomically; if the companion inventory is full, leave the item on the ground.
-            if (storeItem(stack)) item.remove();
+            if (storeItem(stack)) {
+                if (reactionStack.isEmpty()) reactionStack = stack.copy();
+                item.remove();
+            }
         }
+        // One reaction for the whole pickup batch, never one line per individual stack.
+        if (!reactionStack.isEmpty()) reactToOfferedItem(reactionStack);
     }
 
     private void reactToOfferedItem(ItemStack stack) {
         if (stack == null || stack.isEmpty() || itemReactionCooldown > 0) return;
         Item item = stack.getItem();
+        String[] lines;
         if (item == Items.SPIDER_EYE || item == Items.FERMENTED_SPIDER_EYE
                 || item == Items.SLIME_BALL || item == Items.ROTTEN_FLESH
                 || item == Items.POISONOUS_POTATO || item == Items.MAGMA_CREAM
                 || item == Items.PUFFERFISH) {
-            showSubtitle("Фу, бяка!");
-        } else if (item == Items.DIAMOND || item == Items.EMERALD) {
-            showSubtitle("Ого, это мне? Спасибо!");
-        } else if (item == Items.APPLE || item == Items.GOLDEN_APPLE
-                || item == Items.BREAD || item == Items.COOKED_BEEF
-                || item == Items.COOKED_PORKCHOP || item == Items.COOKED_CHICKEN) {
-            showSubtitle("О, вкусняшка!");
+            lines = new String[] {"Фу, это лучше не трогать...", "Эм... надеюсь, это не для еды.", "Странная штука. Мне она не нравится."};
+        } else if (item == Items.DIAMOND || item == Items.EMERALD || item == Items.DIAMOND_BLOCK
+                || item == Items.EMERALD_BLOCK) {
+            lines = new String[] {"Вот это находка! Спасибо!", "Ого, настоящая драгоценность!", "Ничего себе, это очень ценно!"};
+        } else if (item.isEdible()) {
+            lines = new String[] {"О, перекус! Как раз проголодался.", "Спасибо, оставлю на потом.", "Выглядит аппетитно!", "Запас еды никогда не помешает."};
+        } else if (item instanceof net.minecraft.item.ArmorItem) {
+            lines = new String[] {"Новая броня? Надо будет примерить.", "Отличная защита, пригодится!", "Теперь я буду лучше защищён."};
+        } else if (item instanceof net.minecraft.item.BlockItem) {
+            lines = new String[] {"Строительные блоки! Пойдут в дело.", "Хороший запас материалов.", "О, из этого можно что-нибудь построить!"};
+        } else if (item instanceof net.minecraft.item.SwordItem
+                || item instanceof net.minecraft.item.ToolItem
+                || item instanceof net.minecraft.item.BowItem
+                || item instanceof net.minecraft.item.ShieldItem) {
+            lines = new String[] {"Полезное снаряжение, пригодится в пути.", "С этим я смогу лучше защищаться.", "Хорошая вещь для приключений!"};
         } else if (item == Items.POPPY || item == Items.DANDELION
                 || item == Items.BLUE_ORCHID || item == Items.ALLIUM
                 || item == Items.AZURE_BLUET || item == Items.RED_TULIP
                 || item == Items.ORANGE_TULIP || item == Items.WHITE_TULIP
                 || item == Items.PINK_TULIP || item == Items.OXEYE_DAISY
                 || item == Items.CORNFLOWER || item == Items.LILY_OF_THE_VALLEY) {
-            showSubtitle("Ой, какая красота!");
+            lines = new String[] {"Ой, какой красивый цветок!", "Спасибо, поставлю его в укромное место.", "Какой приятный подарок!"};
+        } else if (item instanceof net.minecraft.item.ToolItem) {
+            lines = new String[] {"Инструменты всегда пригодятся.", "О, теперь будет проще работать.", "Хороший инструмент, спасибо!"};
         } else {
-            showSubtitle("О, ты мне что-то принёс?");
+            lines = new String[] {"О, полезная вещь!", "Спасибо, положу это в запас.", "Пригодится в наших приключениях."};
         }
-        itemReactionCooldown = 40;
+        showSubtitle(lines[this.random.nextInt(lines.length)]);
+        itemReactionCooldown = 1200;
     }
 
     public void reactToPlayerKill(net.minecraft.entity.LivingEntity victim) {
