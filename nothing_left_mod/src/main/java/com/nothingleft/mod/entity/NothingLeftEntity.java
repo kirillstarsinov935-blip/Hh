@@ -78,7 +78,9 @@ public class NothingLeftEntity extends MobEntity {
     private int subtitleTicks;
     private int subtitleHold;
     private int environmentScanTick;
+    private int nextEnvironmentScanTicks = 6000;
     private int ambientDialogueTick;
+    private int nextAmbientDialogueTicks = 6000;
     private int environmentCooldown;
     private String lastEnvironment = "";
     private boolean houseHelpOffered;
@@ -2052,8 +2054,9 @@ public class NothingLeftEntity extends MobEntity {
     // environment changes. This keeps dialogue from repeating every few seconds.
     private void observeEnvironment(PlayerEntity owner) {
         if (environmentCooldown > 0) environmentCooldown--;
-        if (++environmentScanTick < 100) return;
+        if (++environmentScanTick < nextEnvironmentScanTicks) return;
         environmentScanTick = 0;
+        nextEnvironmentScanTicks = 6000 + this.random.nextInt(30001);
 
         BlockPos pos = owner.blockPosition();
         boolean house = isInsideHouse(pos);
@@ -2183,11 +2186,12 @@ public class NothingLeftEntity extends MobEntity {
         return false;
     }
 
-    // One ambient line about every five real in-game minutes (6000 ticks).
+    // Ambient inspection/dialogue is deliberately irregular: one roll every 5–30 in-game minutes.
     // The 67 catchphrase has a 15% chance on each ambient roll.
     private void tickAmbientDialogue(PlayerEntity owner) {
-        if (++ambientDialogueTick < 6000) return;
+        if (++ambientDialogueTick < nextAmbientDialogueTicks) return;
         ambientDialogueTick = 0;
+        nextAmbientDialogueTicks = 6000 + this.random.nextInt(30001);
         if (this.random.nextFloat() < 0.15F) {
             String line = "67";
             triggerSixSevenAnimation();
