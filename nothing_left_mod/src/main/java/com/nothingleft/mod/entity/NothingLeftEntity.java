@@ -666,12 +666,14 @@ public class NothingLeftEntity extends MobEntity {
         this.getNavigation().stop();
         this.getLookControl().setLookAt(miningTarget.getX() + 0.5D, miningTarget.getY() + 0.5D,
                 miningTarget.getZ() + 0.5D, 20.0F, 20.0F);
+        net.minecraft.block.BlockState state = this.level.getBlockState(miningTarget);
+        int requiredTicks = getWorkBreakDuration(state, miningTarget, new ItemStack(Items.DIAMOND_PICKAXE));
         miningProgress++;
-        if (miningProgress % 8 == 0) this.swing(Hand.MAIN_HAND);
-        this.level.destroyBlockProgress(this.getId(), miningTarget, Math.min(9, miningProgress * 10 / 40));
-        if (miningProgress < 40) return true;
+        if (miningProgress % 4 == 0) this.swing(Hand.MAIN_HAND);
+        this.level.destroyBlockProgress(this.getId(), miningTarget,
+                Math.min(9, miningProgress * 10 / requiredTicks));
+        if (miningProgress < requiredTicks) return true;
         BlockPos target = miningTarget;
-        net.minecraft.block.BlockState state = this.level.getBlockState(target);
         TileEntity tile = this.level.getBlockEntity(target);
         // The companion uses an effectively unbreakable creative-grade diamond pickaxe.
         // It is a virtual tool: it is never consumed or damaged.
@@ -708,6 +710,18 @@ public class NothingLeftEntity extends MobEntity {
         }
         String line = "Инвентарь забит. Тебе отдать или в сундук сложить?";
         showSubtitle(line);
+    }
+
+    // Match vanilla's block-breaking formula using the companion's virtual diamond tool.
+    // The tool is never consumed or damaged; hardness and harvest speed determine duration.
+    private int getWorkBreakDuration(net.minecraft.block.BlockState state, BlockPos pos, ItemStack tool) {
+        float hardness = state.getDestroySpeed(this.level, pos);
+        if (hardness < 0.0F) return 1200;
+        float speed = tool.getItem() instanceof net.minecraft.item.DiggerItem
+                ? ((net.minecraft.item.DiggerItem) tool.getItem()).getSpeed() : 1.0F;
+        boolean harvestable = tool.getItem().isCorrectToolForDrops(state);
+        float divisor = harvestable ? 30.0F : 100.0F;
+        return Math.max(1, Math.min(1200, (int)Math.ceil(hardness * divisor / Math.max(1.0F, speed))));
     }
 
     private boolean isMiningResource(net.minecraft.block.Block block) {
@@ -1329,13 +1343,15 @@ public class NothingLeftEntity extends MobEntity {
         this.getNavigation().stop();
         this.getLookControl().setLookAt(woodTarget.getX() + 0.5D, woodTarget.getY() + 0.5D,
                 woodTarget.getZ() + 0.5D, 20.0F, 20.0F);
-        if (woodBreakProgress % 8 == 0) this.swing(Hand.MAIN_HAND);
+        net.minecraft.block.BlockState logState = this.level.getBlockState(woodTarget);
+        int requiredTicks = getWorkBreakDuration(logState, woodTarget, new ItemStack(Items.DIAMOND_AXE));
+        if (woodBreakProgress % 4 == 0) this.swing(Hand.MAIN_HAND);
         woodBreakProgress++;
-        this.level.destroyBlockProgress(this.getId(), woodTarget, Math.min(9, woodBreakProgress * 10 / 40));
-        if (woodBreakProgress < 40) return;
+        this.level.destroyBlockProgress(this.getId(), woodTarget,
+                Math.min(9, woodBreakProgress * 10 / requiredTicks));
+        if (woodBreakProgress < requiredTicks) return;
 
         BlockPos broken = woodTarget;
-        net.minecraft.block.BlockState logState = this.level.getBlockState(broken);
         TileEntity logTile = this.level.getBlockEntity(broken);
         // Use the actual loot table with a virtual diamond axe, matching normal
         // axe harvesting. The tool has infinite durability because it is never
