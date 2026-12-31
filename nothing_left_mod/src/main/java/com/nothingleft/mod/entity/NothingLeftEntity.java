@@ -894,7 +894,6 @@ public class NothingLeftEntity extends MobEntity {
         if (owner.isSleeping() && sleepWakeCooldown <= 0) {
             BlockPos bed = findNearbyBed(owner.blockPosition(), 5);
             if (bed != null && this.distanceToSqr(owner) <= 64.0D) {
-                moveToBedFoot(bed);
                 sleepingBedPos = bed.immutable();
                 sleepingWithOwner = true;
                 stopAllWork();
@@ -902,6 +901,8 @@ public class NothingLeftEntity extends MobEntity {
                 manualWalk = false;
                 starGazeTicks = 0;
                 this.startSleeping(bed);
+                // Vanilla startSleeping() moves the entity to the bed head; place it at the foot afterwards.
+                moveToBedFoot(bed);
                 companionSleeping = true;
                 sleepRequested = false;
                 sleepTicks = 0;
@@ -916,7 +917,6 @@ public class NothingLeftEntity extends MobEntity {
                 && this.distanceToSqr(owner) <= 64.0D) {
             BlockPos bed = findNearbyBed(this.blockPosition(), 8);
             if (bed != null) {
-                moveToBedFoot(bed);
                 sleepingBedPos = bed.immutable();
                 sleepingWithOwner = false;
                 stopAllWork();
@@ -924,6 +924,8 @@ public class NothingLeftEntity extends MobEntity {
                 manualWalk = false;
                 starGazeTicks = 0;
                 this.startSleeping(bed);
+                // Vanilla startSleeping() moves the entity to the bed head; place it at the foot afterwards.
+                moveToBedFoot(bed);
                 companionSleeping = true;
                 sleepRequested = false;
                 sleepTicks = 0;
