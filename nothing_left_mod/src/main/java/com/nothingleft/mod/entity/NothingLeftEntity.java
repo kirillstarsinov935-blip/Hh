@@ -137,6 +137,10 @@ public class NothingLeftEntity extends MobEntity {
     private int stuckCheckTicks;
     private int stuckTicks;
     private int itemPickupTick;
+    private int itemReactionCooldown;
+    private int hostileKillsSinceComment;
+    private boolean creativeStateKnown;
+    private boolean lastCreativeMode;
     private int pettingStrokeCooldown;
     private int pettingStrokeActiveTicks;
     private int pettingSoundCooldown;
@@ -1078,9 +1082,74 @@ public class NothingLeftEntity extends MobEntity {
         for (ItemEntity item : nearbyItems) {
             ItemStack stack = item.getItem();
             if (stack.isEmpty()) continue;
+            reactToOfferedItem(stack);
             // Store atomically; if the companion inventory is full, leave the item on the ground.
             if (storeItem(stack)) item.remove();
         }
+    }
+
+    private void reactToOfferedItem(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || itemReactionCooldown > 0) return;
+        Item item = stack.getItem();
+        if (item == Items.SPIDER_EYE || item == Items.FERMENTED_SPIDER_EYE
+                || item == Items.SLIME_BALL || item == Items.ROTTEN_FLESH
+                || item == Items.POISONOUS_POTATO || item == Items.MAGMA_CREAM
+                || item == Items.PUFFERFISH) {
+            showSubtitle("Фу, бяка!");
+        } else if (item == Items.DIAMOND || item == Items.EMERALD) {
+            showSubtitle("Ого, это мне? Спасибо!");
+        } else if (item == Items.APPLE || item == Items.GOLDEN_APPLE
+                || item == Items.BREAD || item == Items.COOKED_BEEF
+                || item == Items.COOKED_PORKCHOP || item == Items.COOKED_CHICKEN) {
+            showSubtitle("О, вкусняшка!");
+        } else if (item == Items.POPPY || item == Items.DANDELION
+                || item == Items.BLUE_ORCHID || item == Items.ALLIUM
+                || item == Items.AZURE_BLUET || item == Items.RED_TULIP
+                || item == Items.ORANGE_TULIP || item == Items.WHITE_TULIP
+                || item == Items.PINK_TULIP || item == Items.OXEYE_DAISY
+                || item == Items.CORNFLOWER || item == Items.LILY_OF_THE_VALLEY) {
+            showSubtitle("Ой, какая красота!");
+        } else {
+            showSubtitle("О, ты мне что-то принёс?");
+        }
+        itemReactionCooldown = 40;
+    }
+
+    public void reactToPlayerKill(net.minecraft.entity.LivingEntity victim) {
+        if (this.level.isClientSide || victim == null || victim instanceof NothingLeftEntity) return;
+        if (victim instanceof IMob) {
+            hostileKillsSinceComment++;
+            if (hostileKillsSinceComment >= 15) {
+                hostileKillsSinceComment = 0;
+                showSubtitle("Туда его!");
+            }
+            return;
+        }
+
+        String line;
+        if (victim.getType() == EntityType.VILLAGER) {
+            line = "И зачем ты его убил?..";
+        } else if (victim.getType() == EntityType.IRON_GOLEM) {
+            line = "Эх, он ведь просто защищал деревню...";
+        } else if (victim.getType() == EntityType.SHEEP) {
+            line = "Эх, жалко барашка...";
+        } else if (victim.getType() == EntityType.COW) {
+            line = "Бедная коровка...";
+        } else if (victim.getType() == EntityType.PIG) {
+            line = "Эх, поросёнка жалко...";
+        } else if (victim.getType() == EntityType.CHICKEN) {
+            line = "Бедная курочка...";
+        } else if (victim.getType() == EntityType.HORSE || victim.getType() == EntityType.DONKEY
+                || victim.getType() == EntityType.MULE) {
+            line = "Эх, жалко лошадку...";
+        } else if (victim.getType() == EntityType.RABBIT) {
+            line = "Бедный кролик...";
+        } else if (victim.getType() == EntityType.TURTLE) {
+            line = "Эх, жалко черепашку...";
+        } else {
+            line = "И зачем ты его убил?..";
+        }
+        showSubtitle(line);
     }
 
     private boolean storeItem(ItemStack incoming) {
@@ -1363,6 +1432,7 @@ public class NothingLeftEntity extends MobEntity {
         tickDoorCloseBehind();
         if (sixSevenTicks > 0 && --sixSevenTicks == 0) this.entityData.set(SIX_SEVEN, false);
         if (miningNoOreNoticeCooldown > 0) miningNoOreNoticeCooldown--;
+        if (itemReactionCooldown > 0) itemReactionCooldown--;
         if (miningCaveCooldown > 0) miningCaveCooldown--;
         tryJumpOverObstacle();
         if (navigationRefreshTick > 0) navigationRefreshTick--;
@@ -1428,6 +1498,12 @@ public class NothingLeftEntity extends MobEntity {
             this.getNavigation().stop();
             return;
         }
+        boolean creativeNow = owner.abilities.instabuild;
+        if (creativeStateKnown && creativeNow && !lastCreativeMode) {
+            showSubtitle("Ах ты читер грёбаный!");
+        }
+        creativeStateKnown = true;
+        lastCreativeMode = creativeNow;
         // Only collect items explicitly thrown by the owner. Natural drops and other players' drops are ignored.
         if (++itemPickupTick >= 10) {
             itemPickupTick = 0;
