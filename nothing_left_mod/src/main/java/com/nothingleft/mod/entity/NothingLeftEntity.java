@@ -724,8 +724,7 @@ public class NothingLeftEntity extends MobEntity {
     private int getWorkBreakDuration(net.minecraft.block.BlockState state, BlockPos pos, ItemStack tool) {
         float hardness = state.getDestroySpeed(this.level, pos);
         if (hardness < 0.0F) return 1200;
-        float speed = tool.getItem() instanceof net.minecraft.item.DiggerItem
-                ? ((net.minecraft.item.DiggerItem) tool.getItem()).getSpeed() : 1.0F;
+        float speed = tool.getDestroySpeed(state);
         boolean harvestable = tool.getItem().isCorrectToolForDrops(state);
         float divisor = harvestable ? 30.0F : 100.0F;
         return Math.max(1, Math.min(1200, (int)Math.ceil(hardness * divisor / Math.max(1.0F, speed))));
