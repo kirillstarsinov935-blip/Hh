@@ -537,6 +537,18 @@ public final class NothingLeftCommand {
             }
         }
 
+        if (entity.hasPendingHelpOffer(player)) {
+            if (command.equals("да") || command.equals("ага") || command.equals("можно")
+                    || command.equals("разрешаю")) {
+                entity.answerHelpOffer(player, true);
+                return say(player, entity, "Конечно! Что мне сделать?");
+            }
+            if (command.equals("нет") || command.equals("не надо") || command.equals("не нужно")) {
+                entity.answerHelpOffer(player, false);
+                return say(player, entity, "Хорошо. Если что — просто позови.");
+            }
+        }
+
         if (entity.isWaitingForItem(player)) {
             Item item = findItem(command);
             if (item == null) return say(player, entity, "Я не нашёл такой предмет. Попробуй название по-русски или ID, например minecraft:diamond.");
