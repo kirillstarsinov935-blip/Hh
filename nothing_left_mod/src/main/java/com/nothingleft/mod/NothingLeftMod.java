@@ -158,11 +158,11 @@ public class NothingLeftMod {
         if (!(event.getSource().getEntity() instanceof ServerPlayerEntity)) return;
         ServerPlayerEntity killer = (ServerPlayerEntity) event.getSource().getEntity();
         if (killer.getServer() == null) return;
-        for (ServerWorld world : killer.getServer().getAllLevels()) {
-            for (NothingLeftEntity companion : world.getEntitiesOfClass(NothingLeftEntity.class,
-                    entity -> entity.isAlive() && entity.isOwner(killer))) {
-                companion.reactToPlayerKill(event.getEntityLiving());
-            }
+        ServerWorld world = killer.getLevel();
+        for (NothingLeftEntity companion : world.getEntitiesOfClass(NothingLeftEntity.class,
+                killer.getBoundingBox().inflate(64.0D),
+                entity -> entity.isAlive() && entity.isOwner(killer))) {
+            companion.reactToPlayerKill(event.getEntityLiving());
         }
     }
 
