@@ -101,6 +101,8 @@ public class NothingLeftEntity extends MobEntity {
     private double lastOwnerWalkZ = Double.NaN;
     private int ownerStillTicks;
     private int nextHomeWalkTicks = -1;
+    private boolean autonomousHomeWalk;
+    private int homeWalkStayTicks;
     private BlockPos nightWalkTarget;
     private BlockPos nightWalkOrigin;
     private boolean nightWalkReturning;
@@ -1961,7 +1963,14 @@ public class NothingLeftEntity extends MobEntity {
         if (ownerStillTicks < 600 || --nextHomeWalkTicks > 0) return false;
         ownerStillTicks = 0;
         nextHomeWalkTicks = 6000 + this.random.nextInt(30001);
-        return requestWalk(owner);
+        autonomousHomeWalk = true;
+        homeWalkStayTicks = 1200;
+        if (!requestWalk(owner)) {
+            autonomousHomeWalk = false;
+            homeWalkStayTicks = 0;
+            return false;
+        }
+        return true;
     }
 
     // At night the companion may take a short, safe walk nearby, then return to following.
@@ -1983,6 +1992,20 @@ public class NothingLeftEntity extends MobEntity {
             }
             double targetDistance = this.distanceToSqr(nightWalkTarget.getX() + 0.5D,
                     nightWalkTarget.getY(), nightWalkTarget.getZ() + 0.5D);
+            // An autonomous home walk includes a full one-minute pause outdoors before returning.
+            if (autonomousHomeWalk && !nightWalkReturning && targetDistance <= 2.25D) {
+                this.getNavigation().stop();
+                if (homeWalkStayTicks > 0) {
+                    homeWalkStayTicks--;
+                    return true;
+                }
+                nightWalkReturning = true;
+                nightWalkTarget = nightWalkOrigin;
+                nightWalkTicks = 0;
+                showSubtitle("Погулял, пора домой.");
+                targetDistance = this.distanceToSqr(nightWalkTarget.getX() + 0.5D,
+                        nightWalkTarget.getY(), nightWalkTarget.getZ() + 0.5D);
+            }
             if (!nightWalkReturning && ++nightWalkTicks > 1200) {
                 nightWalkReturning = true;
                 nightWalkTarget = nightWalkOrigin;
@@ -2005,6 +2028,8 @@ public class NothingLeftEntity extends MobEntity {
                 nightWalkTarget = null;
                 nightWalkOrigin = null;
                 nightWalkTicks = 0;
+                autonomousHomeWalk = false;
+                homeWalkStayTicks = 0;
                 this.getNavigation().stop();
                 showSubtitle("Прогулялся немного. Я вернулся.");
                 return false;
