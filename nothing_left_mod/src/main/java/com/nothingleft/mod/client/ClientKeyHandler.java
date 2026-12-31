@@ -140,6 +140,8 @@ public final class ClientKeyHandler {
                     // so cursor hit-testing stays aligned at every GUI scale / DPI setting.
                     double windowWidth = Math.max(1.0D, minecraft.getWindow().getWidth());
                     double windowHeight = Math.max(1.0D, minecraft.getWindow().getHeight());
+                    double screenWidth = Math.max(1.0D, minecraft.getWindow().getScreenWidth());
+                    double screenHeight = Math.max(1.0D, minecraft.getWindow().getScreenHeight());
                     double cursorX = x.get(0) * screenWidth / windowWidth;
                     double cursorY = y.get(0) * screenHeight / windowHeight;
                     double move = Double.isNaN(lastCursorX) ? 0.0D

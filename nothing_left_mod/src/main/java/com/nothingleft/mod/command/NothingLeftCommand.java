@@ -248,6 +248,9 @@ public final class NothingLeftCommand {
         "мне нужна помощь",
         "помоги построить",
         "построй дом",
+        "постройся ко мне",
+        "построй дорожку ко мне",
+        "строй мост ко мне",
         "поставь блок",
         "собирай ресурсы",
         "инвентарь",
@@ -563,6 +566,11 @@ public final class NothingLeftCommand {
         if (isPositiveMessage(command)) entity.spawnHappyHearts();
         String mappedCommand = COMMAND_ALIASES.get(normalizePhrase(command));
         if (mappedCommand != null) command = mappedCommand;
+        if (command.equals("постройся ко мне") || command.equals("построй дорожку ко мне")
+                || command.equals("строй мост ко мне") || command.equals("помоги построить")) {
+            entity.startBuildingToOwner();
+            return say(player, entity, "Сейчас попробую добраться к тебе по блокам!");
+        }
         if (command.startsWith("а давай займемся се") || command.startsWith("давай займемся се")
                 || command.startsWith("а давай займёмся се") || command.startsWith("давай займёмся се")) {
             return say(player, entity, "ТЫ ЧЁ БЛЕН Я МАЛЬЧИК ВООБЩЕ ТА БЕБЕБЕ");

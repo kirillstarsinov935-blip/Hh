@@ -101,6 +101,10 @@ public class NothingLeftEntity extends MobEntity {
     private int sleepTicks;
     private boolean companionSleeping;
     private boolean sleepRequested;
+    private BlockPos sleepingBedPos;
+    private boolean sleepingWithOwner;
+    private boolean buildingToOwner;
+    private int buildStepTick;
     private int repairScanTick;
     private boolean miningEnabled;
     private BlockPos miningTarget;
@@ -831,10 +835,22 @@ public class NothingLeftEntity extends MobEntity {
             this.setTarget(null);
             this.setDeltaMovement(Vector3d.ZERO);
             clearSubtitleSilently();
-            if (!night || sleepTicks >= 8000) {
+            boolean bedStillExists = sleepingBedPos != null
+                    && this.level.getBlockState(sleepingBedPos).is(BlockTags.BEDS);
+            boolean ownerWokeUp = sleepingWithOwner && !owner.isSleeping();
+            if (!night || sleepTicks >= 8000 || !bedStillExists || ownerWokeUp) {
                 this.stopSleeping();
                 companionSleeping = false;
+                sleepingWithOwner = false;
+                sleepingBedPos = null;
                 sleepTicks = 0;
+                this.getNavigation().stop();
+                this.setTarget(null);
+                this.setDeltaMovement(Vector3d.ZERO);
+                this.setNoAi(false);
+                this.setPose(net.minecraft.entity.Pose.STANDING);
+                this.hasImpulse = true;
+                this.navigationRefreshTick = 0;
             }
             return;
         }
@@ -842,6 +858,8 @@ public class NothingLeftEntity extends MobEntity {
             BlockPos bed = findNearbyBed(owner.blockPosition(), 5);
             if (bed != null && this.distanceToSqr(owner) <= 64.0D) {
                 this.teleportTo(bed.getX() + 0.5D, bed.getY(), bed.getZ() + 0.5D);
+                sleepingBedPos = bed.immutable();
+                sleepingWithOwner = true;
                 stopAllWork();
                 nightWalking = false;
                 manualWalk = false;
@@ -861,6 +879,9 @@ public class NothingLeftEntity extends MobEntity {
                 && this.distanceToSqr(owner) <= 64.0D) {
             BlockPos bed = findNearbyBed(this.blockPosition(), 8);
             if (bed != null) {
+                this.teleportTo(bed.getX() + 0.5D, bed.getY(), bed.getZ() + 0.5D);
+                sleepingBedPos = bed.immutable();
+                sleepingWithOwner = false;
                 stopAllWork();
                 nightWalking = false;
                 manualWalk = false;
@@ -897,6 +918,61 @@ public class NothingLeftEntity extends MobEntity {
         return null;
     }
 
+
+    public void startBuildingToOwner() {
+        buildingToOwner = true;
+        buildStepTick = 0;
+        stopAllWork();
+        nightWalking = false;
+        manualWalk = true;
+        this.getNavigation().stop();
+        showSubtitle("Хорошо, попробую построить к тебе дорожку!");
+    }
+
+    public boolean isBuildingToOwner() { return buildingToOwner; }
+
+    private boolean tickBuildToOwner(PlayerEntity owner) {
+        if (owner == null || !owner.isAlive()) {
+            buildingToOwner = false;
+            manualWalk = false;
+            return false;
+        }
+        double distance = this.distanceToSqr(owner);
+        if (distance <= 6.25D) {
+            buildingToOwner = false;
+            manualWalk = false;
+            this.getNavigation().stop();
+            showSubtitle("Готово, я добрался!");
+            return false;
+        }
+        if (++buildStepTick % 8 == 0) {
+            double dx = owner.getX() - this.getX();
+            double dz = owner.getZ() - this.getZ();
+            double horizontal = Math.sqrt(dx * dx + dz * dz);
+            if (horizontal > 0.001D) {
+                dx /= horizontal;
+                dz /= horizontal;
+                double stepX = this.getX() + dx * 1.15D;
+                double stepZ = this.getZ() + dz * 1.15D;
+                BlockPos support = new BlockPos(stepX, this.getY(), stepZ).below();
+                if (this.level.isEmptyBlock(support)
+                        && this.level.getBlockState(support.above()).getCollisionShape(this.level, support.above()).isEmpty()) {
+                    for (int slot = 0; slot < companionInventory.size(); slot++) {
+                        ItemStack stack = companionInventory.get(slot);
+                        if (!stack.isEmpty() && stack.getItem() == Items.DIRT) {
+                            this.level.setBlock(support, Blocks.DIRT.defaultBlockState(), 3);
+                            stack.shrink(1);
+                            if (stack.isEmpty()) companionInventory.set(slot, ItemStack.EMPTY);
+                            break;
+                        }
+                    }
+                }
+                this.getNavigation().moveTo(stepX, this.getY(), stepZ, 1.08D);
+            }
+        }
+        if (this.getNavigation().isDone()) this.getNavigation().moveTo(owner, 1.08D);
+        return true;
+    }
 
     public String getInventorySummary() {
         StringBuilder out = new StringBuilder();
@@ -1229,7 +1305,6 @@ public class NothingLeftEntity extends MobEntity {
         return ActionResultType.sidedSuccess(this.level.isClientSide);
     }
 
-    @Override
     private void tickHelpOffer(PlayerEntity owner) {
         boolean working = woodGathering || miningEnabled || workPauseTicks > 0 || guardEnabled;
         if (working) {
@@ -1359,6 +1434,7 @@ public class NothingLeftEntity extends MobEntity {
         // Update fatigue and sleep state exactly once per server tick.
         tickCompanionSleep(owner);
         if (companionSleeping) return;
+        if (buildingToOwner && tickBuildToOwner(owner)) return;
         tickStuckRecovery(owner);
         observeEnvironment(owner);
         tickAmbientDialogue(owner);
@@ -1832,9 +1908,14 @@ public class NothingLeftEntity extends MobEntity {
         // detecting a new home must not be blocked by rain, thunder, or a repeated remark.
         if (house && !houseHelpOffered) {
             houseHelpOffered = true;
-            String houseLine = "Чё дом строишь? Давай я помогу";
+            String[] firstHouseLines = {
+                "Ого, какой красивый дом!",
+                "Ох еба, у нас дом, конечно!",
+                "Ничего себе, какой уютный дом!",
+                "Мне нравится наш дом!"
+            };
             prepareHouseSupplies(owner);
-            this.showSubtitle(houseLine);
+            this.showSubtitle(firstHouseLines[this.random.nextInt(firstHouseLines.length)]);
             return;
         }
         // Once the home supplies have been offered, keep the flag for this companion.
