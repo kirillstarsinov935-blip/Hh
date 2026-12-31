@@ -522,6 +522,19 @@ public final class NothingLeftCommand {
 
         String command = message.trim().toLowerCase(Locale.ROOT).replace('ё', 'е')
             .replaceAll("[!?.]+$", "").trim();
+        if (entity.hasPendingWanderPermission(player)) {
+            if (command.equals("да") || command.equals("ага") || command.equals("можно")
+                    || command.equals("разрешаю") || command.equals("иди")) {
+                entity.answerWanderPermission(player, true);
+                return say(player, entity, "Спасибо! Я скоро вернусь.");
+            }
+            if (command.equals("нет") || command.equals("нельзя") || command.equals("не надо")
+                    || command.equals("останься")) {
+                entity.answerWanderPermission(player, false);
+                return say(player, entity, "Хорошо, никуда не пойду.");
+            }
+        }
+
         if (entity.isWaitingForItem(player)) {
             Item item = findItem(command);
             if (item == null) return say(player, entity, "Я не нашёл такой предмет. Попробуй название по-русски или ID, например minecraft:diamond.");
