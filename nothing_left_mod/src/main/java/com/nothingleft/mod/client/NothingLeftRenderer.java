@@ -85,12 +85,12 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
         // instead of turning it edge-on with a 3D player-arm transform.
         float itemPhase = entity.tickCount * 0.28F;
         float itemBob = (float)Math.sin(itemPhase) * 0.008F;
-        // Place the grip close to the right hand and angle the handle down into
-        // the palm; keep the vanilla flat item sprite instead of rebuilding it.
-        stack.translate(0.185D, 0.765D + itemBob, -0.055D);
-        stack.mulPose(Vector3f.ZP.rotationDegrees(-48.0F));
-        stack.mulPose(Vector3f.XP.rotationDegrees(8.0F));
-        stack.scale(0.42F, 0.42F, 0.42F);
+        // Anchor the handle lower and farther toward the character's right palm.
+        // Keep the item sprite flat, but reduce its size so the grip does not cover the hand.
+        stack.translate(0.225D, 0.675D + itemBob, -0.045D);
+        stack.mulPose(Vector3f.ZP.rotationDegrees(-38.0F));
+        stack.mulPose(Vector3f.XP.rotationDegrees(5.0F));
+        stack.scale(0.36F, 0.36F, 0.36F);
         net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(
                 tool,
                 net.minecraft.client.renderer.model.ItemCameraTransforms.TransformType.GUI,
