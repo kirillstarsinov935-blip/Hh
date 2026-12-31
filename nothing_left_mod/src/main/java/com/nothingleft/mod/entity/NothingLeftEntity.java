@@ -482,6 +482,13 @@ public class NothingLeftEntity extends MobEntity {
     private boolean tickMining(PlayerEntity owner) {
         if (!miningEnabled) return false;
         if (!(this.level instanceof ServerWorld)) return true;
+        // Mining must not swallow the normal follow behavior when the owner
+        // walks away. Keep the mining target/progress so the companion resumes
+        // the same job after catching up.
+        if (this.distanceToSqr(owner) > 400.0D) {
+            this.getNavigation().stop();
+            return false;
+        }
         net.minecraft.block.Block targetBlock = miningTarget == null ? Blocks.AIR
                 : this.level.getBlockState(miningTarget).getBlock();
         if (miningTarget == null || !isMiningResource(targetBlock)) {
