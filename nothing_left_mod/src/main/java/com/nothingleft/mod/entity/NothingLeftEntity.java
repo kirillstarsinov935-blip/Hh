@@ -873,7 +873,7 @@ public class NothingLeftEntity extends MobEntity {
         if (owner.isSleeping() && sleepWakeCooldown <= 0) {
             BlockPos bed = findNearbyBed(owner.blockPosition(), 5);
             if (bed != null && this.distanceToSqr(owner) <= 64.0D) {
-                this.teleportTo(bed.getX() + 0.5D, bed.getY() + 0.5625D, bed.getZ() + 0.5D);
+                moveToBedFoot(bed);
                 sleepingBedPos = bed.immutable();
                 sleepingWithOwner = true;
                 stopAllWork();
@@ -895,7 +895,7 @@ public class NothingLeftEntity extends MobEntity {
                 && this.distanceToSqr(owner) <= 64.0D) {
             BlockPos bed = findNearbyBed(this.blockPosition(), 8);
             if (bed != null) {
-                this.teleportTo(bed.getX() + 0.5D, bed.getY(), bed.getZ() + 0.5D);
+                moveToBedFoot(bed);
                 sleepingBedPos = bed.immutable();
                 sleepingWithOwner = false;
                 stopAllWork();
@@ -934,6 +934,16 @@ public class NothingLeftEntity extends MobEntity {
         return null;
     }
 
+
+    private void moveToBedFoot(BlockPos headPos) {
+        net.minecraft.block.BlockState headState = this.level.getBlockState(headPos);
+        net.minecraft.util.Direction facing = headState.getValue(net.minecraft.block.BedBlock.FACING);
+        BlockPos footPos = headPos.relative(facing.getOpposite());
+        this.teleportTo(footPos.getX() + 0.5D, footPos.getY() + 0.5625D, footPos.getZ() + 0.5D);
+        this.getNavigation().stop();
+        this.setDeltaMovement(Vector3d.ZERO);
+        this.hasImpulse = true;
+    }
 
     public void startBuildingToOwner() {
         buildingToOwner = true;
