@@ -959,7 +959,9 @@ public class NothingLeftEntity extends MobEntity {
                         && this.level.getBlockState(support.above()).getCollisionShape(this.level, support.above()).isEmpty()) {
                     for (int slot = 0; slot < companionInventory.size(); slot++) {
                         ItemStack stack = companionInventory.get(slot);
-                        if (!stack.isEmpty() && stack.getItem() == Items.DIRT) {
+                        if (!stack.isEmpty() && (stack.getItem() == Items.DIRT || stack.getItem() == Items.GRASS_BLOCK
+                                || stack.getItem() == Items.COBBLESTONE || stack.getItem() == Items.OAK_PLANKS
+                                || stack.getItem() == Items.STONE)) {
                             this.level.setBlock(support, Blocks.DIRT.defaultBlockState(), 3);
                             stack.shrink(1);
                             if (stack.isEmpty()) companionInventory.set(slot, ItemStack.EMPTY);
@@ -1605,6 +1607,28 @@ public class NothingLeftEntity extends MobEntity {
         stuckTicks += 20;
         if (stuckTicks < 120) return;
 
+        // If a river/ocean separates the companion from the owner, wait until
+        // the owner reaches dry land, then teleport to a safe nearby shore spot.
+        if (isWaterBetween(this.blockPosition(), owner.blockPosition()) && isOwnerOnDryLand(owner)) {
+            BlockPos landing = findSafeSurfacePositionNear(owner.blockPosition(), 4);
+            if (landing != null) {
+                stuckTicks = 0;
+                this.getNavigation().stop();
+                this.teleportTo(landing.getX() + 0.5D, landing.getY(), landing.getZ() + 0.5D);
+                this.setDeltaMovement(Vector3d.ZERO);
+                this.hasImpulse = true;
+                this.playSound(NothingLeftMod.SOUND_TELEPORT.get(), 0.45F, 1.0F);
+                return;
+            }
+        }
+
+        // When pathfinding cannot reach the owner, automatically bridge or
+        // climb toward them using dirt already carried in the companion inventory.
+        if (!buildingToOwner && hasBuildingBlocks()) {
+            startBuildingToOwner();
+            return;
+        }
+
         BlockPos safe = findSafeSurfacePosition(this.blockPosition());
         if (safe == null) {
             stuckTicks = 80;
@@ -1616,6 +1640,55 @@ public class NothingLeftEntity extends MobEntity {
         this.setDeltaMovement(Vector3d.ZERO);
         this.hasImpulse = true;
         this.playSound(NothingLeftMod.SOUND_TELEPORT.get(), 0.45F, 1.0F);
+    }
+
+    private boolean hasBuildingBlocks() {
+        for (ItemStack stack : companionInventory) {
+            if (!stack.isEmpty() && (stack.getItem() == Items.DIRT || stack.getItem() == Items.GRASS_BLOCK
+                    || stack.getItem() == Items.COBBLESTONE || stack.getItem() == Items.OAK_PLANKS
+                    || stack.getItem() == Items.STONE)) return true;
+        }
+        return false;
+    }
+
+    private boolean isOwnerOnDryLand(PlayerEntity owner) {
+        BlockPos feet = owner.blockPosition();
+        return this.level.getFluidState(feet).isEmpty()
+                && this.level.getFluidState(feet.above()).isEmpty()
+                && !this.level.getBlockState(feet.below()).getCollisionShape(this.level, feet.below()).isEmpty();
+    }
+
+    private boolean isWaterBetween(BlockPos from, BlockPos to) {
+        int steps = Math.max(Math.abs(to.getX() - from.getX()), Math.abs(to.getZ() - from.getZ()));
+        if (steps < 3) return false;
+        for (int i = 1; i < steps; i++) {
+            double t = i / (double) steps;
+            BlockPos sample = new BlockPos(from.getX() + (to.getX() - from.getX()) * t,
+                    Math.min(from.getY(), to.getY()), from.getZ() + (to.getZ() - from.getZ()) * t);
+            if (this.level.getFluidState(sample).is(net.minecraft.tags.FluidTags.WATER)
+                    || this.level.getFluidState(sample.above()).is(net.minecraft.tags.FluidTags.WATER)) return true;
+        }
+        return false;
+    }
+
+    private BlockPos findSafeSurfacePositionNear(BlockPos center, int radius) {
+        BlockPos best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (int dx = -radius; dx <= radius; dx++) for (int dz = -radius; dz <= radius; dz++) {
+            int x = center.getX() + dx;
+            int z = center.getZ() + dz;
+            int y = this.level.getHeight(net.minecraft.world.gen.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+            BlockPos feet = new BlockPos(x, y, z);
+            BlockPos floor = feet.below();
+            if (!this.level.hasChunkAt(feet) || !this.level.hasChunkAt(floor)) continue;
+            if (!this.level.getFluidState(feet).isEmpty() || !this.level.getFluidState(feet.above()).isEmpty()) continue;
+            if (this.level.getBlockState(floor).getCollisionShape(this.level, floor).isEmpty()) continue;
+            if (!this.level.getBlockState(feet).getCollisionShape(this.level, feet).isEmpty()
+                    || !this.level.getBlockState(feet.above()).getCollisionShape(this.level, feet.above()).isEmpty()) continue;
+            double d = dx * dx + dz * dz;
+            if (d < bestDistance) { bestDistance = d; best = feet.immutable(); }
+        }
+        return best;
     }
 
     private BlockPos findSafeSurfacePosition(BlockPos center) {
