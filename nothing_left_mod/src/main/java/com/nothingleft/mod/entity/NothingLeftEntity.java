@@ -97,6 +97,10 @@ public class NothingLeftEntity extends MobEntity {
     private long tiredMillis;
     private long lastFatigueMillis;
     private int nightWalkTicks;
+    private double lastOwnerWalkX = Double.NaN;
+    private double lastOwnerWalkZ = Double.NaN;
+    private int ownerStillTicks;
+    private int nextHomeWalkTicks = -1;
     private BlockPos nightWalkTarget;
     private BlockPos nightWalkOrigin;
     private boolean nightWalkReturning;
@@ -1585,6 +1589,7 @@ public class NothingLeftEntity extends MobEntity {
         tickAmbientDialogue(owner);
         tickGlitchAmbient(owner);
         tickHelpOffer(owner);
+        if (tickAutonomousHomeWalk(owner)) return;
         if (tickNightStargazing(owner)) return;
         // Resume interrupted gathering after short, damage-triggered protection ends.
         if (!guardEnabled && protectionTicks <= 0
@@ -1689,13 +1694,7 @@ public class NothingLeftEntity extends MobEntity {
             return;
         }
 
-        // When the owner is nearby and standing still, occasionally speak and wander a little.
-        if (idleActionCooldown > 0) idleActionCooldown--;
-        if (!wandering && !wanderPermissionPending && !wanderPermissionGranted
-                && idleActionCooldown <= 0 && this.random.nextInt(350) == 0) {
-            idleActionCooldown = 200 + this.random.nextInt(300);
-            askWanderPermission(owner);
-        }
+        // Small idle wandering is disabled; longer outdoor walks are scheduled only while the owner stays home and still.
         if (wanderPermissionGranted && !wandering) {
             double angle = this.random.nextDouble() * Math.PI * 2.0D;
             double radius = 2.0D + this.random.nextDouble() * 3.0D;
@@ -1943,6 +1942,28 @@ public class NothingLeftEntity extends MobEntity {
         }
     }
 
+    // If the owner spends time mostly stationary inside their house, take a short outdoor walk and return.
+    private boolean tickAutonomousHomeWalk(PlayerEntity owner) {
+        if (owner == null || this.level.isClientSide) return false;
+        double moved = Double.isNaN(lastOwnerWalkX) ? 0.0D
+                : owner.distanceToSqr(lastOwnerWalkX, owner.getY(), lastOwnerWalkZ);
+        lastOwnerWalkX = owner.getX();
+        lastOwnerWalkZ = owner.getZ();
+        boolean eligible = isInsideHouse(owner.blockPosition()) && followEnabled && !guardEnabled
+                && !woodGathering && !miningEnabled && workPauseTicks <= 0 && !companionSleeping
+                && !nightWalking && !buildingToOwner && this.distanceToSqr(owner) <= 64.0D;
+        if (!eligible || moved > 0.04D) {
+            ownerStillTicks = 0;
+            return false;
+        }
+        ownerStillTicks++;
+        if (nextHomeWalkTicks < 0) nextHomeWalkTicks = 6000 + this.random.nextInt(30001);
+        if (ownerStillTicks < 600 || --nextHomeWalkTicks > 0) return false;
+        ownerStillTicks = 0;
+        nextHomeWalkTicks = 6000 + this.random.nextInt(30001);
+        return requestWalk(owner);
+    }
+
     // At night the companion may take a short, safe walk nearby, then return to following.
     private boolean tickNightStargazing(PlayerEntity owner) {
         long currentTime = this.level.getDayTime() % 24000L;
@@ -1962,7 +1983,7 @@ public class NothingLeftEntity extends MobEntity {
             }
             double targetDistance = this.distanceToSqr(nightWalkTarget.getX() + 0.5D,
                     nightWalkTarget.getY(), nightWalkTarget.getZ() + 0.5D);
-            if (!nightWalkReturning && (targetDistance <= 2.25D || ++nightWalkTicks > 1200)) {
+            if (!nightWalkReturning && ++nightWalkTicks > 1200) {
                 nightWalkReturning = true;
                 nightWalkTarget = nightWalkOrigin;
                 nightWalkTicks = 0;
@@ -1988,8 +2009,12 @@ public class NothingLeftEntity extends MobEntity {
                 showSubtitle("Прогулялся немного. Я вернулся.");
                 return false;
             }
-            this.getNavigation().moveTo(nightWalkTarget.getX() + 0.5D, nightWalkTarget.getY(),
-                    nightWalkTarget.getZ() + 0.5D, 0.65D);
+            if (targetDistance > 2.25D) {
+                this.getNavigation().moveTo(nightWalkTarget.getX() + 0.5D, nightWalkTarget.getY(),
+                        nightWalkTarget.getZ() + 0.5D, 0.65D);
+            } else {
+                this.getNavigation().stop();
+            }
             return true;
         }
         if (starGazeTicks > 0) {
