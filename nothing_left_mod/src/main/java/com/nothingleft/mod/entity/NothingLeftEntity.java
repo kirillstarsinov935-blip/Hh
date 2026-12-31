@@ -38,6 +38,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 
 public class NothingLeftEntity extends MobEntity {
     private static final DataParameter<String> SUBTITLE = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.STRING);
@@ -146,7 +148,7 @@ public class NothingLeftEntity extends MobEntity {
     private int stuckCheckTicks;
     private int stuckTicks;
     private int itemPickupTick;
-    private int itemReactionCooldown;
+    private final Map<Item, Integer> itemReactionCooldowns = new HashMap<>();
     private int hostileKillsSinceComment;
     private int peacefulKillsSinceComment;
     private boolean creativeStateKnown;
@@ -1126,9 +1128,10 @@ public class NothingLeftEntity extends MobEntity {
 
     private void pickUpOwnerItems() {
         if (this.level.isClientSide || ownerPlayer == null || !(this.level instanceof ServerWorld)) return;
+        // Pick up nearby dropped items regardless of whether Minecraft recorded a thrower UUID.
+        // Player-dropped stacks do not always expose getThrower() consistently in Forge 1.16.5.
         List<ItemEntity> nearbyItems = this.level.getEntitiesOfClass(ItemEntity.class,
-                this.getBoundingBox().inflate(1.5D), item -> item.isAlive() && item.getThrower() != null
-                        && ownerPlayer.equals(item.getThrower()));
+                this.getBoundingBox().inflate(3.0D), item -> item.isAlive() && !item.getItem().isEmpty());
         ItemStack reactionStack = ItemStack.EMPTY;
         for (ItemEntity item : nearbyItems) {
             ItemStack stack = item.getItem();
@@ -1144,8 +1147,9 @@ public class NothingLeftEntity extends MobEntity {
     }
 
     private void reactToOfferedItem(ItemStack stack) {
-        if (stack == null || stack.isEmpty() || itemReactionCooldown > 0) return;
+        if (stack == null || stack.isEmpty()) return;
         Item item = stack.getItem();
+        if (itemReactionCooldowns.getOrDefault(item, 0) > 0) return;
         String[] lines;
         if (item == Items.SPIDER_EYE || item == Items.FERMENTED_SPIDER_EYE
                 || item == Items.SLIME_BALL || item == Items.ROTTEN_FLESH
@@ -1179,7 +1183,7 @@ public class NothingLeftEntity extends MobEntity {
             lines = new String[] {"О, полезная вещь!", "Спасибо, положу это в запас.", "Пригодится в наших приключениях."};
         }
         showSubtitle(lines[this.random.nextInt(lines.length)]);
-        itemReactionCooldown = 1200;
+        itemReactionCooldowns.put(item, 1200);
     }
 
     public void reactToPlayerKill(net.minecraft.entity.LivingEntity victim) {
@@ -1505,7 +1509,8 @@ public class NothingLeftEntity extends MobEntity {
         tickDoorCloseBehind();
         if (sixSevenTicks > 0 && --sixSevenTicks == 0) this.entityData.set(SIX_SEVEN, false);
         if (miningNoOreNoticeCooldown > 0) miningNoOreNoticeCooldown--;
-        if (itemReactionCooldown > 0) itemReactionCooldown--;
+        itemReactionCooldowns.replaceAll((item, ticks) -> ticks - 1);
+        itemReactionCooldowns.values().removeIf(ticks -> ticks <= 0);
         if (miningCaveCooldown > 0) miningCaveCooldown--;
         tryJumpOverObstacle();
         if (navigationRefreshTick > 0) navigationRefreshTick--;
