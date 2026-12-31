@@ -135,8 +135,13 @@ public final class ClientKeyHandler {
                     DoubleBuffer x = BufferUtils.createDoubleBuffer(1);
                     DoubleBuffer y = BufferUtils.createDoubleBuffer(1);
                     GLFW.glfwGetCursorPos(window, x, y);
-                    double cursorX = x.get(0);
-                    double cursorY = y.get(0);
+                    // GLFW reports cursor coordinates in window-space units, while
+                    // the projection below uses framebuffer pixels. Convert between them
+                    // so cursor hit-testing stays aligned at every GUI scale / DPI setting.
+                    double windowWidth = Math.max(1.0D, minecraft.getWindow().getWidth());
+                    double windowHeight = Math.max(1.0D, minecraft.getWindow().getHeight());
+                    double cursorX = x.get(0) * screenWidth / windowWidth;
+                    double cursorY = y.get(0) * screenHeight / windowHeight;
                     double move = Double.isNaN(lastCursorX) ? 0.0D
                         : Math.abs(cursorX - lastCursorX) + Math.abs(cursorY - lastCursorY);
                     boolean dragging = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_1) == GLFW.GLFW_PRESS;
