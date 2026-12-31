@@ -129,6 +129,7 @@ public class NothingLeftEntity extends MobEntity {
     private int pettingStrokeCooldown;
     private int pettingStrokeActiveTicks;
     private int pettingSoundCooldown;
+    private int glitchSoundCooldown = 600;
 
     public NothingLeftEntity(EntityType<? extends MobEntity> type, World world) {
         super(type, world);
@@ -371,6 +372,21 @@ public class NothingLeftEntity extends MobEntity {
 
     public void playHappySound() {
         if (!this.level.isClientSide) this.playSound(NothingLeftMod.SOUND_HAPPY.get(), 0.45F, 1.0F);
+    }
+
+    // Quiet, occasional digital chirps. Pause them while Nothing_left is talking,
+    // being petted, sleeping, or farther than 16 blocks from the owner.
+    private void tickGlitchAmbient(PlayerEntity owner) {
+        if (owner == null || !owner.isAlive() || this.distanceToSqr(owner) > 256.0D
+                || companionSleeping || pettingPlayer != null || !subtitleText.isEmpty()) return;
+        if (glitchSoundCooldown > 0) {
+            glitchSoundCooldown--;
+            return;
+        }
+        float pitch = 0.88F + this.random.nextFloat() * 0.32F;
+        this.playSound(NothingLeftMod.SOUND_GLITCH.get(), 0.16F, pitch);
+        // 25–35 seconds at 20 ticks per second: roughly one sound every 30 seconds.
+        glitchSoundCooldown = 500 + this.random.nextInt(201);
     }
 
     public boolean mountPlayer(PlayerEntity player) {
@@ -1297,6 +1313,7 @@ public class NothingLeftEntity extends MobEntity {
         tickStuckRecovery(owner);
         observeEnvironment(owner);
         tickAmbientDialogue(owner);
+        tickGlitchAmbient(owner);
         if (tickNightStargazing(owner)) return;
         // Resume interrupted gathering after short, damage-triggered protection ends.
         if (!guardEnabled && protectionTicks <= 0

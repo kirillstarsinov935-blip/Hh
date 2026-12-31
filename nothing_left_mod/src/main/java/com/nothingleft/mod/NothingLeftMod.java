@@ -47,6 +47,7 @@ public class NothingLeftMod {
     public static final RegistryObject<SoundEvent> SOUND_ANGRY = registerSound("angry");
     public static final RegistryObject<SoundEvent> SOUND_HAPPY = registerSound("happy");
     public static final RegistryObject<SoundEvent> SOUND_RECONCILE = registerSound("reconcile");
+    public static final RegistryObject<SoundEvent> SOUND_GLITCH = registerSound("glitch_ambient");
 
     private static RegistryObject<SoundEvent> registerSound(String name) {
         ResourceLocation id = new ResourceLocation(MODID, name);

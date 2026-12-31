@@ -63,5 +63,33 @@
         "pitch": 1
       }
     ]
+  },
+  "glitch_ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bit",
+        "type": "event",
+        "volume": 0.18,
+        "pitch": 1.75
+      },
+      {
+        "name": "minecraft:block.note_block.pling",
+        "type": "event",
+        "volume": 0.16,
+        "pitch": 1.55
+      },
+      {
+        "name": "minecraft:block.note_block.chime",
+        "type": "event",
+        "volume": 0.16,
+        "pitch": 1.85
+      },
+      {
+        "name": "minecraft:block.note_block.bell",
+        "type": "event",
+        "volume": 0.14,
+        "pitch": 1.65
+      }
+    ]
   }
 }
