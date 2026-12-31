@@ -132,6 +132,9 @@ public final class ClientKeyHandler {
                     stopPetting();
                 } else {
                     long window = minecraft.getWindow().getWindow();
+                    // Keep the OS cursor in free mode while petting; Minecraft can
+                    // otherwise re-grab it during a tick and make it appear stuck.
+                    GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
                     DoubleBuffer x = BufferUtils.createDoubleBuffer(1);
                     DoubleBuffer y = BufferUtils.createDoubleBuffer(1);
                     GLFW.glfwGetCursorPos(window, x, y);
