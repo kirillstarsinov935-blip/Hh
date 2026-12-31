@@ -367,18 +367,9 @@ public final class NothingLeftCommand {
             "расскажи анекдот", "подними настроение", "хочу посмеяться"
         });
 
-        String[] prefixes = {"", "пожалуйста, ", "слушай, ", "эй, ", "ну-ка ", "давай ", "можешь "};
-        String[] suffixes = {"", " пожалуйста", " сейчас", " если можешь", " хорошо"};
-        List<Map.Entry<String, String>> bases = new ArrayList<>(aliases.entrySet());
-        for (Map.Entry<String, String> entry : bases) {
-            for (String prefix : prefixes) {
-                for (String suffix : suffixes) {
-                    String phrase = (prefix + entry.getKey() + suffix).trim();
-                    if (phrase.length() > 80) continue;
-                    aliases.putIfAbsent(phrase, entry.getValue());
-                }
-            }
-        }
+        // Keep only intentionally written, meaningful aliases. Do not multiply
+        // every command with generic prefixes/suffixes: that created hundreds
+        // of near-identical buttons in the interaction menu.
         return aliases;
     }
 
@@ -387,34 +378,13 @@ public final class NothingLeftCommand {
     }
 
     private static List<String> buildAllTextSuggestions() {
+        // The menu should contain genuinely different phrases, not 1000
+        // mechanical combinations of the same few commands.
         LinkedHashSet<String> phrases = new LinkedHashSet<>(TEXT_SUGGESTIONS);
-        // Keep the original phrases and add only phrases that resolve to a supported command.
-        for (String phrase : TEXT_SUGGESTIONS) COMMAND_ALIASES.putIfAbsent(phrase, phrase);
-        String[] prefixes = {"", "пожалуйста, ", "слушай, ", "эй, ", "ну-ка ", "давай "};
-        String[] suffixes = {"", " пожалуйста", " сейчас", " если можешь", " хорошо"};
-        for (String phrase : COMMAND_ALIASES.keySet()) {
-            if (phrases.size() >= 1000) break;
-            phrases.add(phrase);
+        for (String phrase : TEXT_SUGGESTIONS) {
+            COMMAND_ALIASES.putIfAbsent(phrase, phrase);
         }
-        int round = 0;
-        while (phrases.size() < 1000 && round < 100) {
-            List<String> snapshot = new ArrayList<>(COMMAND_ALIASES.keySet());
-            for (String base : snapshot) {
-                for (String prefix : prefixes) {
-                    for (String suffix : suffixes) {
-                        String variant = (prefix + base + suffix).trim();
-                        if (variant.length() > 80) continue;
-                        COMMAND_ALIASES.putIfAbsent(variant, COMMAND_ALIASES.get(base));
-                        phrases.add(variant);
-                        if (phrases.size() >= 1000) break;
-                    }
-                    if (phrases.size() >= 1000) break;
-                }
-                if (phrases.size() >= 1000) break;
-            }
-            round++;
-        }
-        if (phrases.size() != 1000) throw new IllegalStateException("Expected exactly 1000 NTL phrases, got " + phrases.size());
+        phrases.addAll(COMMAND_ALIASES.keySet());
         return new ArrayList<>(phrases);
     }
 
