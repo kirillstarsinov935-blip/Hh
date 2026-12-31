@@ -139,6 +139,7 @@ public class NothingLeftEntity extends MobEntity {
     private int itemPickupTick;
     private int itemReactionCooldown;
     private int hostileKillsSinceComment;
+    private int peacefulKillsSinceComment;
     private boolean creativeStateKnown;
     private boolean lastCreativeMode;
     private int pettingStrokeCooldown;
@@ -1125,6 +1126,10 @@ public class NothingLeftEntity extends MobEntity {
             }
             return;
         }
+
+        peacefulKillsSinceComment++;
+        if (peacefulKillsSinceComment < 15) return;
+        peacefulKillsSinceComment = 0;
 
         String line;
         if (victim.getType() == EntityType.VILLAGER) {
