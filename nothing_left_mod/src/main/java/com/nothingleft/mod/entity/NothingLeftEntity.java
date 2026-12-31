@@ -101,6 +101,7 @@ public class NothingLeftEntity extends MobEntity {
     private BlockPos nightWalkOrigin;
     private boolean nightWalkReturning;
     private int sleepTicks;
+    private int sleepWakeCooldown;
     private boolean companionSleeping;
     private boolean sleepRequested;
     private BlockPos sleepingBedPos;
@@ -832,6 +833,7 @@ public class NothingLeftEntity extends MobEntity {
         long elapsed = Math.max(0L, Math.min(5000L, now - lastFatigueMillis));
         lastFatigueMillis = now;
         if (!companionSleeping) tiredMillis += elapsed;
+        if (sleepWakeCooldown > 0) sleepWakeCooldown--;
         tiredTicks = (int)Math.min(Integer.MAX_VALUE, tiredMillis / 50L);
         this.entityData.set(FATIGUE, (int)Math.max(0L, Math.min(100L, tiredMillis * 100L / 1800000L)));
         long time = this.level.getDayTime() % 24000L;
@@ -856,8 +858,15 @@ public class NothingLeftEntity extends MobEntity {
                 this.setDeltaMovement(Vector3d.ZERO);
                 this.setNoAi(false);
                 this.setPose(net.minecraft.entity.Pose.STANDING);
+                this.sleepRequested = false;
+                this.sleepWakeCooldown = 100;
                 this.hasImpulse = true;
                 this.navigationRefreshTick = 0;
+                BlockPos safeExit = findSafeSurfacePositionNear(this.blockPosition(), 2);
+                if (safeExit != null) {
+                    this.teleportTo(safeExit.getX() + 0.5D, safeExit.getY(), safeExit.getZ() + 0.5D);
+                    this.getNavigation().stop();
+                }
             }
             return;
         }
@@ -882,7 +891,7 @@ public class NothingLeftEntity extends MobEntity {
             return;
         }
         boolean earlyRest = night && tiredMillis >= 300000L && this.random.nextInt(18000) == 0;
-        if (night && (sleepRequested || tiredMillis >= 1800000L || earlyRest)
+        if (sleepWakeCooldown <= 0 && night && (sleepRequested || tiredMillis >= 1800000L || earlyRest)
                 && this.distanceToSqr(owner) <= 64.0D) {
             BlockPos bed = findNearbyBed(this.blockPosition(), 8);
             if (bed != null) {
