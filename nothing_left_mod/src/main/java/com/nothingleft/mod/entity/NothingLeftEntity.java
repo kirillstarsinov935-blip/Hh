@@ -498,16 +498,16 @@ public class NothingLeftEntity extends MobEntity {
         net.minecraft.block.Block targetBlock = miningTarget == null ? Blocks.AIR
                 : this.level.getBlockState(miningTarget).getBlock();
         if (miningTarget == null || !isMiningResource(targetBlock)) {
-            if (++miningSearchTick < 40) return true;
+            if (++miningSearchTick < 100) return true;
             miningSearchTick = 0;
             double best = Double.MAX_VALUE;
             BlockPos found = null;
             // Search around the companion rather than only around the owner, including
             // deeper nearby cave levels; never force-load chunks during the scan.
             BlockPos center = this.blockPosition();
-            for (int dx = -16; dx <= 16; dx++) {
-                for (int dy = -16; dy <= 8; dy++) {
-                    for (int dz = -16; dz <= 16; dz++) {
+            for (int dx = -10; dx <= 10; dx++) {
+                for (int dy = -10; dy <= 6; dy++) {
+                    for (int dz = -10; dz <= 10; dz++) {
                         BlockPos pos = center.offset(dx, dy, dz);
                         if (!this.level.hasChunkAt(pos) || unreachableMiningTargets.contains(pos.asLong())) continue;
                         net.minecraft.block.Block block = this.level.getBlockState(pos).getBlock();
@@ -526,9 +526,9 @@ public class NothingLeftEntity extends MobEntity {
                 // length and descending passages. No fixed route is generated or assumed.
                 double bestCaveScore = Double.NEGATIVE_INFINITY;
                 BlockPos cave = null;
-                for (int dx = -16; dx <= 16; dx += 2) {
-                    for (int dy = -12; dy <= 4; dy += 2) {
-                        for (int dz = -16; dz <= 16; dz += 2) {
+                for (int dx = -10; dx <= 10; dx += 2) {
+                    for (int dy = -8; dy <= 2; dy += 2) {
+                        for (int dz = -10; dz <= 10; dz += 2) {
                             BlockPos feet = center.offset(dx, dy, dz);
                             BlockPos head = feet.above();
                             BlockPos floor = feet.below();
@@ -549,9 +549,9 @@ public class NothingLeftEntity extends MobEntity {
 
                             int oreNearby = 0;
                             int stoneNearby = 0;
-                            for (int sx = -2; sx <= 2; sx++) {
+                            for (int sx = -2; sx <= 2; sx += 2) {
                                 for (int sy = -1; sy <= 1; sy++) {
-                                    for (int sz = -2; sz <= 2; sz++) {
+                                    for (int sz = -2; sz <= 2; sz += 2) {
                                         BlockPos sample = feet.offset(sx, sy, sz);
                                         if (!this.level.hasChunkAt(sample)) continue;
                                         net.minecraft.block.Block sampleBlock = this.level.getBlockState(sample).getBlock();
@@ -566,7 +566,7 @@ public class NothingLeftEntity extends MobEntity {
                             int tunnelLength = 0;
                             int[][] directions = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
                             for (int[] direction : directions) {
-                                for (int step = 1; step <= 6; step++) {
+                                for (int step = 1; step <= 4; step++) {
                                     BlockPos corridor = feet.offset(direction[0] * step, 0, direction[1] * step);
                                     BlockPos corridorHead = corridor.above();
                                     BlockPos corridorFloor = corridor.below();
@@ -637,9 +637,9 @@ public class NothingLeftEntity extends MobEntity {
             if (miningTarget == null && miningCaveTarget == null) {
                 // No ore or reachable cave found: gather nearby stone as a fallback.
                 double nearestStone = Double.MAX_VALUE;
-                for (int dx = -5; dx <= 5; dx++) {
-                    for (int dy = -3; dy <= 3; dy++) {
-                        for (int dz = -5; dz <= 5; dz++) {
+                for (int dx = -4; dx <= 4; dx++) {
+                    for (int dy = -2; dy <= 2; dy++) {
+                        for (int dz = -4; dz <= 4; dz++) {
                             BlockPos pos = center.offset(dx, dy, dz);
                             // Do not mine the floor directly beneath the companion.
                             if (pos.getY() < center.getY() || !this.level.hasChunkAt(pos)) continue;
