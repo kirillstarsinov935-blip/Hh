@@ -15,6 +15,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.server.ServerWorld;
 import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.text.StringTextComponent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.registries.DeferredRegister;
@@ -25,6 +26,7 @@ import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -61,6 +63,7 @@ public class NothingLeftMod {
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerLogin);
         MinecraftForge.EVENT_BUS.addListener(this::onServerStopped);
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerHurt);
+        MinecraftForge.EVENT_BUS.addListener(this::onLivingDeath);
     }
 
     @SubscribeEvent
@@ -148,6 +151,18 @@ public class NothingLeftMod {
         for (NothingLeftEntity entity : world.getEntitiesOfClass(NothingLeftEntity.class,
                 player.getBoundingBox().inflate(32.0D), candidate -> candidate.isOwner(player))) {
             entity.startProtecting();
+        }
+    }
+
+    private void onLivingDeath(LivingDeathEvent event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayerEntity)) return;
+        ServerPlayerEntity killer = (ServerPlayerEntity) event.getSource().getEntity();
+        if (killer.getServer() == null) return;
+        for (ServerWorld world : killer.getServer().getAllLevels()) {
+            for (NothingLeftEntity companion : world.getEntitiesOfClass(NothingLeftEntity.class,
+                    entity -> entity.isAlive() && entity.isOwner(killer))) {
+                companion.reactToPlayerKill(event.getEntityLiving());
+            }
         }
     }
 
