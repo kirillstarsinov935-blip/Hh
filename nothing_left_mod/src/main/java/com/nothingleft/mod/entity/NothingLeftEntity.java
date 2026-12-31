@@ -115,6 +115,9 @@ public class NothingLeftEntity extends MobEntity {
     private final Set<Long> unreachableMiningTargets = new HashSet<>();
     private int workPauseTicks;
     private int workMoodCheckTick;
+    private int helpOfferTimer = 12000;
+    private UUID helpOfferPlayer;
+    private boolean helpOfferPending;
     private boolean resumeWoodAfterPause;
     private boolean resumeMiningAfterPause;
     private int starGazeCooldown;
@@ -1226,6 +1229,40 @@ public class NothingLeftEntity extends MobEntity {
     }
 
     @Override
+    private void tickHelpOffer(PlayerEntity owner) {
+        boolean working = woodGathering || miningEnabled || workPauseTicks > 0;
+        if (working) {
+            // After any work session, wait 20 minutes before offering help again.
+            helpOfferTimer = 24000;
+            helpOfferPending = false;
+            helpOfferPlayer = null;
+            return;
+        }
+        if (helpOfferTimer > 0) {
+            helpOfferTimer--;
+            return;
+        }
+        if (helpOfferPending || companionSleeping || guardEnabled || protectionTicks > 0
+                || this.distanceToSqr(owner) > 144.0D) return;
+        helpOfferPending = true;
+        helpOfferPlayer = owner.getUUID();
+        showSubtitle("Тебе чем-нибудь помочь?");
+        helpOfferTimer = 12000;
+    }
+
+    public boolean hasPendingHelpOffer(PlayerEntity player) {
+        return helpOfferPending && helpOfferPlayer != null
+                && helpOfferPlayer.equals(player.getUUID());
+    }
+
+    public boolean answerHelpOffer(PlayerEntity player, boolean accept) {
+        if (this.level.isClientSide || !hasPendingHelpOffer(player)) return false;
+        helpOfferPending = false;
+        helpOfferPlayer = null;
+        showSubtitle(accept ? "Конечно! Что мне сделать?" : "Хорошо. Если что — просто позови.");
+        return true;
+    }
+
     public void tick() {
         super.tick();
         if (this.level.isClientSide) return;
@@ -1317,6 +1354,7 @@ public class NothingLeftEntity extends MobEntity {
         observeEnvironment(owner);
         tickAmbientDialogue(owner);
         tickGlitchAmbient(owner);
+        tickHelpOffer(owner);
         if (tickNightStargazing(owner)) return;
         // Resume interrupted gathering after short, damage-triggered protection ends.
         if (!guardEnabled && protectionTicks <= 0
