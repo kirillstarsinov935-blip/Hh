@@ -27,6 +27,10 @@ import java.util.Map;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.util.RegistryKey;
 
 public final class NothingLeftCommand {
@@ -313,6 +317,17 @@ public final class NothingLeftCommand {
 
 
 
+    private static final Map<UUID, String> LAST_QUESTION_BY_PLAYER = new HashMap<>();
+    private static final Set<String> QUESTION_PHRASES = new HashSet<>(Arrays.asList(
+        "как дела", "как ты", "ты как", "что делаешь", "чем занят", "ты где", "где ты",
+        "ты живой", "ты устал", "ты боишься", "тебе страшно", "ты злишься", "ты обиделся",
+        "ты чего молчишь", "готов", "ты можешь", "ты любишь кофэ", "какой твой любимый блок",
+        "если бы ты был мобом кем бы стал", "ты боишься эндермена",
+        "ты когда-нибудь видел херобрина", "какой биом тебе нравится",
+        "ты умеешь хранить секреты", "ты бы жил в деревне", "как думаешь криперы смешные",
+        "ты любишь дождь в майнкрафте", "у тебя есть мечта", "ты сегодня уже отдыхал",
+        "ты умеешь свистеть", "какой у тебя любимый цвет", "ты бы полетел на луну"
+    ));
     private static final Map<String, String> COMMAND_ALIASES = buildCommandAliases();
     private static final List<String> ALL_TEXT_SUGGESTIONS = buildAllTextSuggestions();
 
@@ -438,6 +453,16 @@ public final class NothingLeftCommand {
             .min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
         if (entity != null) entity.setOwner(player);
         return entity;
+    }
+
+    private static int sayQuestion(ServerPlayerEntity player, NothingLeftEntity entity, String base) {
+        String[] endings = {
+            "", " А ты как думаешь?", " Вот такие у меня мысли!", " Хех, интересный вопрос.",
+            " Я ещё могу долго об этом рассказывать.", " Запомни мой ответ!",
+            " Надеюсь, ответ не слишком странный.", " Ха, задумался даже.",
+            " Это мой окончательный ответ... пока что.", " Ладно, хватит умничать!"
+        };
+        return say(player, entity, base + endings[player.getRandom().nextInt(endings.length)]);
     }
 
     private static int say(ServerPlayerEntity player, NothingLeftEntity entity, String line) {
@@ -628,6 +653,19 @@ public final class NothingLeftCommand {
             entity.changeMood(3);
         }
 
+        if (QUESTION_PHRASES.contains(command)) {
+            String previousQuestion = LAST_QUESTION_BY_PLAYER.put(player.getUUID(), command);
+            if (command.equals(previousQuestion)) {
+                String[] repeated = {
+                    "Бро, ты только что это говорил.", "Эй, этот вопрос уже был!",
+                    "Ты мне это буквально секунду назад спрашивал.",
+                    "Кажется, мы уже обсуждали это.",
+                    "Бро, память у меня есть, я помню этот вопрос."
+                };
+                return say(player, entity, repeated[player.getRandom().nextInt(repeated.length)]);
+            }
+        }
+
         if (command.contains("возьми меня на плечи") || command.contains("на плечи")
                 || command.contains("покатай меня") || command.contains("посади меня на плечи")) {
             return say(player, entity, "Нажми назначенную клавишу посадки: я появлюсь у тебя на голове только на твоём экране.");
@@ -764,29 +802,29 @@ public final class NothingLeftCommand {
         if (command.contains("ура") || command.contains("класс") || command.contains("ого") || command.contains("ахах") || command.contains("хаха")) return say(player, entity, "Ха-ха! Вот это настроение!");
         if (command.contains("алмаз") || command.contains("деревн") || command.contains("шахт") || command.contains("копать") || command.contains("еда")) return say(player, entity, "Звучит как план! Я пойду рядом и помогу чем смогу.");
         if (command.contains("построй") || command.contains("поставь блок")) return say(player, entity, "Пока я не умею самостоятельно строить и ставить блоки. Зато могу добывать дерево и руду, хранить ресурсы и защищать тебя.");
-        if (command.equals("ты любишь кофэ")) return say(player, entity, "Кофэ? Я бы попробовал! Только мне кружку побольше, я же пиксельный.");
-        if (command.equals("какой твой любимый блок")) return say(player, entity, "Наверное, шерсть. Из неё можно сделать уютную базу!");
-        if (command.equals("если бы ты был мобом кем бы стал")) return say(player, entity, "Может, лисой. Они хитрые, милые и умеют сворачиваться клубочком.");
-        if (command.equals("ты боишься эндермена")) return say(player, entity, "Только если он начнёт телепортироваться мне за спину!");
+        if (command.equals("ты любишь кофэ")) return sayQuestion(player, entity, "Кофэ? Я бы попробовал! Только мне кружку побольше, я же пиксельный.");
+        if (command.equals("какой твой любимый блок")) return sayQuestion(player, entity, "Наверное, шерсть. Из неё можно сделать уютную базу!");
+        if (command.equals("если бы ты был мобом кем бы стал")) return sayQuestion(player, entity, "Может, лисой. Они хитрые, милые и умеют сворачиваться клубочком.");
+        if (command.equals("ты боишься эндермена")) return sayQuestion(player, entity, "Только если он начнёт телепортироваться мне за спину!");
         if (command.equals("давай построим секретную базу")) return say(player, entity, "Да! И вход сделаем за водопадом. Никому ни слова!");
-        if (command.equals("ты когда-нибудь видел херобрина")) return say(player, entity, "Не-а... И надеюсь, сегодня не увижу.");
-        if (command.equals("какой биом тебе нравится")) return say(player, entity, "Цветочный лес! Там спокойно и красиво.");
-        if (command.equals("ты умеешь хранить секреты")) return say(player, entity, "Конечно! Мои губы... то есть пиксели... запечатаны.");
+        if (command.equals("ты когда-нибудь видел херобрина")) return sayQuestion(player, entity, "Не-а... И надеюсь, сегодня не увижу.");
+        if (command.equals("какой биом тебе нравится")) return sayQuestion(player, entity, "Цветочный лес! Там спокойно и красиво.");
+        if (command.equals("ты умеешь хранить секреты")) return sayQuestion(player, entity, "Конечно! Мои губы... то есть пиксели... запечатаны.");
         if (command.equals("давай устроим гонку")) return say(player, entity, "На старт, внимание... ой, подожди, я ещё не размялся!");
-        if (command.equals("что выберешь алмазы или изумруды")) return say(player, entity, "Алмазы! Хотя изумруды тоже красивые. Сложный выбор...");
-        if (command.equals("ты бы жил в деревне")) return say(player, entity, "Да, но только в домике с мягкой кроватью.");
-        if (command.equals("как думаешь криперы смешные")) return say(player, entity, "Смешные, пока не подходят слишком близко!");
+        if (command.equals("что выберешь алмазы или изумруды")) return sayQuestion(player, entity, "Алмазы! Хотя изумруды тоже красивые. Сложный выбор...");
+        if (command.equals("ты бы жил в деревне")) return sayQuestion(player, entity, "Да, но только в домике с мягкой кроватью.");
+        if (command.equals("как думаешь криперы смешные")) return sayQuestion(player, entity, "Смешные, пока не подходят слишком близко!");
         if (command.equals("назови самый бесполезный предмет")) return say(player, entity, "Мотыга из золота. Она блестит, а толку...");
-        if (command.equals("ты любишь дождь в майнкрафте")) return say(player, entity, "Люблю! Под него так уютно сидеть дома.");
+        if (command.equals("ты любишь дождь в майнкрафте")) return sayQuestion(player, entity, "Люблю! Под него так уютно сидеть дома.");
         if (command.equals("давай придумаем тебе прозвище")) return say(player, entity, "Только чтобы звучало круто! Например, Повелитель Печенек.");
-        if (command.equals("у тебя есть мечта")) return say(player, entity, "Найти место, где никогда не заканчиваются печеньки.");
-        if (command.equals("ты сегодня уже отдыхал")) return say(player, entity, "Немножко. Но с тобой приключения интереснее!");
+        if (command.equals("у тебя есть мечта")) return sayQuestion(player, entity, "Найти место, где никогда не заканчиваются печеньки.");
+        if (command.equals("ты сегодня уже отдыхал")) return sayQuestion(player, entity, "Немножко. Но с тобой приключения интереснее!");
         if (command.equals("проверим мою удачу")) return say(player, entity, "Давай! Я буду твоим официальным талисманом.");
         if (command.equals("расскажи страшилку")) return say(player, entity, "Однажды шахтёр услышал шаги за спиной... но в шахте он был один.");
-        if (command.equals("ты умеешь свистеть")) return say(player, entity, "Пф-ф! Это был свист. Почти идеальный.");
+        if (command.equals("ты умеешь свистеть")) return sayQuestion(player, entity, "Пф-ф! Это был свист. Почти идеальный.");
         if (command.equals("давай посчитаем овец")) return say(player, entity, "Одна овца... две овцы... ой, третья убежала!");
-        if (command.equals("какой у тебя любимый цвет")) return say(player, entity, "Мне нравится фиолетовый. Он загадочный!");
-        if (command.equals("ты бы полетел на луну")) return say(player, entity, "Конечно! Только возьму с собой запас печенек.");
+        if (command.equals("какой у тебя любимый цвет")) return sayQuestion(player, entity, "Мне нравится фиолетовый. Он загадочный!");
+        if (command.equals("ты бы полетел на луну")) return sayQuestion(player, entity, "Конечно! Только возьму с собой запас печенек.");
         if (command.equals("если найдем сокровище поделим пополам")) return say(player, entity, "Договорились! Но сундук открываем вместе.");
 
         String[] fallback = {
