@@ -870,10 +870,10 @@ public class NothingLeftEntity extends MobEntity {
             }
             return;
         }
-        if (owner.isSleeping()) {
+        if (owner.isSleeping() && sleepWakeCooldown <= 0) {
             BlockPos bed = findNearbyBed(owner.blockPosition(), 5);
             if (bed != null && this.distanceToSqr(owner) <= 64.0D) {
-                this.teleportTo(bed.getX() + 0.5D, bed.getY(), bed.getZ() + 0.5D);
+                this.teleportTo(bed.getX() + 0.5D, bed.getY() + 0.5625D, bed.getZ() + 0.5D);
                 sleepingBedPos = bed.immutable();
                 sleepingWithOwner = true;
                 stopAllWork();
