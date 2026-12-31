@@ -2121,6 +2121,8 @@ public class NothingLeftEntity extends MobEntity {
             if (this.level.getBlockState(floor).getCollisionShape(this.level, floor).isEmpty()) continue;
             if (!this.level.getBlockState(feet).getCollisionShape(this.level, feet).isEmpty()) continue;
             if (!this.level.getBlockState(head).getCollisionShape(this.level, head).isEmpty()) continue;
+            if (!this.level.getFluidState(feet).isEmpty() || !this.level.getFluidState(head).isEmpty()) continue;
+            if (!this.level.canSeeSky(feet)) continue;
             if (feet.distSqr(owner.blockPosition()) < 196.0D) continue;
             nightWalkOrigin = origin.immutable();
             nightWalkTarget = feet.immutable();
