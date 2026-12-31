@@ -54,6 +54,9 @@ public class NothingLeftEntity extends MobEntity {
     private int idleActionCooldown;
     private int wanderTicks;
     private boolean wandering;
+    private UUID wanderPermissionPlayer;
+    private boolean wanderPermissionPending;
+    private boolean wanderPermissionGranted;
     private double wanderX;
     private double wanderY;
     private double wanderZ;
@@ -1420,26 +1423,19 @@ public class NothingLeftEntity extends MobEntity {
 
         // When the owner is nearby and standing still, occasionally speak and wander a little.
         if (idleActionCooldown > 0) idleActionCooldown--;
-        if (!wandering && idleActionCooldown <= 0 && this.random.nextInt(350) == 0) {
+        if (!wandering && !wanderPermissionPending && !wanderPermissionGranted
+                && idleActionCooldown <= 0 && this.random.nextInt(350) == 0) {
             idleActionCooldown = 200 + this.random.nextInt(300);
-            if (this.random.nextBoolean()) {
-                String[] remarks = new String[] {
-                    "Стой, подожди меня... Ой, я же уже рядом.",
-                    "Давай немного передохнём.",
-                    "Интересно, что там дальше?",
-                    "Я немного прогуляюсь поблизости.",
-                    "Смотри, какое тут место!",
-                    "Не торопись, я осмотрюсь."
-                };
-                String remark = remarks[this.random.nextInt(remarks.length)];
-                this.showSubtitle(remark);
-            }
+            askWanderPermission(owner);
+        }
+        if (wanderPermissionGranted && !wandering) {
             double angle = this.random.nextDouble() * Math.PI * 2.0D;
             double radius = 2.0D + this.random.nextDouble() * 3.0D;
             wanderX = owner.getX() + Math.cos(angle) * radius;
             wanderY = owner.getY();
             wanderZ = owner.getZ() + Math.sin(angle) * radius;
             wandering = true;
+            wanderPermissionGranted = false;
             wanderTicks = 0;
         }
 
@@ -1675,8 +1671,12 @@ public class NothingLeftEntity extends MobEntity {
         boolean night = dayTime >= 13000L && dayTime < 23000L;
         if (!nightNow || this.distanceToSqr(owner) > 64.0D || !followEnabled || guardEnabled
                 || woodGathering || miningEnabled || workPauseTicks > 0) return false;
-        // A brief walk is less frequent than idle remarks and only selects a clear, supported spot.
-        if (this.random.nextInt(1800) == 0) {
+        // Autonomous night walks are disabled: all wandering requires explicit player approval.
+        if (!wanderPermissionPending && !wanderPermissionGranted && this.random.nextInt(1800) == 0) {
+            askWanderPermission(owner);
+            return true;
+        }
+        if (wanderPermissionGranted && this.random.nextInt(1) == 0) {
             BlockPos origin = this.blockPosition();
             for (int attempt = 0; attempt < 36; attempt++) {
                 int dx = this.random.nextInt(29) - 14;
@@ -1696,6 +1696,7 @@ public class NothingLeftEntity extends MobEntity {
                 nightWalkReturning = false;
                 nightWalking = true;
                 manualWalk = false;
+                wanderPermissionGranted = false;
                 showSubtitle("Пойду немного осмотрюсь. Не теряй меня!");
                 this.getNavigation().moveTo(feet.getX() + 0.5D, feet.getY(), feet.getZ() + 0.5D, 0.65D);
                 return true;
@@ -1709,6 +1710,36 @@ public class NothingLeftEntity extends MobEntity {
         return true;
     }
 
+
+    public boolean hasPendingWanderPermission(PlayerEntity player) {
+        return wanderPermissionPending && player != null
+                && player.getUUID().equals(wanderPermissionPlayer);
+    }
+
+    public boolean answerWanderPermission(PlayerEntity player, boolean allow) {
+        if (this.level.isClientSide || !hasPendingWanderPermission(player)) return false;
+        wanderPermissionPending = false;
+        wanderPermissionPlayer = null;
+        wanderPermissionGranted = allow;
+        if (!allow) {
+            wandering = false;
+            nightWalking = false;
+            nightWalkTarget = null;
+            this.getNavigation().stop();
+            showSubtitle("Хорошо, останусь рядом.");
+        } else {
+            showSubtitle("Ура! Немного осмотрюсь и вернусь.");
+        }
+        return true;
+    }
+
+    private void askWanderPermission(PlayerEntity owner) {
+        if (owner == null || this.level.isClientSide || wanderPermissionPending) return;
+        wanderPermissionPlayer = owner.getUUID();
+        wanderPermissionPending = true;
+        wanderPermissionGranted = false;
+        showSubtitle("Можно я немного осмотрюсь и прогуляюсь рядом? Ответь «да» или «нет».");
+    }
 
     /** Starts a walk to a safe point well away from the owner, then returns. */
     public boolean requestWalk(PlayerEntity owner) {
