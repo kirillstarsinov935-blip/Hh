@@ -118,6 +118,7 @@ public class NothingLeftEntity extends MobEntity {
     private int helpOfferTimer = 12000;
     private UUID helpOfferPlayer;
     private boolean helpOfferPending;
+    private int helpOfferPendingTicks;
     private boolean resumeWoodAfterPause;
     private boolean resumeMiningAfterPause;
     private int starGazeCooldown;
@@ -1230,13 +1231,19 @@ public class NothingLeftEntity extends MobEntity {
 
     @Override
     private void tickHelpOffer(PlayerEntity owner) {
-        boolean working = woodGathering || miningEnabled || workPauseTicks > 0;
+        boolean working = woodGathering || miningEnabled || workPauseTicks > 0 || guardEnabled;
         if (working) {
             // After any work session, wait 20 minutes before offering help again.
             helpOfferTimer = 24000;
             helpOfferPending = false;
+            helpOfferPendingTicks = 0;
             helpOfferPlayer = null;
             return;
+        }
+        if (helpOfferPending && ++helpOfferPendingTicks >= 1200) {
+            helpOfferPending = false;
+            helpOfferPendingTicks = 0;
+            helpOfferPlayer = null;
         }
         if (helpOfferTimer > 0) {
             helpOfferTimer--;
@@ -1245,6 +1252,7 @@ public class NothingLeftEntity extends MobEntity {
         if (helpOfferPending || companionSleeping || guardEnabled || protectionTicks > 0
                 || this.distanceToSqr(owner) > 144.0D) return;
         helpOfferPending = true;
+        helpOfferPendingTicks = 0;
         helpOfferPlayer = owner.getUUID();
         showSubtitle("Тебе чем-нибудь помочь?");
         helpOfferTimer = 12000;
@@ -1258,6 +1266,7 @@ public class NothingLeftEntity extends MobEntity {
     public boolean answerHelpOffer(PlayerEntity player, boolean accept) {
         if (this.level.isClientSide || !hasPendingHelpOffer(player)) return false;
         helpOfferPending = false;
+        helpOfferPendingTicks = 0;
         helpOfferPlayer = null;
         showSubtitle(accept ? "Конечно! Что мне сделать?" : "Хорошо. Если что — просто позови.");
         return true;
