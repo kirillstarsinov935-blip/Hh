@@ -374,18 +374,24 @@ public final class NothingLeftCommand {
         return aliases;
     }
 
+    private static String normalizePhrase(String phrase) {
+        return phrase.toLowerCase(Locale.ROOT).replace('ё', 'е').trim();
+    }
+
     private static void addAliasGroup(Map<String, String> aliases, String target, String[] phrases) {
-        for (String phrase : phrases) aliases.put(phrase, target);
+        String normalizedTarget = normalizePhrase(target);
+        for (String phrase : phrases) aliases.put(normalizePhrase(phrase), normalizedTarget);
     }
 
     private static List<String> buildAllTextSuggestions() {
         // The menu should contain genuinely different phrases, not 1000
         // mechanical combinations of the same few commands.
         LinkedHashSet<String> phrases = new LinkedHashSet<>(TEXT_SUGGESTIONS);
+        // Keep menu entries curated and unique. Command aliases remain accepted
+        // by the parser, but should not flood the menu with duplicate actions.
         for (String phrase : TEXT_SUGGESTIONS) {
-            COMMAND_ALIASES.putIfAbsent(phrase, phrase);
+            COMMAND_ALIASES.putIfAbsent(normalizePhrase(phrase), normalizePhrase(phrase));
         }
-        phrases.addAll(COMMAND_ALIASES.keySet());
         return new ArrayList<>(phrases);
     }
 
@@ -479,7 +485,7 @@ public final class NothingLeftCommand {
 
         command = correctTypos(command);
         if (isPositiveMessage(command)) entity.spawnHappyHearts();
-        String mappedCommand = COMMAND_ALIASES.get(command);
+        String mappedCommand = COMMAND_ALIASES.get(normalizePhrase(command));
         if (mappedCommand != null) command = mappedCommand;
         if (command.startsWith("а давай займемся се") || command.startsWith("давай займемся се")
                 || command.startsWith("а давай займёмся се") || command.startsWith("давай займёмся се")) {
