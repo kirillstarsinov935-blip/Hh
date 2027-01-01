@@ -117,13 +117,18 @@ public final class TrainingArena {
     }
 
     private static void startBridge(ServerPlayerEntity player, ServerWorld world, BlockPos origin, String mode) {
-        int gap = "God Bridge".equals(mode) ? 28 : ("Breezily".equals(mode) ? 22 : 16);
-        platform(world, origin.offset(-3, -1, -3), 7, 7, Blocks.STONE);
-        platform(world, origin.offset(gap + 1, -1, -3), 7, 7, Blocks.STONE);
+        int gap = "God Bridge".equals(mode) ? 36 : ("Breezily".equals(mode) ? 28 : ("Speed Bridge".equals(mode) ? 22 : 16));
+        platform(world, origin.offset(-4, -1, -4), 9, 9, Blocks.STONE);
+        platform(world, origin.offset(gap, -1, -4), 9, 9, Blocks.STONE);
         player.teleportTo(origin.getX() + 1.5, origin.getY(), origin.getZ() + 1.5);
+        player.inventory.clearContent();
         player.inventory.add(new ItemStack(Items.WHITE_WOOL, 64));
-        SESSIONS.put(player.getUUID(), new Session(world, origin, null, null));
-        tell(player, mode + ": доберись до дальней платформы, построив мост.");
+        Session session = new Session(world, origin, null, null);
+        session.bridgeMode = mode;
+        session.bridgeStart = origin;
+        session.bridgeEnd = origin.offset(gap + 4, 0, 0);
+        SESSIONS.put(player.getUUID(), session);
+        tell(player, mode + ": доберись до дальней платформы. Таймер уже запущен — финиш сработает автоматически.");
     }
 
     private static void giveStartKit(ServerPlayerEntity player) {
@@ -275,6 +280,20 @@ public final class TrainingArena {
             if (player == null) continue;
             session.ticks++;
 
+            if (session.bridgeMode != null) {
+                if (session.bridgeCompletedTick == 0) {
+                    double dx = player.getX() - (session.bridgeEnd.getX() + 0.5D);
+                    double dz = player.getZ() - (session.bridgeEnd.getZ() + 0.5D);
+                    if (dx * dx + dz * dz <= 36.0D
+                            && Math.abs(player.getY() - session.bridgeEnd.getY()) <= 4.0D) {
+                        session.bridgeCompletedTick = session.ticks;
+                        tell(player, "ФИНИШ! " + session.bridgeMode + " завершён за " + (session.ticks / 20) + " сек. Карта перезапустится через 3 секунды.");
+                    }
+                } else if (session.ticks - session.bridgeCompletedTick >= 60) {
+                    resetBridge(player, session);
+                }
+            }
+
             if (session.isBedWars() && session.ticks % 100 == 0) {
                 dropGeneratorItem(world, session.origin.getX() - 3.0, session.origin.getY(),
                         session.origin.getZ() + 3.0, Items.IRON_INGOT, 2);
@@ -314,6 +333,28 @@ public final class TrainingArena {
                 session.bot.setTarget(player);
             }
         }
+    }
+
+    private static void resetBridge(ServerPlayerEntity player, Session session) {
+        ServerWorld world = session.world;
+        int minX = Math.min(session.bridgeStart.getX(), session.bridgeEnd.getX()) + 5;
+        int maxX = Math.max(session.bridgeStart.getX(), session.bridgeEnd.getX()) - 5;
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = session.origin.getY() - 1; y <= session.origin.getY() + 3; y++) {
+                for (int z = session.origin.getZ() - 5; z <= session.origin.getZ() + 5; z++) {
+                    world.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+        }
+        platform(world, session.bridgeStart.offset(-4, -1, -4), 9, 9, Blocks.STONE);
+        platform(world, session.bridgeEnd.offset(-4, -1, -4), 9, 9, Blocks.STONE);
+        player.teleportTo(session.bridgeStart.getX() + 1.5, session.bridgeStart.getY(),
+                session.bridgeStart.getZ() + 1.5);
+        player.inventory.clearContent();
+        player.inventory.add(new ItemStack(Items.WHITE_WOOL, 64));
+        session.ticks = 0;
+        session.bridgeCompletedTick = 0;
+        tell(player, "Карта сброшена. Новая попытка — таймер запущен.");
     }
 
     private static void dropGeneratorItem(ServerWorld world, double x, double y, double z, Item item, int count) {
@@ -415,6 +456,10 @@ public final class TrainingArena {
         boolean playerBedBroken;
         boolean enemyBedBroken;
         boolean finished;
+        String bridgeMode;
+        BlockPos bridgeStart;
+        BlockPos bridgeEnd;
+        int bridgeCompletedTick;
 
         Session(ServerWorld world, BlockPos origin, ZombieEntity bot, VillagerEntity shop) {
             this.world = world;
