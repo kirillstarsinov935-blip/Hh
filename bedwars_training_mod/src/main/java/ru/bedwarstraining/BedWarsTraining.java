@@ -25,7 +25,7 @@ public class BedWarsTraining {
             DeferredRegister.create(ForgeRegistries.ENTITIES, MOD_ID);
     public static final RegistryObject<EntityType<TrainingBotEntity>> TRAINING_BOT =
             ENTITY_TYPES.register("training_bot", () -> EntityType.Builder
-                    .of(TrainingBotEntity::new, EntityClassification.MONSTER)
+                    .of(TrainingBotEntity::new, EntityClassification.CREATURE)
                     .sized(0.6F, 1.8F).clientTrackingRange(10).build(MOD_ID + ":training_bot"));
     private static final String PROTOCOL = "1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
