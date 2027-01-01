@@ -94,7 +94,7 @@ public final class TrainingArena {
         VillagerEntity enemyShop = spawnShop(world, origin.getX() + 60.0, origin.getY(), origin.getZ() - 5.0, "МАГАЗИН БОТА");
 
         TrainingBotEntity bot = createBot(world, player,
-                origin.getX() + 57.5, origin.getY(), origin.getZ() + 1.5, true);
+                origin.getX() + 60.5, origin.getY(), origin.getZ() + 3.5, true);
         Session session = new Session(world, origin, bot, shop);
         session.enemyShop = enemyShop;
         session.playerBedFoot = origin.offset(0, 0, 2);
@@ -335,15 +335,28 @@ public final class TrainingArena {
                         session.origin.getZ() + 3.0, Items.IRON_INGOT, 2);
                 dropGeneratorItem(world, session.origin.getX() + 60.0, session.origin.getY(),
                         session.origin.getZ() + 3.0, Items.IRON_INGOT, 2);
-                session.botIron += 2;
             }
             if (session.isBedWars() && session.ticks % 300 == 0) {
                 dropGeneratorItem(world, session.origin.getX() - 3.0, session.origin.getY(),
                         session.origin.getZ() + 3.0, Items.GOLD_INGOT, 1);
                 dropGeneratorItem(world, session.origin.getX() + 60.0, session.origin.getY(),
                         session.origin.getZ() + 3.0, Items.GOLD_INGOT, 1);
-                session.botGold++;
             }
+            // The defender physically collects the iron and gold dropped at its generator.
+            if (session.isBedWars() && session.bot != null && session.bot.isAlive() && !session.botReleased) {
+                for (ItemEntity dropped : world.getEntitiesOfClass(ItemEntity.class,
+                        session.bot.getBoundingBox().inflate(3.0D), item -> !item.isRemoved())) {
+                    ItemStack stack = dropped.getItem();
+                    if (stack.getItem() == Items.IRON_INGOT) {
+                        session.botIron += stack.getCount();
+                        dropped.remove();
+                    } else if (stack.getItem() == Items.GOLD_INGOT) {
+                        session.botGold += stack.getCount();
+                        dropped.remove();
+                    }
+                }
+            }
+
             if (session.isBedWars() && !session.botReleased && session.botIron >= 20 && session.botGold >= 4
                     && session.bot != null && session.bot.isAlive()) {
                 // 20 iron -> 80 wool (5 bundles), 4 gold -> 1 TNT.
@@ -365,7 +378,7 @@ public final class TrainingArena {
             }
 
             if (session.isBedWars() && session.botBuilding && session.bot != null && session.bot.isAlive()
-                    && session.ticks % 4 == 0) {
+                    && session.ticks % 8 == 0) {
                 if (session.botWool > 0 && session.botBridgeNextX >= session.origin.getX() + 9) {
                     BlockPos woolPos = new BlockPos(session.botBridgeNextX, session.origin.getY() - 1,
                             session.origin.getZ() + 1);
@@ -391,8 +404,8 @@ public final class TrainingArena {
                     session.botDeathTick = session.ticks;
                     tell(player, "Защитник повержен, но кровать цела — он возродится через 5 секунд!");
                 } else if (session.ticks - session.botDeathTick >= 100) {
-                    session.bot = createBot(world, player, session.origin.getX() + 57.5,
-                            session.origin.getY(), session.origin.getZ() + 1.5, true);
+                    session.bot = createBot(world, player, session.origin.getX() + 60.5,
+                            session.origin.getY(), session.origin.getZ() + 3.5, true);
                     session.botDeathTick = 0;
                     tell(player, "Защитник возродился!");
                 }
