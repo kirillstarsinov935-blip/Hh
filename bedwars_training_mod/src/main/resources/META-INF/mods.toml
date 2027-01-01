@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[36,)"
+license="All Rights Reserved"
+[[mods]]
+modId="bedwarstraining"
+version="1.0.0"
+displayName="BedWars Training"
+authors="BedWars Training"
+description='''Training tools for BedWars PvP, bridging, aim and practice statistics.'''
+[[dependencies.bedwarstraining]]
+modId="forge"
+mandatory=true
+versionRange="[36.2.34,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.bedwarstraining]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.16.5]"
+ordering="NONE"
+side="BOTH"
