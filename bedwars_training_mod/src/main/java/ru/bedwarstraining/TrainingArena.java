@@ -6,7 +6,7 @@ import java.util.HashMap;
 
 import net.minecraft.block.Blocks;
 import net.minecraft.block.BedBlock;
-import net.minecraft.block.enums.BedPart;
+import net.minecraft.state.properties.BedPart;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.monster.ZombieEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
@@ -52,13 +52,13 @@ public final class TrainingArena {
         if (bot != null) {
             bot.moveTo(origin.getX() + 31.5, origin.getY() + 1, origin.getZ() + 1.5, 180, 0);
             bot.setCustomNameVisible(true);
-            bot.setCustomName(net.minecraft.util.text.StringTextComponent.literal("BedWars Bot"));
+            bot.setCustomName(new net.minecraft.util.text.StringTextComponent("BedWars Bot"));
             bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.MAINHAND, new ItemStack(Items.IRON_SWORD));
             bot.setTarget(player);
             world.addFreshEntity(bot);
         }
         SESSIONS.put(player.getUUID(), new Session(world, origin, bot, 0));
-        player.sendMessage(net.minecraft.util.text.StringTextComponent.literal("BedWars тренировка запущена: сломай кровать противника и победи бота."), player.getUUID());
+        player.sendMessage(new net.minecraft.util.text.StringTextComponent("BedWars тренировка запущена: сломай кровать противника и победи бота."), player.getUUID());
     }
 
     private static void platform(ServerWorld world, BlockPos start, int width, int depth, net.minecraft.block.Block block) {
