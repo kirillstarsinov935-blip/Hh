@@ -85,6 +85,8 @@ public class NothingLeftEntity extends MobEntity {
     private int ambientDialogueTick;
     private int nextAmbientDialogueTicks = 600;
     private int environmentCooldown;
+    private BlockPos lastBuildReactionPos;
+    private int buildReactionCooldown;
     private String lastEnvironment = "";
     private boolean houseHelpOffered;
     private final NonNullList<ItemStack> companionInventory = NonNullList.withSize(27, ItemStack.EMPTY);
@@ -2144,6 +2146,22 @@ public class NothingLeftEntity extends MobEntity {
         // Once the home supplies have been offered, keep the flag for this companion.
         // Leaving the house, dying, or returning must not grant a second bundle.
 
+        if (buildReactionCooldown > 0) buildReactionCooldown--;
+        BlockPos strangeBuild = findStrangeBuildNear(pos);
+        if (strangeBuild != null && buildReactionCooldown <= 0
+                && (lastBuildReactionPos == null || lastBuildReactionPos.distSqr(strangeBuild) > 25.0D)) {
+            lastBuildReactionPos = strangeBuild.immutable();
+            buildReactionCooldown = 1200;
+            String[] buildLines = {
+                "Это чё такое? Блин...",
+                "Эм... а это что за постройка?",
+                "Ты это сам построил? Необычно выглядит.",
+                "Это башня или я чего-то не понимаю?"
+            };
+            this.showSubtitle(buildLines[this.random.nextInt(buildLines.length)]);
+            return;
+        }
+
         String environment = "";
         if (this.level.isThundering()) {
             environment = "thunder";
@@ -2180,6 +2198,41 @@ public class NothingLeftEntity extends MobEntity {
             default: remark = "Мы на открытом месте. Интересно, что найдём дальше?";
         }
         this.showSubtitle(remark);
+    }
+
+    // Detect a player-made-looking pillar standing on a small platform.
+    // Requiring both a tall column and a broad base avoids reacting to ordinary trees.
+    private BlockPos findStrangeBuildNear(BlockPos center) {
+        for (int dx = -8; dx <= 8; dx++) {
+            for (int dz = -8; dz <= 8; dz++) {
+                for (int dy = -1; dy <= 5; dy++) {
+                    BlockPos base = center.offset(dx, dy, dz);
+                    if (!this.level.hasChunkAt(base) || this.level.getBlockState(base).getCollisionShape(this.level, base).isEmpty()) continue;
+
+                    boolean column = true;
+                    for (int height = 1; height <= 3; height++) {
+                        BlockPos above = base.above(height);
+                        if (!this.level.hasChunkAt(above)
+                                || this.level.getBlockState(above).getCollisionShape(this.level, above).isEmpty()) {
+                            column = false;
+                            break;
+                        }
+                    }
+                    if (!column) continue;
+
+                    int platformBlocks = 0;
+                    BlockPos[] sides = {base.north(), base.south(), base.east(), base.west()};
+                    for (BlockPos side : sides) {
+                        if (this.level.hasChunkAt(side)
+                                && !this.level.getBlockState(side).getCollisionShape(this.level, side).isEmpty()) {
+                            platformBlocks++;
+                        }
+                    }
+                    if (platformBlocks >= 3) return base.immutable();
+                }
+            }
+        }
+        return null;
     }
 
     // Require a genuinely underground, roofed and enclosed space before calling it a cave.
