@@ -25,6 +25,7 @@ jobs:
         with:
           gradle-version: '7.3.3'
       - name: Build Nothing_left
+        timeout-minutes: 15
         working-directory: nothing_left_mod
         run: gradle build --no-daemon --stacktrace
       - name: Upload JAR
