@@ -144,7 +144,7 @@ public final class TrainingArena {
 
     private static TrainingBotEntity createBot(ServerWorld world, ServerPlayerEntity player,
                                            double x, double y, double z, boolean stationary) {
-        TrainingBotEntity bot = EntityType.ZOMBIE.create(world);
+        TrainingBotEntity bot = BedWarsTraining.TRAINING_BOT.get().create(world);
         if (bot != null) {
             bot.moveTo(x, y, z, 180.0F, 0.0F);
             bot.setCustomName(new net.minecraft.util.text.StringTextComponent("BedWars Bot"));
