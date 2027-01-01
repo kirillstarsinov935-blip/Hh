@@ -345,7 +345,7 @@ public final class TrainingArena {
             // The defender physically collects the iron and gold dropped at its generator.
             if (session.isBedWars() && session.bot != null && session.bot.isAlive() && !session.botReleased) {
                 for (ItemEntity dropped : world.getEntitiesOfClass(ItemEntity.class,
-                        session.bot.getBoundingBox().inflate(3.0D), item -> !item.isRemoved())) {
+                        session.bot.getBoundingBox().inflate(3.0D), item -> true)) {
                     ItemStack stack = dropped.getItem();
                     if (stack.getItem() == Items.IRON_INGOT) {
                         session.botIron += stack.getCount();
