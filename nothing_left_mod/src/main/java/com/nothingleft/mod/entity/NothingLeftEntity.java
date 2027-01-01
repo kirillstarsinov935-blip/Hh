@@ -1604,9 +1604,9 @@ public class NothingLeftEntity extends MobEntity {
         tickRepairEquipment(owner);
         if (workPauseTicks > 0) return;
         if (tickMining(owner)) return;
-        // Keep the wood-gathering navigation target while the owner stays nearby.
-        // If the owner leaves the work area, normal follow logic catches the companion up.
-        if (woodGathering && this.distanceToSqr(owner) <= 400.0D) return;
+        // Stay at the work site while either gathering job is active.
+        // Follow/return behavior resumes only after the work has ended.
+        if (woodGathering || miningEnabled) return;
         if (guardEnabled || protectionTicks > 0) {
             if (protectionTicks > 0) protectionTicks--;
             // Fight hostile mobs around the owner with ordinary pathfinding and melee
@@ -1655,7 +1655,15 @@ public class NothingLeftEntity extends MobEntity {
         // If the player walks away, stop the idle routine and catch up.
         if (distance > 36.0D) {
             this.wandering = false;
-            navigateAroundObstacles(owner.getX(), owner.getY(), owner.getZ(), 1.6D);
+            if (distance > 2304.0D) {
+                Vector3d look = owner.getLookAngle();
+                this.teleportTo(owner.getX() - look.x * 2.5D, owner.getY(), owner.getZ() - look.z * 2.5D);
+                this.playSound(NothingLeftMod.SOUND_TELEPORT.get(), 0.55F, 1.0F);
+                this.getNavigation().stop();
+                this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
+            } else {
+                navigateAroundObstacles(owner.getX(), owner.getY(), owner.getZ(), 1.6D);
+            }
             return;
         }
 
