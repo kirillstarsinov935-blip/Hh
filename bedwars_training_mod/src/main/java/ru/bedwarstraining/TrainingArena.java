@@ -74,18 +74,6 @@ public final class TrainingArena {
         VillagerEntity shop = spawnShop(world, origin.getX() + 5.0, origin.getY(), origin.getZ() - 5.0, "ТВОЙ МАГАЗИН");
         VillagerEntity enemyShop = spawnShop(world, origin.getX() + 60.0, origin.getY(), origin.getZ() - 5.0, "МАГАЗИН БОТА");
 
-        /* old shop spawn removed */
-        if (false) {
-            VillagerEntity ignored = EntityType.VILLAGER.create(world);
-        if (shop != null) {
-            shop.moveTo(origin.getX() + 5.0, origin.getY(), origin.getZ() - 5.0, 180.0F, 0.0F);
-            shop.setCustomName(new net.minecraft.util.text.StringTextComponent("Магазин"));
-            shop.setCustomNameVisible(true);
-            shop.setNoAi(true);
-            shop.setInvulnerable(true);
-            world.addFreshEntity(shop);
-        }
-
         TrainingBotEntity bot = createBot(world, player,
                 origin.getX() + 57.5, origin.getY(), origin.getZ() + 1.5, true);
         Session session = new Session(world, origin, bot, shop);
