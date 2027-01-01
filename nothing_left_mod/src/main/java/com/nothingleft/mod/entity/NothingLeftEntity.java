@@ -901,7 +901,10 @@ public class NothingLeftEntity extends MobEntity {
             return;
         }
         if (owner.isSleeping() && sleepWakeCooldown <= 0) {
-            BlockPos bed = findNearbyBed(owner.blockPosition(), 5);
+            // Never share the owner's bed: choose a different nearby bed so the
+            // companion cannot lie on top of the sleeping player.
+            BlockPos ownerBed = owner.getSleepingPos().orElse(owner.blockPosition());
+            BlockPos bed = findNearbyBedExcept(owner.blockPosition(), 5, ownerBed);
             if (bed != null && this.distanceToSqr(owner) <= 64.0D) {
                 sleepingBedPos = bed.immutable();
                 sleepingWithOwner = true;
@@ -967,6 +970,30 @@ public class NothingLeftEntity extends MobEntity {
         return null;
     }
 
+
+    private BlockPos findNearbyBedExcept(BlockPos center, int radius, BlockPos excludedBedPos) {
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dy = -2; dy <= 2; dy++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    BlockPos pos = center.offset(dx, dy, dz);
+                    net.minecraft.block.BlockState state = this.level.getBlockState(pos);
+                    if (!state.is(BlockTags.BEDS)
+                            || !(state.getBlock() instanceof net.minecraft.block.BedBlock)) continue;
+                    net.minecraft.block.BedBlock bed = (net.minecraft.block.BedBlock) state.getBlock();
+                    BlockPos head = state.getValue(net.minecraft.block.BedBlock.PART)
+                            == net.minecraft.state.properties.BedPart.FOOT
+                        ? pos.relative(state.getValue(net.minecraft.block.BedBlock.FACING)) : pos;
+                    BlockPos foot = head.relative(this.level.getBlockState(head)
+                            .getValue(net.minecraft.block.BedBlock.FACING).getOpposite());
+                    if (head.equals(excludedBedPos) || foot.equals(excludedBedPos)) continue;
+                    if (this.level.hasChunkAt(head) && this.level.getBlockState(head).is(BlockTags.BEDS)) {
+                        return head;
+                    }
+                }
+            }
+        }
+        return null;
+    }
 
     private void moveToBedFoot(BlockPos headPos) {
         net.minecraft.block.BlockState headState = this.level.getBlockState(headPos);
