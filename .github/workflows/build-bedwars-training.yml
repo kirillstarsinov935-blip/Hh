@@ -14,8 +14,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '8'
-      - name: Setup Gradle
+      - name: Setup Gradle 7.3.3
         uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '7.3.3'
       - name: Build mod
         working-directory: bedwars_training_mod
         run: gradle build --no-daemon --stacktrace
