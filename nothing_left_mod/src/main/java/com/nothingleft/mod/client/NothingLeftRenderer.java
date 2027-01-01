@@ -69,10 +69,6 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
         model.renderToBuffer(stack, buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(getTextureLocation(entity))),
             packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
         renderWorkTool(entity, stack, buffers, packedLight);
-        // The mini and Tyan skins have no 3D bow; keep it on the other skins.
-        if (entity.getSkinId() != 1 && entity.getSkinId() != 4) {
-            renderWhiteBow(stack, buffers);
-        }
         stack.popPose();
         super.render(entity, entityYaw, partialTicks, stack, buffers, packedLight);
     }
@@ -102,50 +98,6 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
                 net.minecraft.client.renderer.model.ItemCameraTransforms.TransformType.GUI,
                 packedLight, OverlayTexture.NO_OVERLAY, stack, buffers);
         stack.popPose();
-    }
-
-    private static void renderWhiteBow(MatrixStack stack, IRenderTypeBuffer buffers) {
-        stack.pushPose();
-        // Small white 3D ribbon bow, upper-left on the head.
-        stack.translate(-0.145D, 1.68D, -0.035D);
-        net.minecraft.util.math.vector.Matrix4f matrix = stack.last().pose();
-        IVertexBuilder builder = buffers.getBuffer(net.minecraft.client.renderer.RenderType.lightning());
-        drawBowWing(builder, matrix, -1.0F);
-        drawBowWing(builder, matrix, 1.0F);
-        drawBowQuad(builder, matrix, -0.010F, -0.010F, -0.014F,
-                0.010F, -0.010F, -0.014F, 0.010F, 0.010F, -0.014F, -0.010F, 0.010F, -0.014F);
-        drawBowQuad(builder, matrix, -0.010F, -0.010F, 0.014F,
-                -0.010F, 0.010F, 0.014F, 0.010F, 0.010F, 0.014F, 0.010F, -0.010F, 0.014F);
-        stack.popPose();
-    }
-
-    private static void drawBowWing(IVertexBuilder builder,
-            net.minecraft.util.math.vector.Matrix4f matrix, float side) {
-        float innerX = side * 0.008F;
-        float outerX = side * 0.074F;
-        float tipX = side * 0.090F;
-        drawBowQuad(builder, matrix, innerX, 0.0F, -0.012F,
-                outerX, 0.040F, -0.012F, tipX, 0.0F, -0.012F, outerX, -0.040F, -0.012F);
-        drawBowQuad(builder, matrix, innerX, 0.0F, 0.012F,
-                outerX, -0.040F, 0.012F, tipX, 0.0F, 0.012F, outerX, 0.040F, 0.012F);
-        drawBowQuad(builder, matrix, innerX, 0.0F, -0.012F,
-                outerX, 0.040F, -0.012F, outerX, 0.040F, 0.012F, innerX, 0.0F, 0.012F);
-        drawBowQuad(builder, matrix, outerX, 0.040F, -0.012F,
-                tipX, 0.0F, -0.012F, tipX, 0.0F, 0.012F, outerX, 0.040F, 0.012F);
-        drawBowQuad(builder, matrix, tipX, 0.0F, -0.012F,
-                outerX, -0.040F, -0.012F, outerX, -0.040F, 0.012F, tipX, 0.0F, 0.012F);
-        drawBowQuad(builder, matrix, outerX, -0.040F, -0.012F,
-                innerX, 0.0F, -0.012F, innerX, 0.0F, 0.012F, outerX, -0.040F, 0.012F);
-    }
-
-    private static void drawBowQuad(IVertexBuilder builder,
-            net.minecraft.util.math.vector.Matrix4f matrix,
-            float x1, float y1, float z1, float x2, float y2, float z2,
-            float x3, float y3, float z3, float x4, float y4, float z4) {
-        builder.vertex(matrix, x1, y1, z1).color(255, 255, 255, 255).endVertex();
-        builder.vertex(matrix, x2, y2, z2).color(255, 255, 255, 255).endVertex();
-        builder.vertex(matrix, x3, y3, z3).color(255, 255, 255, 255).endVertex();
-        builder.vertex(matrix, x4, y4, z4).color(255, 255, 255, 255).endVertex();
     }
 
     public static void renderOnShoulder(MatrixStack stack, IRenderTypeBuffer buffers, int packedLight) {
