@@ -54,6 +54,7 @@ public final class TrainingArena {
     private static void removeOldEntities(Session session) {
         if (session.bot != null && session.bot.isAlive()) session.bot.remove();
         if (session.shop != null && session.shop.isAlive()) session.shop.remove();
+        if (session.enemyShop != null && session.enemyShop.isAlive()) session.enemyShop.remove();
     }
 
     private static void startBedWars(ServerPlayerEntity player, ServerWorld world, BlockPos origin) {
@@ -70,7 +71,12 @@ public final class TrainingArena {
         player.teleportTo(origin.getX() + 1.5, origin.getY(), origin.getZ() + 1.5);
         giveStartKit(player);
 
-        VillagerEntity shop = EntityType.VILLAGER.create(world);
+        VillagerEntity shop = spawnShop(world, origin.getX() + 5.0, origin.getY(), origin.getZ() - 5.0, "ТВОЙ МАГАЗИН");
+        VillagerEntity enemyShop = spawnShop(world, origin.getX() + 60.0, origin.getY(), origin.getZ() - 5.0, "МАГАЗИН БОТА");
+
+        /* old shop spawn removed */
+        if (false) {
+            VillagerEntity ignored = EntityType.VILLAGER.create(world);
         if (shop != null) {
             shop.moveTo(origin.getX() + 5.0, origin.getY(), origin.getZ() - 5.0, 180.0F, 0.0F);
             shop.setCustomName(new net.minecraft.util.text.StringTextComponent("Магазин"));
@@ -83,12 +89,13 @@ public final class TrainingArena {
         TrainingBotEntity bot = createBot(world, player,
                 origin.getX() + 57.5, origin.getY(), origin.getZ() + 1.5, true);
         Session session = new Session(world, origin, bot, shop);
+        session.enemyShop = enemyShop;
         session.playerBedFoot = origin.offset(0, 0, 2);
         session.enemyBedFoot = origin.offset(56, 0, 3);
         SESSIONS.put(player.getUUID(), session);
 
         tell(player, "BEDWARS: сломай красную кровать и победи защитника. Свой магазин — житель с табличкой «Магазин».");
-        tell(player, "Генератор выдаёт железо каждые 5 сек., золото каждые 15 сек., изумруд каждые 60 сек.");
+        tell(player, "У бота есть генератор и магазин. Он накопит 20 железа и 4 золота, купит снаряжение и построит мост к тебе.");
     }
 
     private static void startCombat(ServerPlayerEntity player, ServerWorld world, BlockPos origin, String mode) {
@@ -129,6 +136,19 @@ public final class TrainingArena {
         session.bridgeEnd = origin.offset(gap + 4, 0, 0);
         SESSIONS.put(player.getUUID(), session);
         tell(player, mode + ": доберись до дальней платформы. Таймер уже запущен — финиш сработает автоматически.");
+    }
+
+    private static VillagerEntity spawnShop(ServerWorld world, double x, double y, double z, String name) {
+        VillagerEntity shop = EntityType.VILLAGER.create(world);
+        if (shop != null) {
+            shop.moveTo(x, y, z, 180.0F, 0.0F);
+            shop.setCustomName(new net.minecraft.util.text.StringTextComponent(name));
+            shop.setCustomNameVisible(true);
+            shop.setNoAi(true);
+            shop.setInvulnerable(true);
+            world.addFreshEntity(shop);
+        }
+        return shop;
     }
 
     private static void giveStartKit(ServerPlayerEntity player) {
@@ -305,14 +325,37 @@ public final class TrainingArena {
             if (session.isBedWars() && session.ticks % 100 == 0) {
                 dropGeneratorItem(world, session.origin.getX() - 3.0, session.origin.getY(),
                         session.origin.getZ() + 3.0, Items.IRON_INGOT, 2);
+                dropGeneratorItem(world, session.origin.getX() + 60.0, session.origin.getY(),
+                        session.origin.getZ() + 3.0, Items.IRON_INGOT, 2);
+                session.botIron += 2;
             }
             if (session.isBedWars() && session.ticks % 300 == 0) {
                 dropGeneratorItem(world, session.origin.getX() - 3.0, session.origin.getY(),
                         session.origin.getZ() + 3.0, Items.GOLD_INGOT, 1);
+                dropGeneratorItem(world, session.origin.getX() + 60.0, session.origin.getY(),
+                        session.origin.getZ() + 3.0, Items.GOLD_INGOT, 1);
+                session.botGold++;
             }
-            if (session.isBedWars() && session.ticks % 1200 == 0) {
-                dropGeneratorItem(world, session.origin.getX() - 3.0, session.origin.getY(),
-                        session.origin.getZ() + 3.0, Items.EMERALD, 1);
+            if (session.isBedWars() && !session.botReleased && session.botIron >= 20 && session.botGold >= 4
+                    && session.bot != null && session.bot.isAlive()) {
+                for (int x = session.origin.getX() + 8; x <= session.origin.getX() + 48; x++) {
+                    for (int z = session.origin.getZ(); z <= session.origin.getZ() + 2; z++) {
+                        world.setBlock(new BlockPos(x, session.origin.getY() - 1, z),
+                                Blocks.OAK_PLANKS.defaultBlockState(), 3);
+                    }
+                }
+                session.bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.MAINHAND,
+                        new ItemStack(Items.IRON_SWORD));
+                session.bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.HEAD, new ItemStack(Items.IRON_HELMET));
+                session.bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+                session.bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.LEGS, new ItemStack(Items.IRON_LEGGINGS));
+                session.bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.FEET, new ItemStack(Items.IRON_BOOTS));
+                session.botIron -= 20;
+                session.botGold -= 4;
+                session.botReleased = true;
+                session.bot.setNoAi(false);
+                session.bot.setTarget(player);
+                tell(player, "Бот накопил 20 железа и 4 золота, купил железное снаряжение и строится к тебе!");
             }
 
             if (session.isBedWars() && (session.bot == null || !session.bot.isAlive())) {
@@ -331,11 +374,13 @@ public final class TrainingArena {
                     tell(player, "Защитник возродился!");
                 }
             } else if (session.isBedWars() && session.bot != null && session.bot.isAlive()) {
-                // Keep the defender on its own island. It only activates when the player approaches.
-                double distance = session.bot.distanceToSqr(player);
-                boolean engage = distance <= 36.0D;
-                session.bot.setNoAi(!engage);
-                session.bot.setTarget(engage ? player : null);
+                if (session.botReleased) {
+                    session.bot.setNoAi(false);
+                    session.bot.setTarget(player);
+                } else {
+                    session.bot.setNoAi(true);
+                    session.bot.setTarget(null);
+                }
             } else if (session.bot != null && session.bot.isAlive()
                     && session.ticks % 40 == 0 && !session.bot.isNoAi()) {
                 session.bot.setTarget(player);
@@ -457,6 +502,10 @@ public final class TrainingArena {
         final BlockPos origin;
         TrainingBotEntity bot;
         VillagerEntity shop;
+        VillagerEntity enemyShop;
+        int botIron;
+        int botGold;
+        boolean botReleased;
         BlockPos playerBedFoot;
         BlockPos enemyBedFoot;
         int ticks;
