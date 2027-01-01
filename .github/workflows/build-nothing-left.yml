@@ -14,7 +14,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 7
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -25,9 +25,9 @@ jobs:
         with:
           gradle-version: '7.3.3'
       - name: Build Nothing_left
-        timeout-minutes: 3
+        timeout-minutes: 12
         working-directory: nothing_left_mod
-        run: gradle build --no-daemon --stacktrace
+        run: gradle build --no-daemon --stacktrace --info
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
