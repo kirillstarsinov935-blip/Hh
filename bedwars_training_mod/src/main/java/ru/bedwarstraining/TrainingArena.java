@@ -326,14 +326,8 @@ public final class TrainingArena {
             }
             if (session.isBedWars() && !session.botReleased && session.botIron >= 20 && session.botGold >= 4
                     && session.bot != null && session.bot.isAlive()) {
-                for (int x = session.origin.getX() + 8; x <= session.origin.getX() + 48; x++) {
-                    for (int z = session.origin.getZ(); z <= session.origin.getZ() + 2; z++) {
-                        world.setBlock(new BlockPos(x, session.origin.getY() - 1, z),
-                                Blocks.OAK_PLANKS.defaultBlockState(), 3);
-                    }
-                }
-                // Shop economy: 20 iron buys five 16-wool bundles; 4 gold buys TNT.
-                // Keep the wooden sword: the bot spends its resources on bridging and a TNT push.
+                // 20 iron -> 80 wool (5 bundles), 4 gold -> 1 TNT.
+                // The bot builds a one-block-wide wool bridge over time instead of spawning a plank runway.
                 session.bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.MAINHAND,
                         new ItemStack(Items.WOODEN_SWORD));
                 session.bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.OFFHAND,
@@ -343,9 +337,27 @@ public final class TrainingArena {
                 session.botWool = 80;
                 session.botHasTnt = true;
                 session.botReleased = true;
-                session.bot.setNoAi(false);
-                session.bot.setTarget(player);
-                tell(player, "Бот купил 80 шерсти (5 пачек) и 1 TNT. Он начинает мост и атаку!");
+                session.botBuilding = true;
+                session.botBridgeNextX = session.origin.getX() + 47;
+                session.bot.setNoAi(true);
+                session.bot.setTarget(null);
+                tell(player, "Бот купил 80 шерсти и 1 TNT. Он начинает строить мост из шерсти!");
+            }
+
+            if (session.isBedWars() && session.botBuilding && session.bot != null && session.bot.isAlive()
+                    && session.ticks % 4 == 0) {
+                if (session.botWool > 0 && session.botBridgeNextX >= session.origin.getX() + 9) {
+                    BlockPos woolPos = new BlockPos(session.botBridgeNextX, session.origin.getY() - 1,
+                            session.origin.getZ() + 1);
+                    world.setBlock(woolPos, Blocks.WHITE_WOOL.defaultBlockState(), 3);
+                    session.botWool--;
+                    session.botBridgeNextX--;
+                } else {
+                    session.botBuilding = false;
+                    session.bot.setNoAi(false);
+                    session.bot.setTarget(player);
+                    tell(player, "Мост из шерсти готов. Бот идёт в атаку!");
+                }
             }
 
             if (session.isBedWars() && (session.bot == null || !session.bot.isAlive())) {
@@ -364,7 +376,7 @@ public final class TrainingArena {
                     tell(player, "Защитник возродился!");
                 }
             } else if (session.isBedWars() && session.bot != null && session.bot.isAlive()) {
-                if (session.botReleased) {
+                if (session.botReleased && !session.botBuilding) {
                     session.bot.setNoAi(false);
                     session.bot.setTarget(player);
                 } else {
@@ -496,8 +508,10 @@ public final class TrainingArena {
         int botIron;
         int botGold;
         int botWool;
+        int botBridgeNextX;
         boolean botHasTnt;
         boolean botReleased;
+        boolean botBuilding;
         BlockPos playerBedFoot;
         BlockPos enemyBedFoot;
         int ticks;
