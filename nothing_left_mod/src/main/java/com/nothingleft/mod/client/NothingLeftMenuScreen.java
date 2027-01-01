@@ -149,7 +149,7 @@ public class NothingLeftMenuScreen extends Screen {
                     this.width / 2, 56, 0xDDDDDD);
         }
         if (skinButton != null) {
-            String[] skinNames = {"Обычный NTL", "Billy", "Тянка", "Фурри-игрушка", "Маленький Ь"};
+            String[] skinNames = {"Обычный NTL", "Маленький Ь", "Фурри-игрушка", "Billy", "Тянка"};
             skinButton.setMessage(new StringTextComponent("Скин: " +
                     (entity == null ? "—" : skinNames[entity.getSkinId()])));
             skinButton.active = entity != null;

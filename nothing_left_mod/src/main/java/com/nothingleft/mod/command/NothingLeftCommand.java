@@ -372,7 +372,7 @@ public final class NothingLeftCommand {
             return 0;
         }
         entity.setSkinId(skinId);
-        String[] names = {"Обычный NTL", "Billy", "Тянка", "Фурри-игрушка", "Маленький Ь"};
+        String[] names = {"Обычный NTL", "Маленький Ь", "Фурри-игрушка", "Billy", "Тянка"};
         source.sendSuccess(new StringTextComponent("Скин изменён: " + names[skinId]), false);
         return 1;
     }
