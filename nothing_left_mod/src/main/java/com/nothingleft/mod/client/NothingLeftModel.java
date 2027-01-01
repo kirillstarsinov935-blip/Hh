@@ -8,9 +8,8 @@ import net.minecraft.util.math.vector.Matrix4f;
 import net.minecraft.util.math.vector.Vector3f;
 
 public class NothingLeftModel extends net.minecraft.client.renderer.entity.model.EntityModel<NothingLeftEntity> {
-    // The supplied 135x360 artwork is one complete front-facing character,
-    // not a cuboid UV atlas. Draw it as one correctly proportioned transparent quad.
-    private static final float HALF_WIDTH = 0.3375F;
+    // Width follows each supplied PNG's aspect ratio; no skin is stretched.
+    private float halfWidth = 0.3375F;
     private static final float HEIGHT = 1.8F;
     private float bob;
     private float sway;
@@ -21,7 +20,14 @@ public class NothingLeftModel extends net.minecraft.client.renderer.entity.model
     @Override
     public void setupAnim(NothingLeftEntity entity, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
-        // While sleeping the sprite must stay perfectly still; the renderer lays it flat on the bed.
+        switch (entity.getSkinId()) {
+            case 1: halfWidth = 0.6507F; break; // mini, 560x774
+            case 2: halfWidth = 0.6156F; break; // furry, 700x1024
+            case 3: halfWidth = 0.8433F; break; // Billy, 1214x1295
+            case 4: halfWidth = 0.8586F; break; // Tyan, 1465x1536
+            default: halfWidth = 0.3375F; break; // original NTL
+        }
+
         if (entity.isSleeping()) {
             bob = 0.0F;
             sway = 0.0F;
@@ -40,7 +46,6 @@ public class NothingLeftModel extends net.minecraft.client.renderer.entity.model
             sway += MathHelper.sin(ageInTicks * 0.04F) * 0.003F;
         }
 
-        // A clearly separate 67 animation: a short bounce and side-to-side tilt.
         if (entity.isSixSevenAnimation()) {
             float beat = MathHelper.sin(ageInTicks * 0.75F);
             bob += 0.055F + Math.max(0.0F, beat) * 0.035F;
@@ -58,9 +63,7 @@ public class NothingLeftModel extends net.minecraft.client.renderer.entity.model
             squashY = 0.988F;
         }
 
-        if (entity.isAggressive()) {
-            tilt += 0.035F;
-        }
+        if (entity.isAggressive()) tilt += 0.035F;
     }
 
     @Override
@@ -72,7 +75,6 @@ public class NothingLeftModel extends net.minecraft.client.renderer.entity.model
         stack.translate(0.0D, HEIGHT * 0.5D, 0.0D);
         stack.scale(squashX, squashY, 1.0F);
         stack.translate(0.0D, -HEIGHT * 0.5D, 0.0D);
-        // Rotate around the middle so the feet do not swing around a distant pivot.
         stack.translate(0.0D, HEIGHT * 0.5D, 0.0D);
         stack.mulPose(Vector3f.ZP.rotationDegrees(tilt * 57.29578F));
         stack.translate(0.0D, -HEIGHT * 0.5D, 0.0D);
@@ -83,11 +85,10 @@ public class NothingLeftModel extends net.minecraft.client.renderer.entity.model
         int b = MathHelper.clamp((int)(blue * 255.0F), 0, 255);
         int a = MathHelper.clamp((int)(alpha * 255.0F), 0, 255);
 
-        // Winding and normal face local -Z; the renderer turns that side toward the player.
-        vertex(builder, matrix,  HALF_WIDTH, 0.0F, 0.0F, 1.0F, 1.0F, light, overlay, r, g, b, a);
-        vertex(builder, matrix, -HALF_WIDTH, 0.0F, 0.0F, 0.0F, 1.0F, light, overlay, r, g, b, a);
-        vertex(builder, matrix, -HALF_WIDTH, HEIGHT, 0.0F, 0.0F, 0.0F, light, overlay, r, g, b, a);
-        vertex(builder, matrix,  HALF_WIDTH, HEIGHT, 0.0F, 1.0F, 0.0F, light, overlay, r, g, b, a);
+        vertex(builder, matrix,  halfWidth, 0.0F, 0.0F, 1.0F, 1.0F, light, overlay, r, g, b, a);
+        vertex(builder, matrix, -halfWidth, 0.0F, 0.0F, 0.0F, 1.0F, light, overlay, r, g, b, a);
+        vertex(builder, matrix, -halfWidth, HEIGHT, 0.0F, 0.0F, 0.0F, light, overlay, r, g, b, a);
+        vertex(builder, matrix,  halfWidth, HEIGHT, 0.0F, 1.0F, 0.0F, light, overlay, r, g, b, a);
         stack.popPose();
     }
 
