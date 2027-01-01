@@ -12,10 +12,12 @@ import net.minecraft.entity.EntityType;
 import net.minecraft.entity.item.ItemEntity;
 import net.minecraft.entity.merchant.villager.VillagerEntity;
 import net.minecraft.entity.monster.ZombieEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.util.ActionResultType;
 import net.minecraft.util.Direction;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.server.ServerWorld;
@@ -187,21 +189,32 @@ public final class TrainingArena {
     }
 
     @SubscribeEvent
+    public static void onShopInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
+        openShop(event.getPlayer(), event.getTarget(), event);
+    }
+
+    @SubscribeEvent
     public static void onShopInteract(PlayerInteractEvent.EntityInteract event) {
-        if (!(event.getPlayer() instanceof ServerPlayerEntity)) return;
-        ServerPlayerEntity player = (ServerPlayerEntity) event.getPlayer();
+        openShop(event.getPlayer(), event.getTarget(), event);
+    }
+
+    private static void openShop(PlayerEntity interactingPlayer, Entity target,
+                                 PlayerInteractEvent event) {
+        if (!(interactingPlayer instanceof ServerPlayerEntity)) return;
+        ServerPlayerEntity player = (ServerPlayerEntity) interactingPlayer;
         Session session = SESSIONS.get(player.getUUID());
-        Entity target = event.getTarget();
         if (session == null || session.shop == null || !session.shop.getUUID().equals(target.getUUID())) return;
         event.setCanceled(true);
+        event.setCancellationResult(ActionResultType.SUCCESS);
         BedWarsTraining.CHANNEL.send(net.minecraftforge.fml.network.PacketDistributor.PLAYER
                 .with(() -> player), new OpenShopPacket());
     }
 
     @SubscribeEvent
     public static void onBedBroken(BlockEvent.BreakEvent event) {
-        ServerPlayerEntity player = event.getPlayer();
-        if (player == null) return;
+        PlayerEntity breaker = event.getPlayer();
+        if (!(breaker instanceof ServerPlayerEntity)) return;
+        ServerPlayerEntity player = (ServerPlayerEntity) breaker;
         Session session = SESSIONS.get(player.getUUID());
         if (session == null || session.world != player.getLevel()) return;
         BlockPos pos = event.getPos();
