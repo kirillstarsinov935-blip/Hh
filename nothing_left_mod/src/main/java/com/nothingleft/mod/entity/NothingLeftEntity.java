@@ -81,9 +81,9 @@ public class NothingLeftEntity extends MobEntity {
     private int subtitleTicks;
     private int subtitleHold;
     private int environmentScanTick;
-    private int nextEnvironmentScanTicks = 6000;
+    private int nextEnvironmentScanTicks = 2400;
     private int ambientDialogueTick;
-    private int nextAmbientDialogueTicks = 6000;
+    private int nextAmbientDialogueTicks = 2400;
     private int environmentCooldown;
     private String lastEnvironment = "";
     private boolean houseHelpOffered;
@@ -2095,7 +2095,7 @@ public class NothingLeftEntity extends MobEntity {
         if (environmentCooldown > 0) environmentCooldown--;
         if (++environmentScanTick < nextEnvironmentScanTicks) return;
         environmentScanTick = 0;
-        nextEnvironmentScanTicks = 6000 + this.random.nextInt(30001);
+        nextEnvironmentScanTicks = 2400 + this.random.nextInt(3601);
 
         BlockPos pos = owner.blockPosition();
         boolean house = isInsideHouse(pos);
@@ -2230,7 +2230,7 @@ public class NothingLeftEntity extends MobEntity {
     private void tickAmbientDialogue(PlayerEntity owner) {
         if (++ambientDialogueTick < nextAmbientDialogueTicks) return;
         ambientDialogueTick = 0;
-        nextAmbientDialogueTicks = 6000 + this.random.nextInt(30001);
+        nextAmbientDialogueTicks = 2400 + this.random.nextInt(3601);
         if (this.random.nextFloat() < 0.15F) {
             String line = "67";
             triggerSixSevenAnimation();
