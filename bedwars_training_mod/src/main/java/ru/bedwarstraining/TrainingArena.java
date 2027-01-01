@@ -81,7 +81,7 @@ public final class TrainingArena {
         }
 
         TrainingBotEntity bot = createBot(world, player,
-                origin.getX() + 57.5, origin.getY(), origin.getZ() + 1.5, false);
+                origin.getX() + 57.5, origin.getY(), origin.getZ() + 1.5, true);
         Session session = new Session(world, origin, bot, shop);
         session.playerBedFoot = origin.offset(0, 0, 2);
         session.enemyBedFoot = origin.offset(56, 0, 3);
@@ -156,8 +156,14 @@ public final class TrainingArena {
             bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.CHEST, new ItemStack(Items.LEATHER_CHESTPLATE));
             bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.LEGS, new ItemStack(Items.LEATHER_LEGGINGS));
             bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.FEET, new ItemStack(Items.LEATHER_BOOTS));
-            if (stationary) bot.setNoAi(true);
-            else bot.setTarget(player);
+            bot.setHealth(bot.getMaxHealth());
+            if (stationary) {
+                // BedWars defender must remain on its own island until the player approaches.
+                // Activating pathfinding at spawn makes it walk into the void while trying to cross the gap.
+                bot.setNoAi(true);
+            } else {
+                bot.setTarget(player);
+            }
             bot.setPersistenceRequired();
             world.addFreshEntity(bot);
         }
@@ -320,7 +326,7 @@ public final class TrainingArena {
                     tell(player, "Защитник повержен, но кровать цела — он возродится через 5 секунд!");
                 } else if (session.ticks - session.botDeathTick >= 100) {
                     session.bot = createBot(world, player, session.origin.getX() + 57.5,
-                            session.origin.getY(), session.origin.getZ() + 1.5, false);
+                            session.origin.getY(), session.origin.getZ() + 1.5, true);
                     session.botDeathTick = 0;
                     tell(player, "Защитник возродился!");
                 }
