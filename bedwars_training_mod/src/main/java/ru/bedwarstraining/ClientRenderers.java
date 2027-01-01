@@ -1,7 +1,5 @@
 package ru.bedwarstraining;
 
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.monster.ZombieEntity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
@@ -15,6 +13,7 @@ public final class ClientRenderers {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() ->
-                RenderingRegistry.registerEntityRenderingHandler(EntityType.ZOMBIE, SteveZombieRenderer::new));
+                RenderingRegistry.registerEntityRenderingHandler(
+                        BedWarsTraining.TRAINING_BOT.get(), TrainingBotRenderer::new));
     }
 }

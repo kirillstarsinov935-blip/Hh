@@ -17,8 +17,6 @@ import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.potion.EffectInstance;
-import net.minecraft.potion.Effects;
 import net.minecraft.util.ActionResultType;
 import net.minecraft.util.Direction;
 import net.minecraft.util.math.BlockPos;
@@ -82,7 +80,7 @@ public final class TrainingArena {
             world.addFreshEntity(shop);
         }
 
-        ZombieEntity bot = createBot(world, player,
+        TrainingBotEntity bot = createBot(world, player,
                 origin.getX() + 57.5, origin.getY(), origin.getZ() + 1.5, false);
         Session session = new Session(world, origin, bot, shop);
         session.playerBedFoot = origin.offset(0, 0, 2);
@@ -99,7 +97,7 @@ public final class TrainingArena {
         giveStartKit(player);
         boolean stationary = "Тест комбы".equals(mode);
         double botX = "Knockback".equals(mode) ? origin.getX() + 5.5 : origin.getX() + 9.5;
-        ZombieEntity bot = createBot(world, player, botX, origin.getY(), origin.getZ() + 1.5, stationary);
+        TrainingBotEntity bot = createBot(world, player, botX, origin.getY(), origin.getZ() + 1.5, stationary);
         SESSIONS.put(player.getUUID(), new Session(world, origin, bot, null));
         tell(player, "Тренировка запущена: " + mode);
     }
@@ -144,9 +142,9 @@ public final class TrainingArena {
         player.setItemSlot(net.minecraft.inventory.EquipmentSlotType.FEET, new ItemStack(Items.LEATHER_BOOTS));
     }
 
-    private static ZombieEntity createBot(ServerWorld world, ServerPlayerEntity player,
+    private static TrainingBotEntity createBot(ServerWorld world, ServerPlayerEntity player,
                                            double x, double y, double z, boolean stationary) {
-        ZombieEntity bot = EntityType.ZOMBIE.create(world);
+        TrainingBotEntity bot = EntityType.ZOMBIE.create(world);
         if (bot != null) {
             bot.moveTo(x, y, z, 180.0F, 0.0F);
             bot.setCustomName(new net.minecraft.util.text.StringTextComponent("BedWars Bot"));
@@ -155,8 +153,6 @@ public final class TrainingArena {
             ItemStack helmet = new ItemStack(Items.LEATHER_HELMET);
             helmet.getOrCreateTag().putBoolean("Unbreakable", true);
             bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.HEAD, helmet);
-            // Zombie-based Steve renderer must not let the defender burn in daylight.
-            bot.addEffect(new EffectInstance(Effects.FIRE_RESISTANCE, Integer.MAX_VALUE, 0, false, false));
             bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.CHEST, new ItemStack(Items.LEATHER_CHESTPLATE));
             bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.LEGS, new ItemStack(Items.LEATHER_LEGGINGS));
             bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.FEET, new ItemStack(Items.LEATHER_BOOTS));
@@ -453,7 +449,7 @@ public final class TrainingArena {
     private static final class Session {
         final ServerWorld world;
         final BlockPos origin;
-        ZombieEntity bot;
+        TrainingBotEntity bot;
         VillagerEntity shop;
         BlockPos playerBedFoot;
         BlockPos enemyBedFoot;
@@ -467,7 +463,7 @@ public final class TrainingArena {
         BlockPos bridgeEnd;
         int bridgeCompletedTick;
 
-        Session(ServerWorld world, BlockPos origin, ZombieEntity bot, VillagerEntity shop) {
+        Session(ServerWorld world, BlockPos origin, TrainingBotEntity bot, VillagerEntity shop) {
             this.world = world;
             this.origin = origin;
             this.bot = bot;
