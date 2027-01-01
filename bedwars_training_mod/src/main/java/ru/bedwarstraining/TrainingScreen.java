@@ -1,6 +1,7 @@
 package ru.bedwarstraining;
 
 import com.mojang.blaze3d.matrix.MatrixStack;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.button.Button;
 import net.minecraft.util.text.StringTextComponent;
@@ -34,17 +35,17 @@ public class TrainingScreen extends Screen {
         addButton(new Button(left + 151, 130, 145, 20,
                 new StringTextComponent("Стоп"), b -> TrainingStats.stop()));
         addButton(new Button(left, 155, 145, 20,
-                new StringTextComponent("Сбросить"), b -> {
-            TrainingStats.reset();
-
-        }));
+                new StringTextComponent("Сбросить"), b -> TrainingStats.reset()));
         addButton(new Button(left + 151, 155, 145, 20,
                 new StringTextComponent("Закрыть"), b -> this.onClose()));
     }
 
     private void addMode(int x, int y, int width, String name) {
-        addButton(new Button(x, y, width, 20, new StringTextComponent(name),
-                b -> TrainingStats.start(name)));
+        addButton(new Button(x, y, width, 20, new StringTextComponent(name), b -> {
+            TrainingStats.start(name);
+            BedWarsTraining.CHANNEL.sendToServer(new StartModePacket(name));
+            Minecraft.getInstance().setScreen(null);
+        }));
     }
 
     @Override
