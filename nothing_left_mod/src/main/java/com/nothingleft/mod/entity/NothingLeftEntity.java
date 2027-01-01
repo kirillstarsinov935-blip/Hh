@@ -2200,39 +2200,34 @@ public class NothingLeftEntity extends MobEntity {
         this.showSubtitle(remark);
     }
 
-    // Detect a player-made-looking pillar standing on a small platform.
-    // Requiring both a tall column and a broad base avoids reacting to ordinary trees.
+    // Detect a simple player-made shape: three blocks in a row at the bottom,
+    // with two blocks stacked above the middle one. Material does not matter.
     private BlockPos findStrangeBuildNear(BlockPos center) {
         for (int dx = -8; dx <= 8; dx++) {
             for (int dz = -8; dz <= 8; dz++) {
                 for (int dy = -1; dy <= 5; dy++) {
                     BlockPos base = center.offset(dx, dy, dz);
-                    if (!this.level.hasChunkAt(base) || this.level.getBlockState(base).getCollisionShape(this.level, base).isEmpty()) continue;
+                    if (!isSolidBuildBlock(base)) continue;
 
-                    boolean column = true;
-                    for (int height = 1; height <= 3; height++) {
-                        BlockPos above = base.above(height);
-                        if (!this.level.hasChunkAt(above)
-                                || this.level.getBlockState(above).getCollisionShape(this.level, above).isEmpty()) {
-                            column = false;
-                            break;
-                        }
-                    }
-                    if (!column) continue;
+                    boolean eastWest = isSolidBuildBlock(base.west())
+                            && isSolidBuildBlock(base.east());
+                    boolean northSouth = isSolidBuildBlock(base.north())
+                            && isSolidBuildBlock(base.south());
+                    if (!eastWest && !northSouth) continue;
 
-                    int platformBlocks = 0;
-                    BlockPos[] sides = {base.north(), base.south(), base.east(), base.west()};
-                    for (BlockPos side : sides) {
-                        if (this.level.hasChunkAt(side)
-                                && !this.level.getBlockState(side).getCollisionShape(this.level, side).isEmpty()) {
-                            platformBlocks++;
-                        }
+                    if (isSolidBuildBlock(base.above())
+                            && isSolidBuildBlock(base.above(2))) {
+                        return base.immutable();
                     }
-                    if (platformBlocks >= 3) return base.immutable();
                 }
             }
         }
         return null;
+    }
+
+    private boolean isSolidBuildBlock(BlockPos pos) {
+        return this.level.hasChunkAt(pos)
+                && !this.level.getBlockState(pos).getCollisionShape(this.level, pos).isEmpty();
     }
 
     // Require a genuinely underground, roofed and enclosed space before calling it a cave.
