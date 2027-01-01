@@ -23,7 +23,8 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(NothingLeftEntity entity) {
-        return TEXTURE;
+        String[] skins = {"skin_billy.png", "skin_tyan.png", "skin_furry.png", "skin_mini.png"};
+        return new ResourceLocation(NothingLeftMod.MODID, "textures/entity/" + skins[entity.getSkinId()]);
     }
 
     @Override
@@ -31,6 +32,8 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
                        MatrixStack stack, IRenderTypeBuffer buffers, int packedLight) {
         if (ClientKeyHandler.isOnShoulder(entity)) return;
         stack.pushPose();
+        // The fourth skin is intentionally a small toy-sized companion.
+        if (entity.getSkinId() == 3) stack.scale(0.48F, 0.48F, 0.48F);
         // While asleep, align the sprite with the bed instead of facing the camera.
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         float faceYaw = entity.yRot;
