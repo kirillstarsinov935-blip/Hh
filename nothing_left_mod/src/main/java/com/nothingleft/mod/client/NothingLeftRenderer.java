@@ -69,7 +69,10 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
         model.renderToBuffer(stack, buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(getTextureLocation(entity))),
             packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
         renderWorkTool(entity, stack, buffers, packedLight);
-        renderWhiteBow(stack, buffers);
+        // The mini and Tyan skins have no 3D bow; keep it on the other skins.
+        if (entity.getSkinId() != 1 && entity.getSkinId() != 4) {
+            renderWhiteBow(stack, buffers);
+        }
         stack.popPose();
         super.render(entity, entityYaw, partialTicks, stack, buffers, packedLight);
     }
