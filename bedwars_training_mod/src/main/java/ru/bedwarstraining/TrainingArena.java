@@ -1,38 +1,46 @@
 package ru.bedwarstraining;
 
-import java.util.UUID;
-import java.util.Map;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.UUID;
 
-import net.minecraft.block.Blocks;
 import net.minecraft.block.BedBlock;
-import net.minecraft.state.properties.BedPart;
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.item.ItemEntity;
+import net.minecraft.entity.merchant.villager.VillagerEntity;
 import net.minecraft.entity.monster.ZombieEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.util.Direction;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.server.ServerWorld;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = BedWarsTraining.MOD_ID)
 public final class TrainingArena {
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+
     private TrainingArena() {}
 
     public static void start(ServerPlayerEntity player, String mode) {
         ServerWorld world = player.getLevel();
         BlockPos origin = player.blockPosition().offset(40, 12, 0);
         Session old = SESSIONS.remove(player.getUUID());
-        if (old != null && old.bot != null && old.bot.isAlive()) old.bot.remove();
+        if (old != null) removeOldEntities(old);
 
         if ("BedWars".equals(mode)) {
             startBedWars(player, world, origin);
-        } else if (mode.contains("Bridge") || "Bridging".equals(mode) || "Breezily".equals(mode) || "God Bridge".equals(mode)) {
+        } else if (mode.contains("Bridge") || "Bridging".equals(mode)
+                || "Breezily".equals(mode) || "God Bridge".equals(mode)) {
             startBridge(player, world, origin, mode);
         } else if ("Aim".equals(mode)) {
             startAim(player, world, origin);
@@ -41,79 +49,100 @@ public final class TrainingArena {
         }
     }
 
-    private static void startBedWars(ServerPlayerEntity player, ServerWorld world, BlockPos origin) {
-        platform(world, origin.offset(-5, 0, -5), 11, 11, Blocks.OAK_PLANKS);
-        platform(world, origin.offset(25, 0, -5), 11, 11, Blocks.OAK_PLANKS);
-        platform(world, origin.offset(5, -1, -2), 11, 1, Blocks.WHITE_WOOL);
-        platform(world, origin.offset(15, -1, -2), 11, 1, Blocks.WHITE_WOOL);
-        platform(world, origin.offset(0, -1, 0), 3, 3, Blocks.WHITE_WOOL);
-        platform(world, origin.offset(30, -1, 0), 3, 3, Blocks.RED_WOOL);
-        placeBed(world, origin.offset(0, 1, 2), Direction.NORTH, Blocks.BLUE_BED);
-        placeBed(world, origin.offset(30, 1, 2), Direction.SOUTH, Blocks.RED_BED);
+    private static void removeOldEntities(Session session) {
+        if (session.bot != null && session.bot.isAlive()) session.bot.remove();
+        if (session.shop != null && session.shop.isAlive()) session.shop.remove();
+    }
 
-        player.teleportTo(origin.getX() + 1.5, origin.getY() + 1, origin.getZ() + 1.5);
-        giveCombatKit(player, true);
-        ZombieEntity bot = createBot(world, player, origin.getX() + 31.5, origin.getY() + 1, origin.getZ() + 1.5, false);
-        SESSIONS.put(player.getUUID(), new Session(world, origin, bot, 0));
-        tell(player, "BedWars: построй мост, сломай красную кровать и победи защитника.");
+    private static void startBedWars(ServerPlayerEntity player, ServerWorld world, BlockPos origin) {
+        // Two bases and a central island. The short approach bridges leave a buildable gap.
+        platform(world, origin.offset(-5, -1, -5), 11, 11, Blocks.OAK_PLANKS);
+        platform(world, origin.offset(25, -1, -5), 11, 11, Blocks.OAK_PLANKS);
+        platform(world, origin.offset(12, -1, -5), 7, 11, Blocks.STONE);
+        platform(world, origin.offset(6, -1, 1), 6, 1, Blocks.WHITE_WOOL);
+        platform(world, origin.offset(19, -1, 1), 6, 1, Blocks.RED_WOOL);
+
+        placeBed(world, origin.offset(0, 0, 2), Direction.NORTH, Blocks.BLUE_BED);
+        placeBed(world, origin.offset(30, 0, 2), Direction.SOUTH, Blocks.RED_BED);
+
+        player.teleportTo(origin.getX() + 1.5, origin.getY(), origin.getZ() + 1.5);
+        giveStartKit(player);
+
+        VillagerEntity shop = EntityType.VILLAGER.create(world);
+        if (shop != null) {
+            shop.moveTo(origin.getX() + 4.0, origin.getY(), origin.getZ() - 3.0, 180.0F, 0.0F);
+            shop.setCustomName(new net.minecraft.util.text.StringTextComponent("Магазин"));
+            shop.setCustomNameVisible(true);
+            shop.setNoAi(true);
+            shop.setInvulnerable(true);
+            world.addFreshEntity(shop);
+        }
+
+        ZombieEntity bot = createBot(world, player,
+                origin.getX() + 31.5, origin.getY(), origin.getZ() + 1.5, false);
+        Session session = new Session(world, origin, bot, shop);
+        session.playerBedFoot = origin.offset(0, 0, 2);
+        session.enemyBedFoot = origin.offset(30, 0, 2);
+        SESSIONS.put(player.getUUID(), session);
+
+        tell(player, "BEDWARS: сломай красную кровать и победи защитника. Свой магазин — житель с табличкой «Магазин».");
+        tell(player, "Генератор выдаёт железо каждые 5 сек., золото каждые 15 сек., изумруд каждые 60 сек.");
     }
 
     private static void startCombat(ServerPlayerEntity player, ServerWorld world, BlockPos origin, String mode) {
-        platform(world, origin.offset(-7, 0, -7), 15, 15, Blocks.STONE);
-        player.teleportTo(origin.getX() + 1.5, origin.getY() + 1, origin.getZ() + 1.5);
-        giveCombatKit(player, false);
+        platform(world, origin.offset(-7, -1, -7), 15, 15, Blocks.STONE);
+        player.teleportTo(origin.getX() + 1.5, origin.getY(), origin.getZ() + 1.5);
+        giveStartKit(player);
         boolean stationary = "Тест комбы".equals(mode);
-        double bx = "Knockback".equals(mode) ? origin.getX() + 5.5 : origin.getX() + 9.5;
-        ZombieEntity bot = createBot(world, player, bx, origin.getY() + 1, origin.getZ() + 1.5, stationary);
-        SESSIONS.put(player.getUUID(), new Session(world, origin, bot, 0));
-        if ("Knockback".equals(mode)) {
-            tell(player, "Knockback: выталкивай бота с платформы.");
-        } else if (stationary) {
-            tell(player, "Тест комбы: бей неподвижную цель и держи серию попаданий.");
-        } else {
-            tell(player, "PvP / Дуэль: победи бота на тренировочной арене.");
-        }
+        double botX = "Knockback".equals(mode) ? origin.getX() + 5.5 : origin.getX() + 9.5;
+        ZombieEntity bot = createBot(world, player, botX, origin.getY(), origin.getZ() + 1.5, stationary);
+        SESSIONS.put(player.getUUID(), new Session(world, origin, bot, null));
+        tell(player, "Тренировка запущена: " + mode);
     }
 
     private static void startAim(ServerPlayerEntity player, ServerWorld world, BlockPos origin) {
-        platform(world, origin.offset(-3, 0, -3), 7, 7, Blocks.STONE);
-        platform(world, origin.offset(7, 0, -2), 1, 5, Blocks.STONE);
-        platform(world, origin.offset(13, 0, -2), 1, 5, Blocks.STONE);
-        platform(world, origin.offset(19, 0, -2), 1, 5, Blocks.STONE);
-        player.teleportTo(origin.getX() + 1.5, origin.getY() + 1, origin.getZ() + 1.5);
-        giveCombatKit(player, false);
-        spawnTarget(world, origin.getX() + 7.5, origin.getY() + 1, origin.getZ() + 0.5);
-        spawnTarget(world, origin.getX() + 13.5, origin.getY() + 1, origin.getZ() + 0.5);
-        spawnTarget(world, origin.getX() + 19.5, origin.getY() + 1, origin.getZ() + 0.5);
-        SESSIONS.put(player.getUUID(), new Session(world, origin, null, 0));
+        platform(world, origin.offset(-3, -1, -3), 7, 7, Blocks.STONE);
+        platform(world, origin.offset(7, -1, -2), 1, 5, Blocks.STONE);
+        platform(world, origin.offset(13, -1, -2), 1, 5, Blocks.STONE);
+        platform(world, origin.offset(19, -1, -2), 1, 5, Blocks.STONE);
+        player.teleportTo(origin.getX() + 1.5, origin.getY(), origin.getZ() + 1.5);
+        giveStartKit(player);
+        spawnTarget(world, origin.getX() + 7.5, origin.getY(), origin.getZ() + 0.5);
+        spawnTarget(world, origin.getX() + 13.5, origin.getY(), origin.getZ() + 0.5);
+        spawnTarget(world, origin.getX() + 19.5, origin.getY(), origin.getZ() + 0.5);
+        SESSIONS.put(player.getUUID(), new Session(world, origin, null, null));
         tell(player, "Aim: тренируй точность по трём неподвижным целям на разной дистанции.");
     }
 
     private static void startBridge(ServerPlayerEntity player, ServerWorld world, BlockPos origin, String mode) {
         int gap = "God Bridge".equals(mode) ? 28 : ("Breezily".equals(mode) ? 22 : 16);
-        platform(world, origin.offset(-3, 0, -3), 7, 7, Blocks.STONE);
-        platform(world, origin.offset(gap + 1, 0, -3), 7, 7, Blocks.STONE);
-        player.teleportTo(origin.getX() + 1.5, origin.getY() + 1, origin.getZ() + 1.5);
-        player.getInventory().add(new ItemStack(Items.WHITE_WOOL, 64));
-        SESSIONS.put(player.getUUID(), new Session(world, origin, null, 0));
-        tell(player, mode + ": доберись до дальней платформы. Промахи и поставленные блоки будут учитываться.");
+        platform(world, origin.offset(-3, -1, -3), 7, 7, Blocks.STONE);
+        platform(world, origin.offset(gap + 1, -1, -3), 7, 7, Blocks.STONE);
+        player.teleportTo(origin.getX() + 1.5, origin.getY(), origin.getZ() + 1.5);
+        player.inventory.add(new ItemStack(Items.WHITE_WOOL, 64));
+        SESSIONS.put(player.getUUID(), new Session(world, origin, null, null));
+        tell(player, mode + ": доберись до дальней платформы, построив мост.");
     }
 
-    private static void giveCombatKit(ServerPlayerEntity player, boolean bedWars) {
-        player.getInventory().add(new ItemStack(Items.WOODEN_SWORD));
-        player.getInventory().add(new ItemStack(Items.WHITE_WOOL, 64));
-        player.getInventory().add(new ItemStack(Items.STONE_PICKAXE));
-        if (bedWars) player.getInventory().add(new ItemStack(Items.STONE_AXE));
+    private static void giveStartKit(ServerPlayerEntity player) {
+        player.inventory.add(new ItemStack(Items.WOODEN_SWORD));
+        player.inventory.add(new ItemStack(Items.WHITE_WOOL, 32));
+        player.inventory.add(new ItemStack(Items.WOODEN_PICKAXE));
+        player.inventory.add(new ItemStack(Items.WOODEN_AXE));
     }
 
     private static ZombieEntity createBot(ServerWorld world, ServerPlayerEntity player,
                                            double x, double y, double z, boolean stationary) {
         ZombieEntity bot = EntityType.ZOMBIE.create(world);
         if (bot != null) {
-            bot.moveTo(x, y, z, 180, 0);
+            bot.moveTo(x, y, z, 180.0F, 0.0F);
+            bot.setCustomName(new net.minecraft.util.text.StringTextComponent("BedWars Bot"));
             bot.setCustomNameVisible(true);
-            bot.setCustomName(new net.minecraft.util.text.StringTextComponent(stationary ? "Combo Target" : "BedWars Bot"));
             bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.MAINHAND, new ItemStack(Items.IRON_SWORD));
+            bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.HEAD, new ItemStack(Items.IRON_HELMET));
+            bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+            bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.LEGS, new ItemStack(Items.IRON_LEGGINGS));
+            bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.FEET, new ItemStack(Items.IRON_BOOTS));
             if (stationary) bot.setNoAi(true);
             else bot.setTarget(player);
             bot.setPersistenceRequired();
@@ -125,8 +154,9 @@ public final class TrainingArena {
     private static void spawnTarget(ServerWorld world, double x, double y, double z) {
         ZombieEntity target = EntityType.ZOMBIE.create(world);
         if (target != null) {
-            target.moveTo(x, y, z, 180, 0);
+            target.moveTo(x, y, z, 180.0F, 0.0F);
             target.setNoAi(true);
+            target.setInvulnerable(false);
             target.setPersistenceRequired();
             target.setCustomNameVisible(true);
             target.setCustomName(new net.minecraft.util.text.StringTextComponent("Aim Target"));
@@ -134,52 +164,234 @@ public final class TrainingArena {
         }
     }
 
+    private static void platform(ServerWorld world, BlockPos start, int width, int depth,
+                                 net.minecraft.block.Block block) {
+        for (int x = 0; x < width; x++) {
+            for (int z = 0; z < depth; z++) {
+                world.setBlock(start.offset(x, 0, z), block.defaultBlockState(), 3);
+            }
+        }
+    }
+
+    private static void placeBed(ServerWorld world, BlockPos foot, Direction facing,
+                                 net.minecraft.block.Block bed) {
+        BlockPos head = foot.relative(facing);
+        world.setBlock(foot, bed.defaultBlockState()
+                .setValue(BedBlock.FACING, facing).setValue(BedBlock.PART, net.minecraft.state.properties.BedPart.FOOT), 3);
+        world.setBlock(head, bed.defaultBlockState()
+                .setValue(BedBlock.FACING, facing).setValue(BedBlock.PART, net.minecraft.state.properties.BedPart.HEAD), 3);
+    }
+
     private static void tell(ServerPlayerEntity player, String message) {
         player.sendMessage(new net.minecraft.util.text.StringTextComponent(message), player.getUUID());
     }
 
-    private static void platform(ServerWorld world, BlockPos start, int width, int depth, net.minecraft.block.Block block) {
-        for (int x = 0; x < width; x++) for (int z = 0; z < depth; z++)
-            world.setBlock(start.offset(x, 0, z), block.defaultBlockState(), 3);
+    @SubscribeEvent
+    public static void onShopInteract(PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getPlayer() instanceof ServerPlayerEntity)) return;
+        ServerPlayerEntity player = (ServerPlayerEntity) event.getPlayer();
+        Session session = SESSIONS.get(player.getUUID());
+        Entity target = event.getTarget();
+        if (session == null || session.shop == null || !session.shop.getUUID().equals(target.getUUID())) return;
+        event.setCanceled(true);
+        BedWarsTraining.CHANNEL.send(net.minecraftforge.fml.network.PacketDistributor.PLAYER
+                .with(() -> player), new OpenShopPacket());
     }
 
-    private static void placeBed(ServerWorld world, BlockPos foot, Direction facing, net.minecraft.block.Block bed) {
-        BlockPos head = foot.relative(facing);
-        world.setBlock(foot, bed.defaultBlockState().setValue(BedBlock.FACING, facing).setValue(BedBlock.PART, BedPart.FOOT), 3);
-        world.setBlock(head, bed.defaultBlockState().setValue(BedBlock.FACING, facing).setValue(BedBlock.PART, BedPart.HEAD), 3);
+    @SubscribeEvent
+    public static void onBedBroken(BlockEvent.BreakEvent event) {
+        ServerPlayerEntity player = event.getPlayer();
+        if (player == null) return;
+        Session session = SESSIONS.get(player.getUUID());
+        if (session == null || session.world != player.getLevel()) return;
+        BlockPos pos = event.getPos();
+
+        if (isBedPart(pos, session.enemyBedFoot)) {
+            if (!session.enemyBedBroken) {
+                session.enemyBedBroken = true;
+                tell(player, "КРОВАТЬ ПРОТИВНИКА СЛОМАНА! Теперь у него нет респавна.");
+            }
+        } else if (isBedPart(pos, session.playerBedFoot)) {
+            if (!session.playerBedBroken) {
+                session.playerBedBroken = true;
+                tell(player, "ТВОЯ КРОВАТЬ СЛОМАНА! Следующая смерть завершит матч.");
+            }
+        }
+    }
+
+    private static boolean isBedPart(BlockPos pos, BlockPos foot) {
+        return pos.equals(foot) || pos.equals(foot.relative(Direction.NORTH))
+                || pos.equals(foot.relative(Direction.SOUTH));
+    }
+
+    @SubscribeEvent
+    public static void onPlayerRespawn(net.minecraftforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) {
+        if (!(event.getPlayer() instanceof ServerPlayerEntity)) return;
+        ServerPlayerEntity player = (ServerPlayerEntity) event.getPlayer();
+        Session session = SESSIONS.get(player.getUUID());
+        if (session == null || !session.isBedWars()) return;
+
+        if (session.playerBedBroken) {
+            tell(player, "ПОРАЖЕНИЕ: твоя кровать уничтожена.");
+            SESSIONS.remove(player.getUUID());
+            return;
+        }
+
+        player.teleportTo(session.origin.getX() + 1.5, session.origin.getY(), session.origin.getZ() + 1.5);
+        player.inventory.add(new ItemStack(Items.WOODEN_SWORD));
+        player.inventory.add(new ItemStack(Items.WHITE_WOOL, 16));
+        tell(player, "Респавн! Кровать ещё цела — продолжай матч.");
     }
 
     @SubscribeEvent
     public static void onWorldTick(TickEvent.WorldTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.world instanceof ServerWorld)) return;
         ServerWorld world = (ServerWorld) event.world;
-        for (Map.Entry<UUID, Session> entry : SESSIONS.entrySet()) {
-            Session s = entry.getValue();
-            if (s.world != world) continue;
-            s.ticks++;
-            if (s.ticks % 100 == 0 && s.bot != null) {
-                ServerPlayerEntity player = world.getServer().getPlayerList().getPlayer(entry.getKey());
-                if (player != null && player.isAlive() && s.bot.isAlive()) {
-                    // Keep the opponent focused on the player during combat drills.
-                    s.bot.setTarget(player);
-                }
+        Iterator<Map.Entry<UUID, Session>> iterator = SESSIONS.entrySet().iterator();
+
+        while (iterator.hasNext()) {
+            Map.Entry<UUID, Session> entry = iterator.next();
+            Session session = entry.getValue();
+            if (session.world != world) continue;
+
+            ServerPlayerEntity player = world.getServer().getPlayerList().getPlayer(entry.getKey());
+            if (player == null) continue;
+            session.ticks++;
+
+            if (session.isBedWars() && session.ticks % 100 == 0) {
+                dropGeneratorItem(world, session.origin.getX() - 3.0, session.origin.getY(),
+                        session.origin.getZ() + 3.0, Items.IRON_INGOT, 2);
             }
-            if (s.ticks % 100 == 0 && s.bot != null && s.bot.isAlive()) {
-                ServerPlayerEntity player = world.getServer().getPlayerList().getPlayer(entry.getKey());
-                if (player != null && player.isAlive() && s.origin.distToCenterSqr(player.position()) > 3600.0D) {
-                    s.bot.setTarget(null);
+            if (session.isBedWars() && session.ticks % 300 == 0) {
+                dropGeneratorItem(world, session.origin.getX() - 3.0, session.origin.getY(),
+                        session.origin.getZ() + 3.0, Items.GOLD_INGOT, 1);
+            }
+            if (session.isBedWars() && session.ticks % 1200 == 0) {
+                dropGeneratorItem(world, session.origin.getX() - 3.0, session.origin.getY(),
+                        session.origin.getZ() + 3.0, Items.EMERALD, 1);
+            }
+
+            if (session.isBedWars() && (session.bot == null || !session.bot.isAlive())) {
+                if (session.enemyBedBroken) {
+                    tell(player, "ПОБЕДА! Кровать противника уничтожена, защитник побеждён.");
+                    iterator.remove();
+                    continue;
                 }
+                if (session.botDeathTick == 0) {
+                    session.botDeathTick = session.ticks;
+                    tell(player, "Защитник повержен, но кровать цела — он возродится через 5 секунд!");
+                } else if (session.ticks - session.botDeathTick >= 100) {
+                    session.bot = createBot(world, player, session.origin.getX() + 31.5,
+                            session.origin.getY(), session.origin.getZ() + 1.5, false);
+                    session.botDeathTick = 0;
+                    tell(player, "Защитник возродился!");
+                }
+            } else if (session.bot != null && session.bot.isAlive()
+                    && session.ticks % 40 == 0 && !session.bot.isNoAi()) {
+                session.bot.setTarget(player);
             }
         }
+    }
+
+    private static void dropGeneratorItem(ServerWorld world, double x, double y, double z, Item item, int count) {
+        ItemEntity entity = new ItemEntity(world, x + 0.5, y + 0.2, z + 0.5, new ItemStack(item, count));
+        entity.setDefaultPickUpDelay();
+        world.addFreshEntity(entity);
+    }
+
+    public static void purchase(ServerPlayerEntity player, String itemId) {
+        Session session = SESSIONS.get(player.getUUID());
+        if (session == null || !session.isBedWars() || session.finished) {
+            tell(player, "Магазин доступен только в матче BedWars.");
+            return;
+        }
+
+        Item currency;
+        int cost;
+        ItemStack[] rewards;
+        switch (itemId) {
+            case "wool":
+                currency = Items.IRON_INGOT; cost = 4;
+                rewards = new ItemStack[]{new ItemStack(Items.WHITE_WOOL, 16)}; break;
+            case "stone_sword":
+                currency = Items.IRON_INGOT; cost = 10;
+                rewards = new ItemStack[]{new ItemStack(Items.STONE_SWORD)}; break;
+            case "iron_sword":
+                currency = Items.GOLD_INGOT; cost = 7;
+                rewards = new ItemStack[]{new ItemStack(Items.IRON_SWORD)}; break;
+            case "pickaxe":
+                currency = Items.IRON_INGOT; cost = 10;
+                rewards = new ItemStack[]{new ItemStack(Items.STONE_PICKAXE)}; break;
+            case "axe":
+                currency = Items.IRON_INGOT; cost = 10;
+                rewards = new ItemStack[]{new ItemStack(Items.STONE_AXE)}; break;
+            case "apple":
+                currency = Items.GOLD_INGOT; cost = 4;
+                rewards = new ItemStack[]{new ItemStack(Items.GOLDEN_APPLE)}; break;
+            case "tnt":
+                currency = Items.GOLD_INGOT; cost = 4;
+                rewards = new ItemStack[]{new ItemStack(Items.TNT)}; break;
+            case "bow":
+                currency = Items.GOLD_INGOT; cost = 12;
+                rewards = new ItemStack[]{new ItemStack(Items.BOW), new ItemStack(Items.ARROW, 8)}; break;
+            case "armor":
+                currency = Items.GOLD_INGOT; cost = 12;
+                rewards = new ItemStack[]{new ItemStack(Items.IRON_CHESTPLATE)}; break;
+            case "pearl":
+                currency = Items.EMERALD; cost = 4;
+                rewards = new ItemStack[]{new ItemStack(Items.ENDER_PEARL)}; break;
+            default:
+                tell(player, "Неизвестный товар.");
+                return;
+        }
+
+        if (!consume(player, currency, cost)) {
+            tell(player, "Недостаточно ресурсов для покупки.");
+            return;
+        }
+        for (ItemStack reward : rewards) player.inventory.add(reward);
+        tell(player, "Покупка выполнена.");
+    }
+
+    private static boolean consume(ServerPlayerEntity player, Item item, int amount) {
+        int available = 0;
+        for (ItemStack stack : player.inventory.items) {
+            if (stack.getItem() == item) available += stack.getCount();
+        }
+        if (available < amount) return false;
+
+        int left = amount;
+        for (int i = 0; i < player.inventory.items.size() && left > 0; i++) {
+            ItemStack stack = player.inventory.items.get(i);
+            if (stack.getItem() != item) continue;
+            int taken = Math.min(left, stack.getCount());
+            stack.shrink(taken);
+            left -= taken;
+            if (stack.isEmpty()) player.inventory.items.set(i, ItemStack.EMPTY);
+        }
+        return true;
     }
 
     private static final class Session {
         final ServerWorld world;
         final BlockPos origin;
-        final ZombieEntity bot;
+        ZombieEntity bot;
+        VillagerEntity shop;
+        BlockPos playerBedFoot;
+        BlockPos enemyBedFoot;
         int ticks;
-        Session(ServerWorld world, BlockPos origin, ZombieEntity bot, int ticks) {
-            this.world = world; this.origin = origin; this.bot = bot; this.ticks = ticks;
+        int botDeathTick;
+        boolean playerBedBroken;
+        boolean enemyBedBroken;
+        boolean finished;
+
+        Session(ServerWorld world, BlockPos origin, ZombieEntity bot, VillagerEntity shop) {
+            this.world = world;
+            this.origin = origin;
+            this.bot = bot;
+            this.shop = shop;
         }
+
+        boolean isBedWars() { return playerBedFoot != null && enemyBedFoot != null; }
     }
 }
