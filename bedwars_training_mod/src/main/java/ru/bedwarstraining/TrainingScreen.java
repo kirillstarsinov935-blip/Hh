@@ -36,8 +36,7 @@ public class TrainingScreen extends Screen {
         addButton(new Button(left, 155, 145, 20,
                 new StringTextComponent("Сбросить"), b -> {
             TrainingStats.reset();
-            this.clearWidgets();
-            this.init(this.minecraft, this.width, this.height);
+
         }));
         addButton(new Button(left + 151, 155, 145, 20,
                 new StringTextComponent("Закрыть"), b -> this.onClose()));
