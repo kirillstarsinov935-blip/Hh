@@ -34,6 +34,9 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
         stack.pushPose();
         // The fourth skin is intentionally a small toy-sized companion.
         if (entity.getSkinId() == 1) stack.scale(0.48F, 0.48F, 0.48F);
+        // Custom artwork is wider than the original 3:8 sprite atlas.
+        // Expand only the horizontal axis so the supplied characters keep their proportions.
+        if (entity.getSkinId() != 0) stack.scale(1.65F, 1.0F, 1.0F);
         // While asleep, align the sprite with the bed instead of facing the camera.
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         float faceYaw = entity.yRot;
