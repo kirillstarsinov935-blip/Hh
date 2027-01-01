@@ -66,7 +66,7 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
             : (float)Math.min(1.0D, Math.sqrt(entity.getDeltaMovement().x * entity.getDeltaMovement().x + entity.getDeltaMovement().z * entity.getDeltaMovement().z) * 8.0D);
         model.setupAnim(entity, entity.tickCount * 0.6F, movement,
             entity.tickCount + partialTicks, 0.0F, 0.0F);
-        model.renderToBuffer(stack, buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(TEXTURE)),
+        model.renderToBuffer(stack, buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(getTextureLocation(entity))),
             packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
         renderWorkTool(entity, stack, buffers, packedLight);
         renderWhiteBow(stack, buffers);
