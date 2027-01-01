@@ -372,24 +372,37 @@ public final class TrainingArena {
                 session.botReleased = true;
                 session.botBuilding = true;
                 session.botBridgeNextX = session.origin.getX() + 47;
-                session.bot.setNoAi(true);
+                session.bot.setNoAi(false);
                 session.bot.setTarget(null);
-                tell(player, "Бот купил 80 шерсти и 1 TNT. Он начинает строить мост из шерсти!");
+                session.bot.getNavigation().moveTo(session.origin.getX() + 48.5,
+                        session.origin.getY(), session.origin.getZ() + 3.5, 0.85D);
+                tell(player, "Бот купил 80 шерсти и 1 TNT. Он идёт к краю и будет ставить блоки по одному!");
             }
 
-            if (session.isBedWars() && session.botBuilding && session.bot != null && session.bot.isAlive()
-                    && session.ticks % 8 == 0) {
-                if (session.botWool > 0 && session.botBridgeNextX >= session.origin.getX() + 9) {
-                    BlockPos woolPos = new BlockPos(session.botBridgeNextX, session.origin.getY() - 1,
-                            session.origin.getZ() + 1);
-                    world.setBlock(woolPos, Blocks.WHITE_WOOL.defaultBlockState(), 3);
-                    session.botWool--;
-                    session.botBridgeNextX--;
-                } else {
-                    session.botBuilding = false;
-                    session.bot.setNoAi(false);
-                    session.bot.setTarget(player);
-                    tell(player, "Мост из шерсти готов. Бот идёт в атаку!");
+            if (session.isBedWars() && session.botBuilding && session.bot != null && session.bot.isAlive()) {
+                // The bot walks to the island edge and physically lays each wool block in front of itself.
+                // No pre-generated bridge: each step depends on the bot's current position.
+                if (session.ticks % 4 == 0 && session.botWool > 0) {
+                    int nextX = (int) Math.floor(session.bot.getX()) - 1;
+                    int bridgeY = session.origin.getY() - 1;
+                    int bridgeZ = (int) Math.floor(session.bot.getZ());
+                    BlockPos placePos = new BlockPos(nextX, bridgeY, bridgeZ);
+                    BlockPos headroom = placePos.above();
+                    if (nextX >= session.origin.getX() + 9 && world.getBlockState(placePos).isAir()
+                            && world.getBlockState(headroom).isAir()) {
+                        world.setBlock(placePos, Blocks.WHITE_WOOL.defaultBlockState(), 3);
+                        session.botWool--;
+                    } else if (nextX < session.origin.getX() + 9 || session.botWool <= 0) {
+                        session.botBuilding = false;
+                        session.bot.getNavigation().stop();
+                        session.bot.setTarget(player);
+                        tell(player, "Бот закончил мост и бросился в атаку!");
+                    }
+                }
+                if (session.botBuilding) {
+                    session.bot.setTarget(null);
+                    session.bot.getNavigation().moveTo(session.origin.getX() + 8.5,
+                            session.origin.getY(), session.origin.getZ() + 3.5, 0.85D);
                 }
             }
 
@@ -413,7 +426,7 @@ public final class TrainingArena {
                 if (session.botReleased && !session.botBuilding) {
                     session.bot.setNoAi(false);
                     session.bot.setTarget(player);
-                } else {
+                } else if (!session.botBuilding) {
                     session.bot.setNoAi(true);
                     session.bot.setTarget(null);
                 }
