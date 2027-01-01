@@ -332,18 +332,20 @@ public final class TrainingArena {
                                 Blocks.OAK_PLANKS.defaultBlockState(), 3);
                     }
                 }
+                // Shop economy: 20 iron buys five 16-wool bundles; 4 gold buys TNT.
+                // Keep the wooden sword: the bot spends its resources on bridging and a TNT push.
                 session.bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.MAINHAND,
-                        new ItemStack(Items.IRON_SWORD));
-                session.bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.HEAD, new ItemStack(Items.IRON_HELMET));
-                session.bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-                session.bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-                session.bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.FEET, new ItemStack(Items.IRON_BOOTS));
+                        new ItemStack(Items.WOODEN_SWORD));
+                session.bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.OFFHAND,
+                        new ItemStack(Items.TNT));
                 session.botIron -= 20;
                 session.botGold -= 4;
+                session.botWool = 80;
+                session.botHasTnt = true;
                 session.botReleased = true;
                 session.bot.setNoAi(false);
                 session.bot.setTarget(player);
-                tell(player, "Бот накопил 20 железа и 4 золота, купил железное снаряжение и строится к тебе!");
+                tell(player, "Бот купил 80 шерсти (5 пачек) и 1 TNT. Он начинает мост и атаку!");
             }
 
             if (session.isBedWars() && (session.bot == null || !session.bot.isAlive())) {
@@ -493,6 +495,8 @@ public final class TrainingArena {
         VillagerEntity enemyShop;
         int botIron;
         int botGold;
+        int botWool;
+        boolean botHasTnt;
         boolean botReleased;
         BlockPos playerBedFoot;
         BlockPos enemyBedFoot;
