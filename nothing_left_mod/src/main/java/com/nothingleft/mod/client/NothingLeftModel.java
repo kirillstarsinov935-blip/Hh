@@ -21,9 +21,9 @@ public class NothingLeftModel extends net.minecraft.client.renderer.entity.model
     public void setupAnim(NothingLeftEntity entity, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
         switch (entity.getSkinId()) {
-            case 1: halfWidth = 0.6507F; break; // mini, 560x774
+            case 1: halfWidth = 0.8433F; break; // mini, 1214x1295
             case 2: halfWidth = 0.6156F; break; // furry, 700x1024
-            case 3: halfWidth = 0.8433F; break; // Billy, 1214x1295
+            case 3: halfWidth = 0.6507F; break; // Billy, 560x774
             case 4: halfWidth = 0.8586F; break; // Tyan, 1465x1536
             default: halfWidth = 0.3375F; break; // original NTL
         }
