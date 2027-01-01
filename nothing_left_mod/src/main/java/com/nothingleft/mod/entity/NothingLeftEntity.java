@@ -920,6 +920,7 @@ public class NothingLeftEntity extends MobEntity {
                 tiredTicks = 0;
                 tiredMillis = 0L;
                 clearSubtitleSilently();
+                showSubtitle("Я тоже пойду спать. Спокойной ночи!");
             }
             return;
         }
@@ -1897,6 +1898,7 @@ public class NothingLeftEntity extends MobEntity {
             homeWalkStayTicks = 0;
             return false;
         }
+        showSubtitle("Я ненадолго выйду прогуляться, потом вернусь.");
         return true;
     }
 
