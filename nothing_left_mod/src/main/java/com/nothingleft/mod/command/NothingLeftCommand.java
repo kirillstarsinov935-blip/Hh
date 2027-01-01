@@ -2,6 +2,7 @@ package com.nothingleft.mod.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.nothingleft.mod.NothingLeftMod;
 import com.nothingleft.mod.entity.NothingLeftEntity;
@@ -352,11 +353,28 @@ public final class NothingLeftCommand {
         dispatcher.register(Commands.literal("nothing_left")
             .then(Commands.literal("spawn").executes(ctx -> spawn(ctx.getSource()))));
 
+        dispatcher.register(Commands.literal("skin")
+            .then(Commands.argument("id", IntegerArgumentType.integer(0, 3))
+                .executes(ctx -> setSkin(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "id")))));
+
         dispatcher.register(Commands.literal("text")
             .then(Commands.argument("message", StringArgumentType.greedyString())
                 .suggests((ctx, builder) -> ISuggestionProvider.suggest(ALL_TEXT_SUGGESTIONS, builder))
                 .executes(ctx -> sendText(ctx.getSource(),
                     StringArgumentType.getString(ctx, "message")))));
+    }
+
+    private static int setSkin(CommandSource source, int skinId) throws CommandSyntaxException {
+        ServerPlayerEntity player = source.getPlayerOrException();
+        NothingLeftEntity entity = find(source);
+        if (entity == null) {
+            source.sendFailure(new StringTextComponent("Компаньон не найден рядом."));
+            return 0;
+        }
+        entity.setSkinId(skinId);
+        String[] names = {"Billy", "Тянка", "Фурри-игрушка", "Маленький Ь"};
+        source.sendSuccess(new StringTextComponent("Скин изменён: " + names[skinId]), false);
+        return 1;
     }
 
     private static NothingLeftEntity find(CommandSource source) throws CommandSyntaxException {
