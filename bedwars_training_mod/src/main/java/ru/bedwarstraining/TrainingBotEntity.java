@@ -39,7 +39,7 @@ public class TrainingBotEntity extends CreatureEntity {
     }
 
     @Override
-    protected boolean causeFallDamage(float distance, float damageMultiplier) {
+    public boolean causeFallDamage(float distance, float damageMultiplier) {
         if (distance <= 3.0F) return false;
         float fallDamage = (distance - 3.0F) * damageMultiplier;
         return this.hurt(DamageSource.FALL, fallDamage);
@@ -56,5 +56,17 @@ public class TrainingBotEntity extends CreatureEntity {
         this.goalSelector.addGoal(2, new LegacyMeleeAttackGoal(this, 1.15D, true));
         this.goalSelector.addGoal(7, new LookAtGoal(this, PlayerEntity.class, 10.0F));
         this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, PlayerEntity.class, true));
+    }
+
+    /** Faster melee cadence for legacy-style combat. */
+    private static final class LegacyMeleeAttackGoal extends MeleeAttackGoal {
+        LegacyMeleeAttackGoal(TrainingBotEntity bot, double speed, boolean longMemory) {
+            super(bot, speed, longMemory);
+        }
+
+        @Override
+        protected int getAttackInterval() {
+            return 6;
+        }
     }
 }
