@@ -32,7 +32,7 @@ public final class TrainingArena {
 
         if ("BedWars".equals(mode)) {
             startBedWars(player, world, origin);
-        } else if (mode.contains("Bridge") || "Breezily".equals(mode) || "God Bridge".equals(mode)) {
+        } else if (mode.contains("Bridge") || "Bridging".equals(mode) || "Breezily".equals(mode) || "God Bridge".equals(mode)) {
             startBridge(player, world, origin, mode);
         } else if ("Aim".equals(mode)) {
             startAim(player, world, origin);
