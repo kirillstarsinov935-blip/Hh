@@ -722,10 +722,8 @@ public class NothingLeftEntity extends MobEntity {
         woodTravelTicks = 0;
         miningTravelTicks = 0;
         this.getNavigation().stop();
-        if (owner instanceof ServerPlayerEntity) {
-            Vector3d look = owner.getLookAngle();
-            this.teleportTo(owner.getX() - look.x * 2.5D, owner.getY(), owner.getZ() - look.z * 2.5D);
-            this.playSound(NothingLeftMod.SOUND_TELEPORT.get(), 0.55F, 1.0F);
+        if (owner != null && owner.isAlive()) {
+            navigateAroundObstacles(owner.getX(), owner.getY(), owner.getZ(), 1.2D);
         }
         String line = "Инвентарь забит. Тебе отдать или в сундук сложить?";
         showSubtitle(line);
@@ -1657,15 +1655,7 @@ public class NothingLeftEntity extends MobEntity {
         // If the player walks away, stop the idle routine and catch up.
         if (distance > 36.0D) {
             this.wandering = false;
-            if (distance > 2304.0D) {
-                Vector3d look = owner.getLookAngle();
-                this.teleportTo(owner.getX() - look.x * 2.5D, owner.getY(), owner.getZ() - look.z * 2.5D);
-                this.playSound(NothingLeftMod.SOUND_TELEPORT.get(), 0.55F, 1.0F);
-                this.getNavigation().stop();
-                this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
-            } else {
-                navigateAroundObstacles(owner.getX(), owner.getY(), owner.getZ(), 1.6D);
-            }
+            navigateAroundObstacles(owner.getX(), owner.getY(), owner.getZ(), 1.6D);
             return;
         }
 
@@ -1724,17 +1714,9 @@ public class NothingLeftEntity extends MobEntity {
         stuckTicks += 20;
         if (stuckTicks < 120) return;
 
-        BlockPos landing = findSafeSurfacePositionNear(owner.blockPosition(), 4);
-        if (landing == null) {
-            stuckTicks = 80;
-            return;
-        }
+        // Recover by pathfinding; ordinary follow must never teleport the companion.
         stuckTicks = 0;
-        this.getNavigation().stop();
-        this.teleportTo(landing.getX() + 0.5D, landing.getY(), landing.getZ() + 0.5D);
-        this.setDeltaMovement(Vector3d.ZERO);
-        this.hasImpulse = true;
-        this.playSound(NothingLeftMod.SOUND_TELEPORT.get(), 0.45F, 1.0F);
+        navigateAroundObstacles(owner.getX(), owner.getY(), owner.getZ(), 1.4D);
     }
 
 
