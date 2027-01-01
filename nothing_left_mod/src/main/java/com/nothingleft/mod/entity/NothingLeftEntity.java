@@ -49,6 +49,7 @@ public class NothingLeftEntity extends MobEntity {
     private static final DataParameter<Boolean> PETTING = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.BOOLEAN);
     private static final DataParameter<Boolean> PETTING_STROKE = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.BOOLEAN);
     private static final DataParameter<Integer> HELD_TOOL_MODE = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.INT);
+    private static final DataParameter<Integer> SKIN_ID = EntityDataManager.defineId(NothingLeftEntity.class, DataSerializers.INT);
     private UUID pettingPlayer;
     private int mood = 50;
     private int sixSevenTicks;
@@ -182,6 +183,7 @@ public class NothingLeftEntity extends MobEntity {
         this.entityData.define(PETTING, false);
         this.entityData.define(PETTING_STROKE, false);
         this.entityData.define(HELD_TOOL_MODE, 0);
+        this.entityData.define(SKIN_ID, 0);
     }
 
     public String getSubtitleText() { return this.entityData.get(SUBTITLE); }
@@ -190,6 +192,8 @@ public class NothingLeftEntity extends MobEntity {
     public boolean isMiningTaskActive() { return miningEnabled; }
     public boolean isWoodTaskActive() { return woodGathering; }
     public int getHeldToolMode() { return this.entityData.get(HELD_TOOL_MODE); }
+    public int getSkinId() { return this.entityData.get(SKIN_ID); }
+    public void setSkinId(int skinId) { this.entityData.set(SKIN_ID, Math.max(0, Math.min(3, skinId))); }
     public int getInventoryUsedSlots() {
         int used = 0;
         for (ItemStack stack : companionInventory) if (!stack.isEmpty()) used++;
@@ -311,6 +315,7 @@ public class NothingLeftEntity extends MobEntity {
     public void addAdditionalSaveData(CompoundNBT tag) {
         super.addAdditionalSaveData(tag);
         if (ownerPlayer != null) tag.putUUID("OwnerPlayer", ownerPlayer);
+        tag.putInt("SkinId", getSkinId());
         tag.putInt("Mood", mood);
         tag.putBoolean("WoodGathering", woodGathering);
         tag.putBoolean("MiningEnabled", miningEnabled);
@@ -347,6 +352,7 @@ public class NothingLeftEntity extends MobEntity {
     public void readAdditionalSaveData(CompoundNBT tag) {
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("OwnerPlayer")) ownerPlayer = tag.getUUID("OwnerPlayer");
+        setSkinId(tag.contains("SkinId") ? tag.getInt("SkinId") : 0);
         mood = tag.contains("Mood") ? Math.max(0, Math.min(100, tag.getInt("Mood"))) : 50;
         this.entityData.set(MOOD, mood);
         woodGathering = tag.getBoolean("WoodGathering");
