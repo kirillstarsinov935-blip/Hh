@@ -490,6 +490,24 @@ public final class NothingLeftCommand {
         }
 
         command = correctTypos(command);
+
+        // React to the player's plans without changing ambient dialogue timing.
+        if (command.matches(".*\\b(иду|пойду|собираюсь|ухожу)\\b.*\\b(спать|поспать|ложиться)\\b.*")
+                || command.equals("я спать") || command.equals("пора спать")) {
+            return say(player, entity, "Хорошо, отдыхай. Спокойной ночи! Если уже поздно, лучше не засиживайся.");
+        }
+        if (command.matches(".*\\b(иду|пойду|собираюсь|ухожу)\\b.*\\b(домой|на улицу|гулять|в магазин|в школу)\\b.*")) {
+            return say(player, entity, "Понял. Будь осторожен, смотри по сторонам и напиши, когда доберёшься.");
+        }
+        if (command.matches(".*\\b(иду|пойду|собираюсь|ухожу)\\b.*")) {
+            String destination = command.replaceFirst("^.*?\\b(иду|пойду|собираюсь|ухожу)\\b\\s*", "").trim();
+            if (destination.isEmpty()) {
+                return say(player, entity, "Понял. Куда направляешься? Будь осторожен и не рискуй зря.");
+            }
+            return say(player, entity, "Понял, направляешься: " + destination
+                    + ". Будь осторожен, заранее продумай дорогу и не ходи в незнакомые опасные места один.");
+        }
+
         if (isPositiveMessage(command)) entity.spawnHappyHearts();
         String mappedCommand = COMMAND_ALIASES.get(normalizePhrase(command));
         if (mappedCommand != null) command = mappedCommand;
