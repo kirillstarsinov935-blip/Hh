@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.entity.ai.attributes.Attributes;
 
 import net.minecraft.block.BedBlock;
 import net.minecraft.block.Blocks;
@@ -30,6 +31,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = BedWarsTraining.MOD_ID)
 public final class TrainingArena {
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+    private static final Map<UUID, Double> ORIGINAL_ATTACK_SPEED = new HashMap<>();
 
     private TrainingArena() {}
 
@@ -38,6 +40,8 @@ public final class TrainingArena {
         BlockPos origin = player.blockPosition().offset(40, 12, 0);
         Session old = SESSIONS.remove(player.getUUID());
         if (old != null) removeOldEntities(old);
+        restoreAttackSpeed(player);
+        enableLegacyAttackSpeed(player);
 
         if ("BedWars".equals(mode)) {
             startBedWars(player, world, origin);
@@ -49,6 +53,21 @@ public final class TrainingArena {
         } else {
             startCombat(player, world, origin, mode);
         }
+    }
+
+    private static void enableLegacyAttackSpeed(ServerPlayerEntity player) {
+        net.minecraft.entity.ai.attributes.ModifiableAttributeInstance attackSpeed = player.getAttribute(Attributes.ATTACK_SPEED);
+        if (attackSpeed == null) return;
+        ORIGINAL_ATTACK_SPEED.put(player.getUUID(), attackSpeed.getBaseValue());
+        // 1.8 has no 1.9+ attack cooldown. A very high base value removes the cooldown gate.
+        attackSpeed.setBaseValue(1024.0D);
+    }
+
+    private static void restoreAttackSpeed(ServerPlayerEntity player) {
+        Double original = ORIGINAL_ATTACK_SPEED.remove(player.getUUID());
+        if (original == null) return;
+        net.minecraft.entity.ai.attributes.ModifiableAttributeInstance attackSpeed = player.getAttribute(Attributes.ATTACK_SPEED);
+        if (attackSpeed != null) attackSpeed.setBaseValue(original);
     }
 
     private static void removeOldEntities(Session session) {
@@ -272,6 +291,7 @@ public final class TrainingArena {
         if (session.playerBedBroken) {
             tell(player, "ПОРАЖЕНИЕ: твоя кровать уничтожена.");
             SESSIONS.remove(player.getUUID());
+            restoreAttackSpeed(player);
             return;
         }
 
@@ -364,6 +384,7 @@ public final class TrainingArena {
                 if (session.enemyBedBroken) {
                     tell(player, "ПОБЕДА! Кровать противника уничтожена, защитник побеждён.");
                     iterator.remove();
+                    restoreAttackSpeed(player);
                     continue;
                 }
                 if (session.botDeathTick == 0) {
@@ -422,6 +443,7 @@ public final class TrainingArena {
         Session session = SESSIONS.remove(player.getUUID());
         if (session != null) {
             removeOldEntities(session);
+            restoreAttackSpeed(player);
             tell(player, "Тренировка остановлена.");
         }
     }
