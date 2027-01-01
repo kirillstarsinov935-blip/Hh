@@ -1655,15 +1655,7 @@ public class NothingLeftEntity extends MobEntity {
         // If the player walks away, stop the idle routine and catch up.
         if (distance > 36.0D) {
             this.wandering = false;
-            if (distance > 2304.0D) {
-                Vector3d look = owner.getLookAngle();
-                this.teleportTo(owner.getX() - look.x * 2.5D, owner.getY(), owner.getZ() - look.z * 2.5D);
-                this.playSound(NothingLeftMod.SOUND_TELEPORT.get(), 0.55F, 1.0F);
-                this.getNavigation().stop();
-                this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
-            } else {
-                navigateAroundObstacles(owner.getX(), owner.getY(), owner.getZ(), 1.6D);
-            }
+            navigateAroundObstacles(owner.getX(), owner.getY(), owner.getZ(), 1.6D);
             return;
         }
 
