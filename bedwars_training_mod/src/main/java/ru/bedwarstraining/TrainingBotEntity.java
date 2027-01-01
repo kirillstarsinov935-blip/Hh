@@ -10,6 +10,7 @@ import net.minecraft.entity.CreatureEntity;
 import net.minecraft.entity.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.world.World;
+import net.minecraft.util.DamageSource;
 
 /** Dedicated BedWars NPC. It is not a zombie and has no sunlight or undead behaviour. */
 public class TrainingBotEntity extends CreatureEntity {
@@ -25,6 +26,22 @@ public class TrainingBotEntity extends CreatureEntity {
                 .add(Attributes.ATTACK_DAMAGE, 3.0D)
                 .add(Attributes.ARMOR, 2.0D)
                 .add(Attributes.FOLLOW_RANGE, 40.0D);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        // Training opponents must not survive falling into the void.
+        if (!this.level.isClientSide && this.isAlive() && this.getY() < -64.0D) {
+            this.hurt(DamageSource.OUT_OF_WORLD, 1000.0F);
+        }
+    }
+
+    @Override
+    protected boolean causeFallDamage(float distance, float damageMultiplier) {
+        if (distance <= 3.0F) return false;
+        float fallDamage = (distance - 3.0F) * damageMultiplier;
+        return this.hurt(DamageSource.FALL, fallDamage);
     }
 
     @Override
