@@ -23,7 +23,7 @@ public class NothingLeftRenderer extends EntityRenderer<NothingLeftEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(NothingLeftEntity entity) {
-        String[] skins = {"skin_billy.png", "skin_tyan.png", "skin_furry.png", "skin_mini.png"};
+        String[] skins = {"nothing_left.png", "skin_billy.png", "skin_tyan.png", "skin_furry.png", "skin_mini.png"};
         return new ResourceLocation(NothingLeftMod.MODID, "textures/entity/" + skins[entity.getSkinId()]);
     }
 

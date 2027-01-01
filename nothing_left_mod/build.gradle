@@ -1,15 +1,10 @@
 buildscript {
     repositories {
         mavenCentral()
-        maven { url = 'https://maven.neoforged.net/releases' }
-        maven {
-            url = 'https://repo.stellardrift.ca/maven/internal'
-            content { includeModule('net.minecraftforge', 'DiffPatch') }
-        }
         maven { url = 'https://maven.minecraftforge.net' }
     }
     dependencies {
-        classpath 'net.minecraftforge.gradle:ForgeGradle:5.1.77'
+        classpath 'net.minecraftforge.gradle:ForgeGradle:5.1.+'
     }
 }
 apply plugin: 'net.minecraftforge.gradle'
@@ -35,7 +30,6 @@ minecraft {
 }
 repositories {
     mavenCentral()
-    maven { url = 'https://maven.neoforged.net/releases' }
     maven { url = 'https://maven.minecraftforge.net' }
 }
 dependencies { minecraft 'net.minecraftforge:forge:1.16.5-36.2.34' }

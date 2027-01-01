@@ -354,7 +354,7 @@ public final class NothingLeftCommand {
             .then(Commands.literal("spawn").executes(ctx -> spawn(ctx.getSource()))));
 
         dispatcher.register(Commands.literal("skin")
-            .then(Commands.argument("id", IntegerArgumentType.integer(0, 3))
+            .then(Commands.argument("id", IntegerArgumentType.integer(0, 4))
                 .executes(ctx -> setSkin(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "id")))));
 
         dispatcher.register(Commands.literal("text")
@@ -372,7 +372,7 @@ public final class NothingLeftCommand {
             return 0;
         }
         entity.setSkinId(skinId);
-        String[] names = {"Billy", "Тянка", "Фурри-игрушка", "Маленький Ь"};
+        String[] names = {"Обычный NTL", "Billy", "Тянка", "Фурри-игрушка", "Маленький Ь"};
         source.sendSuccess(new StringTextComponent("Скин изменён: " + names[skinId]), false);
         return 1;
     }

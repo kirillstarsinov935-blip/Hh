@@ -67,7 +67,7 @@ public class NothingLeftMenuScreen extends Screen {
                 new StringTextComponent("Скин: Billy"), b -> {
                     NothingLeftEntity companion = findCompanion();
                     if (companion != null) {
-                        int next = (companion.getSkinId() + 1) % 4;
+                        int next = (companion.getSkinId() + 1) % 5;
                         sendCommand("/skin " + next);
                     }
                 }));
@@ -149,7 +149,7 @@ public class NothingLeftMenuScreen extends Screen {
                     this.width / 2, 56, 0xDDDDDD);
         }
         if (skinButton != null) {
-            String[] skinNames = {"Billy", "Тянка", "Фурри", "Ь"};
+            String[] skinNames = {"Обычный NTL", "Billy", "Тянка", "Фурри-игрушка", "Маленький Ь"};
             skinButton.setMessage(new StringTextComponent("Скин: " +
                     (entity == null ? "—" : skinNames[entity.getSkinId()])));
             skinButton.active = entity != null;

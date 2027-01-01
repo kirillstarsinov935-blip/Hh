@@ -193,7 +193,7 @@ public class NothingLeftEntity extends MobEntity {
     public boolean isWoodTaskActive() { return woodGathering; }
     public int getHeldToolMode() { return this.entityData.get(HELD_TOOL_MODE); }
     public int getSkinId() { return this.entityData.get(SKIN_ID); }
-    public void setSkinId(int skinId) { this.entityData.set(SKIN_ID, Math.max(0, Math.min(3, skinId))); }
+    public void setSkinId(int skinId) { this.entityData.set(SKIN_ID, Math.max(0, Math.min(4, skinId))); }
     public int getInventoryUsedSlots() {
         int used = 0;
         for (ItemStack stack : companionInventory) if (!stack.isEmpty()) used++;
