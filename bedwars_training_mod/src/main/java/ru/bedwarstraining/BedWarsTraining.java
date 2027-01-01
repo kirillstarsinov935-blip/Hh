@@ -27,6 +27,8 @@ public class BedWarsTraining {
                 OpenShopPacket::encode, OpenShopPacket::decode, OpenShopPacket::handle);
         CHANNEL.registerMessage(3, BuyItemPacket.class,
                 BuyItemPacket::encode, BuyItemPacket::decode, BuyItemPacket::handle);
+        CHANNEL.registerMessage(4, StopTrainingPacket.class,
+                StopTrainingPacket::encode, StopTrainingPacket::decode, StopTrainingPacket::handle);
         MinecraftForge.EVENT_BUS.addListener(this::registerCommands);
     }
 

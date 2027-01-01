@@ -312,6 +312,14 @@ public final class TrainingArena {
         world.addFreshEntity(entity);
     }
 
+    public static void stop(ServerPlayerEntity player) {
+        Session session = SESSIONS.remove(player.getUUID());
+        if (session != null) {
+            removeOldEntities(session);
+            tell(player, "Тренировка остановлена.");
+        }
+    }
+
     public static void purchase(ServerPlayerEntity player, String itemId) {
         Session session = SESSIONS.get(player.getUUID());
         if (session == null || !session.isBedWars() || session.finished) {

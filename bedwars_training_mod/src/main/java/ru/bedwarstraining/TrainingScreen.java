@@ -33,7 +33,10 @@ public class TrainingScreen extends Screen {
             b.setMessage(new StringTextComponent("Сложность: " + TrainingStats.difficulty));
         }));
         addButton(new Button(left + 151, 130, 145, 20,
-                new StringTextComponent("Стоп"), b -> TrainingStats.stop()));
+                new StringTextComponent("Стоп"), b -> {
+            TrainingStats.stop();
+            BedWarsTraining.CHANNEL.sendToServer(new StopTrainingPacket());
+        }));
         addButton(new Button(left, 155, 145, 20,
                 new StringTextComponent("Сбросить"), b -> TrainingStats.reset()));
         addButton(new Button(left + 151, 155, 145, 20,
