@@ -2,6 +2,10 @@ buildscript {
     repositories {
         mavenCentral()
         maven { url = 'https://maven.neoforged.net/releases' }
+        maven {
+            url = 'https://repo.stellardrift.ca/maven/internal'
+            content { includeModule('net.minecraftforge', 'DiffPatch') }
+        }
         maven { url = 'https://maven.minecraftforge.net' }
     }
     dependencies {
