@@ -427,8 +427,20 @@ public final class TrainingArena {
                     session.bot.setNoAi(false);
                     session.bot.setTarget(player);
                 } else if (!session.botBuilding) {
-                    session.bot.setNoAi(true);
-                    session.bot.setTarget(null);
+                    // Defend the base immediately if the player approaches, even before
+                    // the resource goal is reached. Keep the defender on its island:
+                    // only activate its melee AI inside the local defensive radius.
+                    double defendDistance = session.bot.distanceTo(player);
+                    boolean playerThreateningBase = defendDistance <= 9.0D
+                            && Math.abs(session.bot.getY() - player.getY()) <= 4.0D;
+                    if (playerThreateningBase) {
+                        session.bot.setNoAi(false);
+                        session.bot.setTarget(player);
+                    } else {
+                        session.bot.setTarget(null);
+                        session.bot.getNavigation().stop();
+                        session.bot.setNoAi(true);
+                    }
                 }
             } else if (session.bot != null && session.bot.isAlive()
                     && session.ticks % 40 == 0 && !session.bot.isNoAi()) {
