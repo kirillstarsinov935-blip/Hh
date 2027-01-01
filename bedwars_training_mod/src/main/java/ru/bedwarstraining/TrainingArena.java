@@ -17,6 +17,8 @@ import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.potion.EffectInstance;
+import net.minecraft.potion.Effects;
 import net.minecraft.util.ActionResultType;
 import net.minecraft.util.Direction;
 import net.minecraft.util.math.BlockPos;
@@ -150,7 +152,11 @@ public final class TrainingArena {
             bot.setCustomName(new net.minecraft.util.text.StringTextComponent("BedWars Bot"));
             bot.setCustomNameVisible(true);
             bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.MAINHAND, new ItemStack(Items.WOODEN_SWORD));
-            bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.HEAD, new ItemStack(Items.LEATHER_HELMET));
+            ItemStack helmet = new ItemStack(Items.LEATHER_HELMET);
+            helmet.getOrCreateTag().putBoolean("Unbreakable", true);
+            bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.HEAD, helmet);
+            // Zombie-based Steve renderer must not let the defender burn in daylight.
+            bot.addEffect(new EffectInstance(Effects.FIRE_RESISTANCE, Integer.MAX_VALUE, 0, false, false));
             bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.CHEST, new ItemStack(Items.LEATHER_CHESTPLATE));
             bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.LEGS, new ItemStack(Items.LEATHER_LEGGINGS));
             bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.FEET, new ItemStack(Items.LEATHER_BOOTS));
