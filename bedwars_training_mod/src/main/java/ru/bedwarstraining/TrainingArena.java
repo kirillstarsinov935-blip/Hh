@@ -57,22 +57,22 @@ public final class TrainingArena {
     }
 
     private static void startBedWars(ServerPlayerEntity player, ServerWorld world, BlockPos origin) {
-        // Two bases and a central island. The short approach bridges leave a buildable gap.
-        platform(world, origin.offset(-5, -1, -5), 11, 11, Blocks.OAK_PLANKS);
-        platform(world, origin.offset(25, -1, -5), 11, 11, Blocks.OAK_PLANKS);
-        platform(world, origin.offset(12, -1, -5), 7, 11, Blocks.STONE);
-        platform(world, origin.offset(6, -1, 1), 6, 1, Blocks.WHITE_WOOL);
-        platform(world, origin.offset(19, -1, 1), 6, 1, Blocks.RED_WOOL);
+        // Expanded BedWars layout: two large bases and a broad middle island.
+        // Bridges are intentionally left as buildable gaps for real bridging practice.
+        platform(world, origin.offset(-8, -1, -8), 17, 17, Blocks.OAK_PLANKS);
+        platform(world, origin.offset(20, -1, -7), 15, 15, Blocks.STONE);
+        platform(world, origin.offset(48, -1, -8), 17, 17, Blocks.OAK_PLANKS);
 
-        placeBed(world, origin.offset(0, 0, 2), Direction.NORTH, Blocks.BLUE_BED);
-        placeBed(world, origin.offset(30, 0, 2), Direction.SOUTH, Blocks.RED_BED);
+        placeBed(world, origin.offset(0, 0, 3), Direction.NORTH, Blocks.BLUE_BED);
+        placeBed(world, origin.offset(56, 0, 3), Direction.SOUTH, Blocks.RED_BED);
 
+        player.inventory.clearContent();
         player.teleportTo(origin.getX() + 1.5, origin.getY(), origin.getZ() + 1.5);
         giveStartKit(player);
 
         VillagerEntity shop = EntityType.VILLAGER.create(world);
         if (shop != null) {
-            shop.moveTo(origin.getX() + 4.0, origin.getY(), origin.getZ() - 3.0, 180.0F, 0.0F);
+            shop.moveTo(origin.getX() + 5.0, origin.getY(), origin.getZ() - 5.0, 180.0F, 0.0F);
             shop.setCustomName(new net.minecraft.util.text.StringTextComponent("Магазин"));
             shop.setCustomNameVisible(true);
             shop.setNoAi(true);
@@ -81,10 +81,10 @@ public final class TrainingArena {
         }
 
         ZombieEntity bot = createBot(world, player,
-                origin.getX() + 31.5, origin.getY(), origin.getZ() + 1.5, false);
+                origin.getX() + 57.5, origin.getY(), origin.getZ() + 1.5, false);
         Session session = new Session(world, origin, bot, shop);
         session.playerBedFoot = origin.offset(0, 0, 2);
-        session.enemyBedFoot = origin.offset(30, 0, 2);
+        session.enemyBedFoot = origin.offset(56, 0, 3);
         SESSIONS.put(player.getUUID(), session);
 
         tell(player, "BEDWARS: сломай красную кровать и победи защитника. Свой магазин — житель с табличкой «Магазин».");
@@ -128,9 +128,13 @@ public final class TrainingArena {
 
     private static void giveStartKit(ServerPlayerEntity player) {
         player.inventory.add(new ItemStack(Items.WOODEN_SWORD));
-        player.inventory.add(new ItemStack(Items.WHITE_WOOL, 32));
+        player.inventory.add(new ItemStack(Items.WHITE_WOOL, 64));
         player.inventory.add(new ItemStack(Items.WOODEN_PICKAXE));
         player.inventory.add(new ItemStack(Items.WOODEN_AXE));
+        player.setItemSlot(net.minecraft.inventory.EquipmentSlotType.HEAD, new ItemStack(Items.LEATHER_HELMET));
+        player.setItemSlot(net.minecraft.inventory.EquipmentSlotType.CHEST, new ItemStack(Items.LEATHER_CHESTPLATE));
+        player.setItemSlot(net.minecraft.inventory.EquipmentSlotType.LEGS, new ItemStack(Items.LEATHER_LEGGINGS));
+        player.setItemSlot(net.minecraft.inventory.EquipmentSlotType.FEET, new ItemStack(Items.LEATHER_BOOTS));
     }
 
     private static ZombieEntity createBot(ServerWorld world, ServerPlayerEntity player,
@@ -140,11 +144,11 @@ public final class TrainingArena {
             bot.moveTo(x, y, z, 180.0F, 0.0F);
             bot.setCustomName(new net.minecraft.util.text.StringTextComponent("BedWars Bot"));
             bot.setCustomNameVisible(true);
-            bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.MAINHAND, new ItemStack(Items.IRON_SWORD));
-            bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.HEAD, new ItemStack(Items.IRON_HELMET));
-            bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-            bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-            bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.FEET, new ItemStack(Items.IRON_BOOTS));
+            bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.MAINHAND, new ItemStack(Items.WOODEN_SWORD));
+            bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.HEAD, new ItemStack(Items.LEATHER_HELMET));
+            bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.CHEST, new ItemStack(Items.LEATHER_CHESTPLATE));
+            bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.LEGS, new ItemStack(Items.LEATHER_LEGGINGS));
+            bot.setItemSlot(net.minecraft.inventory.EquipmentSlotType.FEET, new ItemStack(Items.LEATHER_BOOTS));
             if (stationary) bot.setNoAi(true);
             else bot.setTarget(player);
             bot.setPersistenceRequired();
@@ -294,11 +298,17 @@ public final class TrainingArena {
                     session.botDeathTick = session.ticks;
                     tell(player, "Защитник повержен, но кровать цела — он возродится через 5 секунд!");
                 } else if (session.ticks - session.botDeathTick >= 100) {
-                    session.bot = createBot(world, player, session.origin.getX() + 31.5,
+                    session.bot = createBot(world, player, session.origin.getX() + 57.5,
                             session.origin.getY(), session.origin.getZ() + 1.5, false);
                     session.botDeathTick = 0;
                     tell(player, "Защитник возродился!");
                 }
+            } else if (session.isBedWars() && session.bot != null && session.bot.isAlive()) {
+                // Keep the defender on its own island. It only activates when the player approaches.
+                double distance = session.bot.distanceToSqr(player);
+                boolean engage = distance <= 36.0D;
+                session.bot.setNoAi(!engage);
+                session.bot.setTarget(engage ? player : null);
             } else if (session.bot != null && session.bot.isAlive()
                     && session.ticks % 40 == 0 && !session.bot.isNoAi()) {
                 session.bot.setTarget(player);
