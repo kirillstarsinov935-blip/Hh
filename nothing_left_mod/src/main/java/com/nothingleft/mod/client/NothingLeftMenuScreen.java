@@ -24,6 +24,7 @@ public class NothingLeftMenuScreen extends Screen {
     private Button previousButton;
     private Button nextButton;
     private Button closeButton;
+    private Button skinButton;
 
     public NothingLeftMenuScreen() {
         super(new StringTextComponent("Nothing_left"));
@@ -61,6 +62,14 @@ public class NothingLeftMenuScreen extends Screen {
         nextButton = this.addButton(new Button(this.width / 2 - 30, this.height - 25,
                 58, 18, new StringTextComponent("Далее >"), b -> {
                     if ((page + 1) * PAGE_SIZE < filtered.size()) { page++; refreshPhraseButtons(); }
+                }));
+        skinButton = this.addButton(new Button(this.width - 112, 22, 100, 18,
+                new StringTextComponent("Скин: Billy"), b -> {
+                    NothingLeftEntity companion = findCompanion();
+                    if (companion != null) {
+                        int next = (companion.getSkinId() + 1) % 4;
+                        sendCommand("/skin " + next);
+                    }
                 }));
         closeButton = this.addButton(new Button(this.width / 2 + 32, this.height - 25,
                 60, 18, new StringTextComponent("Закрыть"), b -> this.onClose()));
@@ -106,9 +115,9 @@ public class NothingLeftMenuScreen extends Screen {
     private void sendCommand(String command) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player != null && command != null && !command.isEmpty()) {
-            minecraft.player.chat("/text " + command);
+            minecraft.player.chat(command.startsWith("/") ? command : "/text " + command);
         }
-        this.onClose();
+        if (!command.startsWith("/skin ")) this.onClose();
     }
 
     private NothingLeftEntity findCompanion() {
@@ -138,6 +147,12 @@ public class NothingLeftMenuScreen extends Screen {
                     "Занятие: " + entity.getCurrentActivityText() + "   Сумка: "
                             + entity.getInventoryUsedSlots() + "/27",
                     this.width / 2, 56, 0xDDDDDD);
+        }
+        if (skinButton != null) {
+            String[] skinNames = {"Billy", "Тянка", "Фурри", "Ь"};
+            skinButton.setMessage(new StringTextComponent("Скин: " +
+                    (entity == null ? "—" : skinNames[entity.getSkinId()])));
+            skinButton.active = entity != null;
         }
         int count = filtered.size();
         int pages = Math.max(1, (count + PAGE_SIZE - 1) / PAGE_SIZE);
