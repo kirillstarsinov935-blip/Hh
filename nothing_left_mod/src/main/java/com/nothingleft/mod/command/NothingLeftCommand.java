@@ -581,7 +581,7 @@ public final class NothingLeftCommand {
                 || command.equals("беги за мной") || command.equals("догоняй меня")) {
             entity.stopAllWork();
             entity.setFollowing(true);
-            return say(player, entity, "Понял. Прекращаю задания и возвращаюсь к тебе.");
+            return say(player, entity, "Иду.");
         }
         if (command.equals("стоп") || command.equals("останови работу") || command.equals("прекрати работу")) {
             entity.stopAllWork();
@@ -591,12 +591,12 @@ public final class NothingLeftCommand {
         if (command.contains("хватит копать")) {
             entity.setMiningEnabled(false);
             entity.setFollowing(true);
-            return say(player, entity, "Хорошо, прекращаю добычу и возвращаюсь к тебе.");
+            return say(player, entity, "Иду.");
         }
         if (command.contains("хватит собирать")) {
             entity.setWoodGathering(false);
             entity.setFollowing(true);
-            return say(player, entity, "Хорошо, прекращаю сбор и возвращаюсь к тебе.");
+            return say(player, entity, "Иду.");
         }
         if (command.contains("почини предмет") || command.contains("почини инструмент")
                 || command.equals("почини")) {
