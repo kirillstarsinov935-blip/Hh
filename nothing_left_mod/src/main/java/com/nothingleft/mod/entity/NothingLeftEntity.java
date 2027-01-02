@@ -1672,7 +1672,10 @@ public class NothingLeftEntity extends MobEntity {
             }
         }
         followUpdateTick++;
-        PlayerEntity owner = ownerPlayer == null ? this.level.getNearestPlayer(this, 4096.0D) : this.level.getPlayerByUUID(ownerPlayer);
+        PlayerEntity owner = ownerPlayer == null ? null : this.level.getPlayerByUUID(ownerPlayer);
+        if (owner == null || !owner.isAlive() || owner.isSpectator()) {
+            owner = this.level.getNearestPlayer(this, 4096.0D);
+        }
         if (owner != null && owner.isAlive() && !owner.isSpectator()
                 && this.getNavigation().isDone()) {
             // Keep the entity's real yaw/head/body rotation aligned with the player.
