@@ -69,7 +69,7 @@ public class NothingLeftMod {
     @SubscribeEvent
     public void registerEntities(RegistryEvent.Register<EntityType<?>> event) {
         NOTHING_LEFT = EntityType.Builder.<NothingLeftEntity>of(NothingLeftEntity::new, EntityClassification.CREATURE)
-            .sized(0.75F, 1.8F)
+            .sized(0.6F, 1.8F)
             .clientTrackingRange(32)
             .updateInterval(10)
             .setShouldReceiveVelocityUpdates(true)
@@ -148,8 +148,9 @@ public class NothingLeftMod {
         if (!(event.getEntity() instanceof ServerPlayerEntity)) return;
         ServerPlayerEntity player = (ServerPlayerEntity) event.getEntity();
         ServerWorld world = player.getLevel();
+        // Protection is shared: any nearby Nothing_left reacts when any player is hurt.
         for (NothingLeftEntity entity : world.getEntitiesOfClass(NothingLeftEntity.class,
-                player.getBoundingBox().inflate(32.0D), candidate -> candidate.isOwner(player))) {
+                player.getBoundingBox().inflate(32.0D))) {
             entity.startProtecting();
         }
     }
