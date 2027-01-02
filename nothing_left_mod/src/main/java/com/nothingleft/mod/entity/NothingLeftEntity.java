@@ -495,6 +495,29 @@ public class NothingLeftEntity extends MobEntity {
         showSubtitle("Я принёс тебе стекло, доски и булыжник. По две стака каждого!");
     }
 
+    private BlockPos findMiningApproach(BlockPos target) {
+        BlockPos best = null;
+        double bestDistance = Double.MAX_VALUE;
+        int[][] offsets = {{1,0,0},{-1,0,0},{0,0,1},{0,0,-1},{0,1,0}};
+        for (int[] offset : offsets) {
+            BlockPos feet = target.offset(offset[0], offset[1], offset[2]);
+            BlockPos head = feet.above();
+            BlockPos floor = feet.below();
+            if (!this.level.hasChunkAt(feet) || !this.level.hasChunkAt(head) || !this.level.hasChunkAt(floor)) continue;
+            if (!this.level.getFluidState(feet).isEmpty() || !this.level.getFluidState(head).isEmpty()) continue;
+            if (!this.level.getBlockState(feet).getCollisionShape(this.level, feet).isEmpty()
+                    || !this.level.getBlockState(head).getCollisionShape(this.level, head).isEmpty()
+                    || this.level.getBlockState(floor).getCollisionShape(this.level, floor).isEmpty()) continue;
+            double dx = feet.getX() + 0.5D - this.getX();
+            double dy = feet.getY() - this.getY();
+            double dz = feet.getZ() + 0.5D - this.getZ();
+            if (!this.level.noCollision(this, this.getBoundingBox().move(dx, dy, dz))) continue;
+            double distance = dx * dx + dy * dy + dz * dz;
+            if (distance < bestDistance) { bestDistance = distance; best = feet.immutable(); }
+        }
+        return best;
+    }
+
     private boolean tickMining(PlayerEntity owner) {
         if (!miningEnabled) return false;
         if (!(this.level instanceof ServerWorld)) return true;
@@ -522,7 +545,8 @@ public class NothingLeftEntity extends MobEntity {
                         if (!this.level.hasChunkAt(pos) || unreachableMiningTargets.contains(pos.asLong())) continue;
                         net.minecraft.block.Block block = this.level.getBlockState(pos).getBlock();
                         net.minecraft.util.ResourceLocation key = block.getRegistryName();
-                        if (key == null || !key.getPath().endsWith("_ore")) continue;
+                        if (key == null || !key.getPath().endsWith("_ore")
+                                || findMiningApproach(pos) == null) continue;
                         double distance = this.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
                         if (distance < best) { best = distance; found = pos; }
                     }
@@ -699,7 +723,17 @@ public class NothingLeftEntity extends MobEntity {
                 miningTravelTicks = 0;
                 this.getNavigation().stop();
             } else {
-                this.getNavigation().moveTo(miningTarget.getX() + 0.5D, miningTarget.getY(), miningTarget.getZ() + 0.5D, 0.85D);
+                BlockPos approach = findMiningApproach(miningTarget);
+                if (approach != null) {
+                    this.getNavigation().moveTo(approach.getX() + 0.5D, approach.getY(),
+                            approach.getZ() + 0.5D, 0.85D);
+                } else {
+                    unreachableMiningTargets.add(miningTarget.asLong());
+                    miningTarget = null;
+                    miningProgress = 0;
+                    miningTravelTicks = 0;
+                    this.getNavigation().stop();
+                }
             }
             return true;
         }
@@ -1359,8 +1393,17 @@ public class NothingLeftEntity extends MobEntity {
                 this.getNavigation().stop();
                 woodNoTreeNoticeShown = true;
             } else {
-                this.getNavigation().moveTo(woodTarget.getX() + 0.5D, this.getY(),
-                        woodTarget.getZ() + 0.5D, 0.8D);
+                BlockPos approach = findMiningApproach(woodTarget);
+                if (approach != null) {
+                    this.getNavigation().moveTo(approach.getX() + 0.5D, approach.getY(),
+                            approach.getZ() + 0.5D, 0.8D);
+                } else {
+                    unreachableWoodTargets.add(woodTarget.asLong());
+                    woodTarget = null;
+                    woodBreakProgress = 0;
+                    woodTravelTicks = 0;
+                    this.getNavigation().stop();
+                }
             }
             return;
         }
