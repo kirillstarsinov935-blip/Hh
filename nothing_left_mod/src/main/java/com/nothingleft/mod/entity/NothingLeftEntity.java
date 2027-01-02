@@ -1315,17 +1315,11 @@ public class NothingLeftEntity extends MobEntity {
             woodBlocksBroken = 0;
             woodTravelTicks = 0;
             if (woodTarget == null) {
-                if (!woodNoTreeNoticeShown) {
-                    showSubtitle("Поблизости нет деревьев. Поищу ещё, когда появятся.");
-                    woodNoTreeNoticeShown = true;
-                }
+                woodNoTreeNoticeShown = true;
                 return;
             }
             woodNoTreeNoticeShown = false;
-            if (woodDialogueCooldown <= 0) {
-                showSubtitle("Нашёл дерево. Сейчас срублю.");
-                woodDialogueCooldown = 1200;
-            }
+            woodDialogueCooldown = 1200;
         }
         if (woodDialogueCooldown > 0) woodDialogueCooldown--;
         // Approach the trunk horizontally. Do not ask pathfinding to climb to
@@ -1343,10 +1337,7 @@ public class NothingLeftEntity extends MobEntity {
                 woodBreakProgress = 0;
                 woodTravelTicks = 0;
                 this.getNavigation().stop();
-                if (!woodNoTreeNoticeShown) {
-                    showSubtitle("До дерева не добраться. Поищу другое.");
-                    woodNoTreeNoticeShown = true;
-                }
+                woodNoTreeNoticeShown = true;
             } else {
                 this.getNavigation().moveTo(woodTarget.getX() + 0.5D, this.getY(),
                         woodTarget.getZ() + 0.5D, 0.8D);
@@ -1388,10 +1379,7 @@ public class NothingLeftEntity extends MobEntity {
                 && this.level.getBlockState(nextLog).is(BlockTags.LOGS)) {
             woodTarget = nextLog;
         } else {
-            if (woodDialogueCooldown <= 0) {
-                showSubtitle("Готово, бревно у меня. Ищу следующее дерево.");
-                woodDialogueCooldown = 1200;
-            }
+            woodDialogueCooldown = 1200;
             woodTarget = null;
         }
         woodBreakProgress = 0;
@@ -2303,6 +2291,8 @@ public class NothingLeftEntity extends MobEntity {
     // Ambient inspection/dialogue is deliberately irregular: one roll every 5–30 in-game minutes.
     // The 67 catchphrase has a 15% chance on each ambient roll.
     private void tickAmbientDialogue(PlayerEntity owner) {
+        // Stay silent throughout resource-gathering jobs; no ambient or progress chatter.
+        if (woodGathering || miningEnabled) return;
         if (++ambientDialogueTick < nextAmbientDialogueTicks) return;
         ambientDialogueTick = 0;
         nextAmbientDialogueTicks = 600 + this.random.nextInt(601);
@@ -2315,18 +2305,6 @@ public class NothingLeftEntity extends MobEntity {
 
         BlockPos pos = this.blockPosition();
         String line;
-        if (woodGathering) {
-            String[] lines = {"Пока рублю деревья. Скоро будет запас брёвен.", "Дерево крепкое, но я справлюсь.", "Собираю древесину, чтобы потом не бегать за ней."};
-            line = lines[this.random.nextInt(lines.length)];
-            this.showSubtitle(line);
-            return;
-        }
-        if (miningEnabled) {
-            String[] lines = {"Проверяю жилы руды поблизости.", "В шахте надо смотреть по сторонам.", "Ищу что-нибудь полезное под землёй."};
-            line = lines[this.random.nextInt(lines.length)];
-            this.showSubtitle(line);
-            return;
-        }
         if (guardEnabled || protectionTicks > 0) {
             String[] lines = {"Я рядом, слежу за мобами.", "Пока охраняю тебя. Не расслабляйся.", "Если кто-то полезет — разберусь."};
             line = lines[this.random.nextInt(lines.length)];
