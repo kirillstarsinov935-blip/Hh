@@ -1319,51 +1319,67 @@ public class NothingLeftEntity extends MobEntity {
         return true;
     }
 
+    // Search a 1000-block radius without loading chunks: unloaded chunk columns are skipped.
+    private BlockPos findNearestTreeBase(BlockPos origin) {
+        BlockPos bestBase = null;
+        double bestScore = Double.MAX_VALUE;
+        int centerChunkX = origin.getX() >> 4;
+        int centerChunkZ = origin.getZ() >> 4;
+        for (int chunkX = centerChunkX - 63; chunkX <= centerChunkX + 63; chunkX++) {
+            for (int chunkZ = centerChunkZ - 63; chunkZ <= centerChunkZ + 63; chunkZ++) {
+                int chunkCenterX = (chunkX << 4) + 8;
+                int chunkCenterZ = (chunkZ << 4) + 8;
+                int chunkDx = chunkCenterX - origin.getX();
+                int chunkDz = chunkCenterZ - origin.getZ();
+                if (chunkDx * chunkDx + chunkDz * chunkDz > 1000000) continue;
+                BlockPos chunkProbe = new BlockPos(chunkCenterX, origin.getY(), chunkCenterZ);
+                if (!this.level.hasChunkAt(chunkProbe)) continue;
+                for (int localX = 0; localX < 16; localX++) {
+                    for (int localZ = 0; localZ < 16; localZ++) {
+                        int x = (chunkX << 4) + localX;
+                        int z = (chunkZ << 4) + localZ;
+                        int dx = x - origin.getX();
+                        int dz = z - origin.getZ();
+                        if (dx * dx + dz * dz > 1000000) continue;
+                        int surfaceY = this.level.getHeight(
+                                net.minecraft.world.gen.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+                        for (int y = Math.max(1, surfaceY - 12); y <= Math.min(255, surfaceY + 8); y++) {
+                            BlockPos candidate = new BlockPos(x, y, z);
+                            if (!this.level.getBlockState(candidate).is(BlockTags.LOGS)) continue;
+                            BlockPos base = candidate;
+                            for (int down = 1; down < 8; down++) {
+                                BlockPos below = base.below();
+                                if (!this.level.getBlockState(below).is(BlockTags.LOGS)) break;
+                                base = below;
+                            }
+                            if (unreachableWoodTargets.contains(base.asLong())) break;
+                            int height = 0;
+                            for (int up = 0; up < 8; up++) {
+                                if (!this.level.getBlockState(base.above(up)).is(BlockTags.LOGS)) break;
+                                height++;
+                            }
+                            if (height == 0) break;
+                            double score = base.distSqr(this.blockPosition());
+                            if (score < bestScore) {
+                                bestScore = score;
+                                bestBase = base.immutable();
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        return bestBase;
+    }
+
     private void tickWoodGathering(PlayerEntity owner) {
         if (!woodGathering || this.distanceToSqr(owner) > 12100.0D) return;
         if (woodTarget == null || !this.level.getBlockState(woodTarget).is(BlockTags.LOGS)) {
             if (++woodGatherTick < 40) return;
             woodGatherTick = 0;
             BlockPos origin = owner.blockPosition();
-            BlockPos found = null;
-            double best = Double.MAX_VALUE;
-            // Find the BASE of a tree, not whichever log happens to be closest.
-            // This lets the companion walk to the trunk and chop upward through
-            // a vertical column of up to eight log blocks, even when the crown
-            // is several blocks above its head.
-            for (int dx = -32; dx <= 32; dx++) {
-                for (int dy = -8; dy <= 16; dy++) {
-                    for (int dz = -32; dz <= 32; dz++) {
-                        if (dx * dx + dz * dz > 1024) continue;
-                        BlockPos candidate = origin.offset(dx, dy, dz);
-                        if (!this.level.hasChunkAt(candidate)
-                                || !this.level.getBlockState(candidate).is(BlockTags.LOGS)) continue;
-                        BlockPos base = candidate;
-                        for (int down = 1; down < 8; down++) {
-                            BlockPos below = base.below();
-                            if (!this.level.hasChunkAt(below)
-                                    || !this.level.getBlockState(below).is(BlockTags.LOGS)) break;
-                            base = below;
-                        }
-                        if (unreachableWoodTargets.contains(base.asLong())) continue;
-                        int columnHeight = 0;
-                        for (int up = 0; up < 8; up++) {
-                            BlockPos logPos = base.above(up);
-                            if (!this.level.hasChunkAt(logPos)
-                                    || !this.level.getBlockState(logPos).is(BlockTags.LOGS)) break;
-                            columnHeight++;
-                        }
-                        if (columnHeight == 0) continue;
-                        double horizontal = (base.getX() + 0.5D - this.getX()) * (base.getX() + 0.5D - this.getX())
-                                + (base.getZ() + 0.5D - this.getZ()) * (base.getZ() + 0.5D - this.getZ());
-                        double score = horizontal + Math.abs(base.getY() - this.getY()) * 0.15D;
-                        if (score < best) {
-                            best = score;
-                            found = base.immutable();
-                        }
-                    }
-                }
-            }
+            BlockPos found = findNearestTreeBase(origin);
             woodTarget = found;
             woodBreakProgress = 0;
             woodBlocksBroken = 0;
