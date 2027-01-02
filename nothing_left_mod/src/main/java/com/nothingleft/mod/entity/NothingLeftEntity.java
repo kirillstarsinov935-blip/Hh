@@ -71,6 +71,8 @@ public class NothingLeftEntity extends MobEntity {
     private int guardScanTick;
     private MobEntity guardTarget;
     private int guardAttackCooldown;
+    private Vector3d guardLastPosition;
+    private int guardStuckTicks;
     private int forcedChunkX = Integer.MIN_VALUE;
     private int forcedChunkZ = Integer.MIN_VALUE;
     private boolean followEnabled = true;
@@ -534,9 +536,9 @@ public class NothingLeftEntity extends MobEntity {
                 // length and descending passages. No fixed route is generated or assumed.
                 double bestCaveScore = Double.NEGATIVE_INFINITY;
                 BlockPos cave = null;
-                for (int dx = -10; dx <= 10; dx += 2) {
-                    for (int dy = -8; dy <= 2; dy += 2) {
-                        for (int dz = -10; dz <= 10; dz += 2) {
+                for (int dx = -32; dx <= 32; dx += 2) {
+                    for (int dy = -16; dy <= 2; dy += 2) {
+                        for (int dz = -32; dz <= 32; dz += 2) {
                             BlockPos feet = center.offset(dx, dy, dz);
                             BlockPos head = feet.above();
                             BlockPos floor = feet.below();
@@ -608,9 +610,27 @@ public class NothingLeftEntity extends MobEntity {
                     }
                 }
                 if (cave != null) {
-                    miningCaveTarget = cave.immutable();
-                    miningCaveTravelTicks = 0;
-                    miningCaveCooldown = 600;
+                    double moveX = cave.getX() + 0.5D - this.getX();
+                    double moveY = cave.getY() - this.getY();
+                    double moveZ = cave.getZ() + 0.5D - this.getZ();
+                    boolean safeLanding = this.level.getFluidState(cave).isEmpty()
+                            && this.level.getFluidState(cave.above()).isEmpty()
+                            && this.level.noCollision(this, this.getBoundingBox().move(moveX, moveY, moveZ));
+                    if (safeLanding) {
+                        this.getNavigation().stop();
+                        this.teleportTo(cave.getX() + 0.5D, cave.getY(), cave.getZ() + 0.5D);
+                        this.setDeltaMovement(Vector3d.ZERO);
+                        this.hasImpulse = true;
+                        this.playSound(NothingLeftMod.SOUND_TELEPORT.get(), 0.5F, 1.0F);
+                        visitedCavePositions.add(cave.asLong());
+                        while (visitedCavePositions.size() > 128) {
+                            visitedCavePositions.remove(visitedCavePositions.iterator().next());
+                        }
+                        miningCaveCooldown = 0;
+                        miningSearchTick = 99;
+                        return true;
+                    }
+                    miningCaveCooldown = 100;
                 }
             }
             if (miningTarget == null && miningCaveTarget != null) {
@@ -1629,14 +1649,19 @@ public class NothingLeftEntity extends MobEntity {
             // Fight hostile mobs around the owner with ordinary pathfinding and melee
             // attacks. Never apply instant damage to every mob in a large radius.
             if (guardAttackCooldown > 0) guardAttackCooldown--;
-            if (++guardScanTick >= 5 || guardTarget == null || !guardTarget.isAlive()) {
+            if (++guardScanTick >= 5 || guardTarget == null || !guardTarget.isAlive()
+                    || !(guardTarget.getTarget() instanceof PlayerEntity)
+                    || !guardTarget.getTarget().isAlive()) {
                 guardScanTick = 0;
                 List<MobEntity> threats = this.level.getEntitiesOfClass(MobEntity.class,
-                    owner.getBoundingBox().inflate(40.0D),
-                    mob -> mob.isAlive() && mob instanceof IMob);
+                    this.getBoundingBox().inflate(48.0D),
+                    mob -> mob.isAlive() && mob instanceof IMob
+                            && mob.getTarget() instanceof PlayerEntity && mob.getTarget().isAlive());
                 guardTarget = threats.stream()
                     .min(Comparator.comparingDouble(mob -> this.distanceToSqr(mob)))
                     .orElse(null);
+                guardLastPosition = this.position();
+                guardStuckTicks = 0;
             }
             if (guardTarget != null && guardTarget.isAlive()) {
                 this.setTarget(guardTarget);
@@ -1654,8 +1679,25 @@ public class NothingLeftEntity extends MobEntity {
                     }
                 } else {
                     navigateAroundObstacles(guardTarget.getX(), guardTarget.getY(), guardTarget.getZ(), 1.75D);
+                    if (guardLastPosition == null || this.position().distanceToSqr(guardLastPosition) >= 0.04D) {
+                        guardLastPosition = this.position();
+                        guardStuckTicks = 0;
+                    } else if (++guardStuckTicks >= 24) {
+                        BlockPos landing = findSafeCombatPosition(guardTarget.blockPosition(), 3);
+                        if (landing != null) {
+                            this.getNavigation().stop();
+                            this.teleportTo(landing.getX() + 0.5D, landing.getY(), landing.getZ() + 0.5D);
+                            this.setDeltaMovement(Vector3d.ZERO);
+                            this.hasImpulse = true;
+                            this.playSound(NothingLeftMod.SOUND_TELEPORT.get(), 0.45F, 1.0F);
+                        }
+                        guardLastPosition = this.position();
+                        guardStuckTicks = 0;
+                    }
                 }
             } else {
+                guardLastPosition = null;
+                guardStuckTicks = 0;
                 this.setTarget(null);
                 this.getNavigation().stop();
                 this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
@@ -2386,18 +2428,52 @@ public class NothingLeftEntity extends MobEntity {
         if (!this.isOnGround() || this.isPassenger()) return;
         Vector3d motion = this.getDeltaMovement();
         double horizontalSpeed = motion.x * motion.x + motion.z * motion.z;
-        if (horizontalSpeed < 0.0025D) return;
+        if (horizontalSpeed < 0.0016D) return;
         double length = Math.sqrt(horizontalSpeed);
         double dirX = motion.x / length;
         double dirZ = motion.z / length;
-        BlockPos feetAhead = new BlockPos(this.getX() + dirX * 0.75D, this.getY() + 0.05D, this.getZ() + dirZ * 0.75D);
+        double probeDistance = Math.max(0.42D, this.getBbWidth() * 0.5D + 0.16D);
+        BlockPos feetAhead = new BlockPos(this.getX() + dirX * probeDistance,
+                this.getY() + 0.05D, this.getZ() + dirZ * probeDistance);
         BlockPos headAhead = feetAhead.above();
+        BlockPos aboveHead = headAhead.above();
         boolean obstacle = !this.level.getBlockState(feetAhead).getCollisionShape(this.level, feetAhead).isEmpty();
         boolean headClear = this.level.getBlockState(headAhead).getCollisionShape(this.level, headAhead).isEmpty();
-        if (obstacle && headClear) {
-            this.setDeltaMovement(motion.x, 0.42D, motion.z);
+        boolean upperClear = this.level.getBlockState(aboveHead).getCollisionShape(this.level, aboveHead).isEmpty();
+        if (obstacle && headClear && upperClear) {
+            this.setDeltaMovement(motion.x, 0.48D, motion.z);
             this.hasImpulse = true;
         }
+    }
+
+    private BlockPos findSafeCombatPosition(BlockPos target, int radius) {
+        BlockPos best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                for (int dy = -1; dy <= 2; dy++) {
+                    BlockPos feet = target.offset(dx, dy, dz);
+                    BlockPos head = feet.above();
+                    BlockPos floor = feet.below();
+                    if (!this.level.hasChunkAt(feet) || !this.level.hasChunkAt(head)
+                            || !this.level.hasChunkAt(floor)) continue;
+                    if (!this.level.getFluidState(feet).isEmpty()
+                            || !this.level.getFluidState(head).isEmpty()) continue;
+                    if (this.level.getBlockState(floor).getCollisionShape(this.level, floor).isEmpty()
+                            || !this.level.getBlockState(feet).getCollisionShape(this.level, feet).isEmpty()
+                            || !this.level.getBlockState(head).getCollisionShape(this.level, head).isEmpty()) continue;
+                    double d = dx * dx + dy * dy + dz * dz;
+                    if (d >= bestDistance) continue;
+                    double mx = feet.getX() + 0.5D - this.getX();
+                    double my = feet.getY() - this.getY();
+                    double mz = feet.getZ() + 0.5D - this.getZ();
+                    if (!this.level.noCollision(this, this.getBoundingBox().move(mx, my, mz))) continue;
+                    best = feet.immutable();
+                    bestDistance = d;
+                }
+            }
+        }
+        return best;
     }
 
     @Override public boolean canBreatheUnderwater() { return true; }
