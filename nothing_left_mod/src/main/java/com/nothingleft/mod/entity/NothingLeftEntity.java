@@ -751,8 +751,18 @@ public class NothingLeftEntity extends MobEntity {
                 return true;
             }
         }
-        double distance = this.distanceToSqr(miningTarget.getX() + 0.5D, miningTarget.getY() + 0.5D, miningTarget.getZ() + 0.5D);
-        if (distance > 9.0D) {
+        BlockPos approach = findMiningApproach(miningTarget);
+        if (approach == null) {
+            unreachableMiningTargets.add(miningTarget.asLong());
+            miningTarget = null;
+            miningProgress = 0;
+            miningTravelTicks = 0;
+            this.getNavigation().stop();
+            return true;
+        }
+        double distance = this.distanceToSqr(approach.getX() + 0.5D, approach.getY(),
+                approach.getZ() + 0.5D);
+        if (distance > 2.25D) {
             if (++miningTravelTicks >= 200) {
                 unreachableMiningTargets.add(miningTarget.asLong());
                 while (unreachableMiningTargets.size() > 128) {
@@ -763,17 +773,8 @@ public class NothingLeftEntity extends MobEntity {
                 miningTravelTicks = 0;
                 this.getNavigation().stop();
             } else {
-                BlockPos approach = findMiningApproach(miningTarget);
-                if (approach != null) {
-                    this.getNavigation().moveTo(approach.getX() + 0.5D, approach.getY(),
-                            approach.getZ() + 0.5D, 0.85D);
-                } else {
-                    unreachableMiningTargets.add(miningTarget.asLong());
-                    miningTarget = null;
-                    miningProgress = 0;
-                    miningTravelTicks = 0;
-                    this.getNavigation().stop();
-                }
+                this.getNavigation().moveTo(approach.getX() + 0.5D, approach.getY(),
+                        approach.getZ() + 0.5D, 0.85D);
             }
             return true;
         }
@@ -1760,6 +1761,7 @@ public class NothingLeftEntity extends MobEntity {
                     || !(guardTarget.getTarget() instanceof PlayerEntity)
                     || !guardTarget.getTarget().isAlive()) {
                 guardScanTick = 0;
+                MobEntity previousGuardTarget = guardTarget;
                 List<MobEntity> threats = this.level.getEntitiesOfClass(MobEntity.class,
                     this.getBoundingBox().inflate(48.0D),
                     mob -> mob.isAlive() && mob instanceof IMob
@@ -1767,8 +1769,10 @@ public class NothingLeftEntity extends MobEntity {
                 guardTarget = threats.stream()
                     .min(Comparator.comparingDouble(mob -> this.distanceToSqr(mob)))
                     .orElse(null);
-                guardLastPosition = this.position();
-                guardStuckTicks = 0;
+                if (guardTarget != previousGuardTarget) {
+                    guardLastPosition = this.position();
+                    guardStuckTicks = 0;
+                }
             }
             if (guardTarget != null && guardTarget.isAlive()) {
                 this.setTarget(guardTarget);
