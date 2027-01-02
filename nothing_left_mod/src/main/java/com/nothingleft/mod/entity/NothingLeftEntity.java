@@ -1778,6 +1778,7 @@ public class NothingLeftEntity extends MobEntity {
                 }
             }
             if (guardTarget != null && guardTarget.isAlive()) {
+                if (!guardEnabled) protectionTicks = Math.max(protectionTicks, 20);
                 this.setTarget(guardTarget);
                 guardTarget.setLastHurtByMob(this);
                 double threatDistance = this.distanceToSqr(guardTarget);
