@@ -125,6 +125,12 @@ public class NothingLeftEntity extends MobEntity {
     private int miningProgress;
     private int miningTravelTicks;
     private int miningSearchTick;
+    private boolean oreScanActive;
+    private int oreScanCursor;
+    private int oreScanCenterChunkX;
+    private int oreScanCenterChunkZ;
+    private BlockPos oreScanBestTarget;
+    private double oreScanBestDistance = Double.MAX_VALUE;
     private int miningNoOreNoticeCooldown;
     private BlockPos miningCaveTarget;
     private int miningCaveTravelTicks;
@@ -531,30 +537,64 @@ public class NothingLeftEntity extends MobEntity {
         net.minecraft.block.Block targetBlock = miningTarget == null ? Blocks.AIR
                 : this.level.getBlockState(miningTarget).getBlock();
         if (miningTarget == null || !isMiningResource(targetBlock)) {
-            if (++miningSearchTick < 100) return true;
-            miningSearchTick = 0;
-            double best = Double.MAX_VALUE;
-            BlockPos found = null;
-            // Search around the companion rather than only around the owner, including
-            // deeper nearby cave levels; never force-load chunks during the scan.
-            BlockPos center = this.blockPosition();
-            for (int dx = -10; dx <= 10; dx++) {
-                for (int dy = -10; dy <= 6; dy++) {
-                    for (int dz = -10; dz <= 10; dz++) {
-                        BlockPos pos = center.offset(dx, dy, dz);
-                        if (!this.level.hasChunkAt(pos) || unreachableMiningTargets.contains(pos.asLong())) continue;
-                        net.minecraft.block.Block block = this.level.getBlockState(pos).getBlock();
-                        net.minecraft.util.ResourceLocation key = block.getRegistryName();
-                        if (key == null || !key.getPath().endsWith("_ore")
-                                || findMiningApproach(pos) == null) continue;
-                        double distance = this.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
-                        if (distance < best) { best = distance; found = pos; }
+            if (!oreScanActive) {
+                if (++miningSearchTick < 100) return true;
+                miningSearchTick = 0;
+                oreScanActive = true;
+                oreScanCursor = 0;
+                oreScanCenterChunkX = this.blockPosition().getX() >> 4;
+                oreScanCenterChunkZ = this.blockPosition().getZ() >> 4;
+                oreScanBestTarget = null;
+                oreScanBestDistance = Double.MAX_VALUE;
+            }
+            // Scan loaded chunks only, in small batches. This covers a 1000-block
+            // horizontal radius without loading distant chunks or freezing one tick.
+            int checkedChunks = 0;
+            boolean scannedLoadedChunk = false;
+            while (oreScanCursor < 127 * 127 && checkedChunks < 128 && !scannedLoadedChunk) {
+                int cursor = oreScanCursor++;
+                checkedChunks++;
+                int chunkX = oreScanCenterChunkX - 63 + cursor % 127;
+                int chunkZ = oreScanCenterChunkZ - 63 + cursor / 127;
+                int centerX = (chunkX << 4) + 8;
+                int centerZ = (chunkZ << 4) + 8;
+                int dx = centerX - this.blockPosition().getX();
+                int dz = centerZ - this.blockPosition().getZ();
+                if (dx * dx + dz * dz > 1000000) continue;
+                if (!this.level.hasChunkAt(new BlockPos(centerX, 64, centerZ))) continue;
+                scannedLoadedChunk = true;
+                for (int localX = 0; localX < 16; localX++) {
+                    for (int localZ = 0; localZ < 16; localZ++) {
+                        int x = (chunkX << 4) + localX;
+                        int z = (chunkZ << 4) + localZ;
+                        int ox = x - this.blockPosition().getX();
+                        int oz = z - this.blockPosition().getZ();
+                        if (ox * ox + oz * oz > 1000000) continue;
+                        for (int y = 0; y <= 128; y++) {
+                            BlockPos pos = new BlockPos(x, y, z);
+                            if (unreachableMiningTargets.contains(pos.asLong())) continue;
+                            net.minecraft.block.Block block = this.level.getBlockState(pos).getBlock();
+                            net.minecraft.util.ResourceLocation key = block.getRegistryName();
+                            if (key == null || !key.getPath().endsWith("_ore")
+                                    || findMiningApproach(pos) == null) continue;
+                            double distance = this.distanceToSqr(x + 0.5D, y + 0.5D, z + 0.5D);
+                            if (distance < oreScanBestDistance) {
+                                oreScanBestDistance = distance;
+                                oreScanBestTarget = pos.immutable();
+                            }
+                        }
                     }
                 }
             }
-            miningTarget = found;
-            miningProgress = 0;
-            miningTravelTicks = 0;
+            if (oreScanCursor >= 127 * 127) {
+                miningTarget = oreScanBestTarget;
+                oreScanActive = false;
+                oreScanCursor = 0;
+                miningProgress = 0;
+                miningTravelTicks = 0;
+            } else {
+                return true;
+            }
             if (miningTarget == null && miningCaveCooldown <= 0) {
                 // Score real nearby underground spaces: ore/stone density, connected tunnel
                 // length and descending passages. No fixed route is generated or assumed.
@@ -815,6 +855,10 @@ public class NothingLeftEntity extends MobEntity {
         miningProgress = 0;
         miningTravelTicks = 0;
         miningSearchTick = 0;
+        oreScanActive = false;
+        oreScanCursor = 0;
+        oreScanBestTarget = null;
+        oreScanBestDistance = Double.MAX_VALUE;
         workPauseTicks = 0;
         resumeWoodAfterPause = false;
         resumeMiningAfterPause = false;
@@ -833,6 +877,10 @@ public class NothingLeftEntity extends MobEntity {
         miningProgress = 0;
         miningTravelTicks = 0;
         miningSearchTick = 0;
+        oreScanActive = false;
+        oreScanCursor = 0;
+        oreScanBestTarget = null;
+        oreScanBestDistance = Double.MAX_VALUE;
         if (!enabled) this.getNavigation().stop();
     }
 
